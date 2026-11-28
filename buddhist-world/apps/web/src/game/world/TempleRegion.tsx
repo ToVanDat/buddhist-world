@@ -12,6 +12,7 @@ import { resolveArchitectureSegments, resolveMountainColliderSegments, resolveMo
 import { TempleRoofTileField } from "./TempleRoofTiles";
 import { LotusPondDetails } from "./LotusPondDetails";
 import { WaterWadingEffects } from "./WaterWadingEffects";
+import { AmbientWildlife, CinematicAtmosphere, CinematicForest, CinematicTerrain } from "./CinematicLandscape";
 import {
   createCurvedRoofGeometry,
   createOrganicCanopyGeometry,
@@ -21,6 +22,7 @@ import {
   createGrassPatchGeometry,
   createSurfaceNoiseTexture,
   createSurfaceNormalTexture,
+  resolveCinematicTerrainHeight,
 } from "./TempleProceduralGeometry";
 
 /**
@@ -620,19 +622,32 @@ function EnvironmentRockCollider({ position, scale, index }: {
 
 function TempleEnvironment({ maps }: { maps: SurfaceMaps }) {
   const { trees, grassPatches, rocks, mountains } = TEMPLE_LAYOUT.environment;
+  const terrainRocks = rocks.map((rock) => ({
+    ...rock,
+    position: [rock.position[0], rock.position[1] + resolveCinematicTerrainHeight(rock.position[0], rock.position[2]), rock.position[2]] as [number, number, number],
+  }));
 
   return (
     <group name="procedural-temple-environment">
-      {trees.map((tree, index) => (
-        <group key={index}>
-          <ProceduralTree {...tree} wood={maps.wood} foliage={maps.foliage} />
-          <TreeTrunkCollider position={tree.position} scale={tree.scale} />
-        </group>
-      ))}
-      {rocks.map((rock, index) => <EnvironmentRockCollider key={index} {...rock} index={index} />)}
-      <ProceduralRockInstances rocks={rocks} stone={maps.stone} foliage={maps.foliage} />
-      {grassPatches.map((patch) => <GrassPatch key={patch.seed} {...patch} />)}
-      {mountains.map((mountain) => <DistantMountain key={mountain.seed} {...mountain} />)}
+      {trees.map((tree, index) => {
+        const position: [number, number, number] = [tree.position[0], resolveCinematicTerrainHeight(tree.position[0], tree.position[2]), tree.position[2]];
+        return (
+          <group key={index}>
+            <ProceduralTree {...tree} position={position} wood={maps.wood} foliage={maps.foliage} />
+            <TreeTrunkCollider position={position} scale={tree.scale} />
+          </group>
+        );
+      })}
+      {terrainRocks.map((rock, index) => <EnvironmentRockCollider key={index} {...rock} index={index} />)}
+      <ProceduralRockInstances rocks={terrainRocks} stone={maps.stone} foliage={maps.foliage} />
+      {grassPatches.map((patch) => {
+        const position: [number, number, number] = [patch.position[0], resolveCinematicTerrainHeight(patch.position[0], patch.position[2]), patch.position[2]];
+        return <GrassPatch key={patch.seed} {...patch} position={position} />;
+      })}
+      {mountains.map((mountain) => {
+        const position: [number, number, number] = [mountain.position[0], resolveCinematicTerrainHeight(mountain.position[0], mountain.position[2]) - 1.1, mountain.position[2]];
+        return <DistantMountain key={mountain.seed} {...mountain} position={position} />;
+      })}
     </group>
   );
 }
@@ -687,14 +702,7 @@ export function TempleRegion() {
 
   return (
     <group name="temple-complex-procedural-blockout-upgrade">
-      {/* Flat playable collision floor is intentionally retained around all spawn anchors. */}
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[125, 0.5, 125]} position={[0, -0.5, 0]} />
-      </RigidBody>
-      <mesh receiveShadow rotation-x={-Math.PI / 2} position={[0, -0.012, 0]}>
-        <planeGeometry args={[250, 250, 1, 1]} />
-        <WeatherReactiveMaterial color="#56634a" baseRoughness={0.98} baseClearcoat={0.01} map={maps.ground} roughnessMap={maps.ground} bumpMap={maps.ground} bumpScale={0.035} normalMap={maps.groundNormal} normalScale={new THREE.Vector2(0.42, 0.42)} />
-      </mesh>
+      <CinematicTerrain ground={maps.ground} groundNormal={maps.groundNormal} />
 
       <CourtyardPath stone={maps.stone} />
       <LotusPondWater position={[TEMPLE_LAYOUT.pond.center[0], TEMPLE_LAYOUT.pond.waterSurfaceY, TEMPLE_LAYOUT.pond.center[2]]} rotation={[-Math.PI / 2, 0, 0]} size={[TEMPLE_LAYOUT.pond.halfExtents[0] * 2, TEMPLE_LAYOUT.pond.halfExtents[1] * 2]} deepColor="#123d43" shallowColor="#579b91" />
@@ -703,6 +711,8 @@ export function TempleRegion() {
       <Gate maps={maps} />
       <MainHall maps={maps} />
       <TempleEnvironment maps={maps} />
+      <CinematicForest />
+      <AmbientWildlife />
       {/* Expanded lawn belts frame the stone paths without covering buildings or the lotus pond. */}
       <group name="expanded-courtyard-lawns">
         <GrassPatch position={[-34, 0.006, -4]} seed={101} width={22} depth={18} count={620} />
@@ -715,6 +725,7 @@ export function TempleRegion() {
         <GrassPatch position={[54, 0.006, 28]} seed={108} width={26} depth={22} count={720} />
       </group>
       <MountainRetreatWaterfall />
+      <CinematicAtmosphere />
     </group>
   );
 }

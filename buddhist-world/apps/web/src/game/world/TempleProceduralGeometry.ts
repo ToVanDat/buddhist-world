@@ -198,6 +198,80 @@ export function createMountainGeometry(
   return geometry;
 }
 
+function terrainSmoothstep(edge0: number, edge1: number, value: number): number {
+  const t = THREE.MathUtils.clamp((value - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Rolling Vietnamese upland terrain that leaves the temple basin and its fixed
+ * gameplay route level. The outer map rises gradually into forested ridges.
+ */
+export function resolveCinematicTerrainHeight(x: number, z: number): number {
+  const radius = Math.hypot(x, z);
+  const uplift = terrainSmoothstep(72, 122, radius) * 15.5;
+  const ridgeMask = terrainSmoothstep(82, 108, radius);
+  const ridges = (
+    Math.sin(x * 0.043 + Math.sin(z * 0.027) * 2.2) +
+    Math.sin(z * 0.061 + x * 0.018) * 0.55 +
+    Math.sin((x + z) * 0.105) * 0.18
+  ) * 2.25 * ridgeMask;
+  const gullies = Math.sin(x * 0.018 - z * 0.026) * Math.cos(z * 0.031) * 1.05 * ridgeMask;
+  return Math.max(0, uplift + ridges + gullies);
+}
+
+/** High detail render mesh; a separate coarser copy can drive static collision. */
+export function createCinematicTerrainGeometry(segments = 80): THREE.BufferGeometry {
+  const side = Math.max(16, Math.floor(segments));
+  const halfSize = 125;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const lowland = new THREE.Color("#586849");
+  const upland = new THREE.Color("#6f7769");
+  const exposedStone = new THREE.Color("#74756c");
+  const color = new THREE.Color();
+
+  for (let iz = 0; iz <= side; iz += 1) {
+    const v = iz / side;
+    const z = (v - 0.5) * halfSize * 2;
+    for (let ix = 0; ix <= side; ix += 1) {
+      const u = ix / side;
+      const x = (u - 0.5) * halfSize * 2;
+      const height = resolveCinematicTerrainHeight(x, z);
+      const slopeX = (resolveCinematicTerrainHeight(x + 1.5, z) - resolveCinematicTerrainHeight(x - 1.5, z)) / 3;
+      const slopeZ = (resolveCinematicTerrainHeight(x, z + 1.5) - resolveCinematicTerrainHeight(x, z - 1.5)) / 3;
+      const slope = Math.hypot(slopeX, slopeZ);
+      color.copy(lowland).lerp(upland, terrainSmoothstep(2, 15, height) * 0.62);
+      color.lerp(exposedStone, THREE.MathUtils.clamp(slope * 0.22 + height * 0.012, 0, 0.6));
+      positions.push(x, height, z);
+      uvs.push(x / 16, z / 16);
+      colors.push(color.r, color.g, color.b);
+    }
+  }
+
+  for (let iz = 0; iz < side; iz += 1) {
+    for (let ix = 0; ix < side; ix += 1) {
+      const a = iz * (side + 1) + ix;
+      const b = a + 1;
+      const c = a + side + 1;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
 /** Small deterministic grayscale noise texture usable as both bump and roughness input. */
 export function createSurfaceNoiseTexture(seed: number, size = 128): THREE.DataTexture {
   const dimension = Math.max(8, Math.floor(size));

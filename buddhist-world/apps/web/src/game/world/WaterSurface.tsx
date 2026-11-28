@@ -10,7 +10,7 @@ import { resolveLightingQuality } from "../lighting/LightingProfiles";
 import { useWorldEnvironment } from "../../stores/worldEnvironment";
 import { useGame } from "../../stores/game";
 import { resolveWaterfallMistCount, resolveWaterfallMistDistance } from "./assetQuality";
-import { createOrganicRockGeometry } from "./TempleProceduralGeometry";
+import { createOrganicRockGeometry, resolveCinematicTerrainHeight } from "./TempleProceduralGeometry";
 import { resolveWindField, type WindFieldSample } from "../lighting/WindField";
 
 const vertexShader = `
@@ -442,8 +442,10 @@ function OrganicWaterfallRock({
 }
 
 export function MountainRetreatWaterfall() {
+  const anchor = TEMPLE_LAYOUT.anchors.waterfall;
+  const terrainY = resolveCinematicTerrainHeight(anchor[0], anchor[2]);
   return (
-    <group position={TEMPLE_LAYOUT.anchors.waterfall}>
+    <group position={[anchor[0], terrainY, anchor[2]]}>
       <OrganicWaterfallRock position={[-5, 4.0, 0]} scale={[5.2, 5.4, 3.4]} seed={21} color="#55564f" />
       <OrganicWaterfallRock position={[5, 4.3, 0]} scale={[5.0, 5.8, 3.2]} seed={37} color="#626157" />
       <OrganicWaterfallRock position={[0, 8.0, 0]} scale={[7.0, 2.2, 3.6]} seed={53} color="#4f514b" />

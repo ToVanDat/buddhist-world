@@ -42,6 +42,7 @@ export interface WeatherReactiveMaterialProps {
   displacementMap?: THREE.Texture;
   displacementScale?: number;
   displacementBias?: number;
+  vertexColors?: boolean;
 }
 
 /**
@@ -64,6 +65,7 @@ export function WeatherReactiveMaterial({
   displacementMap,
   displacementScale = 0,
   displacementBias = 0,
+  vertexColors = false,
 }: WeatherReactiveMaterialProps) {
   const material = useRef<THREE.MeshPhysicalMaterial>(null);
   const snapshot = useWorldEnvironment((state) => state.snapshot);
@@ -103,6 +105,7 @@ export function WeatherReactiveMaterial({
       displacementMap={displacementMap}
       displacementScale={displacementScale}
       displacementBias={displacementBias}
+      vertexColors={vertexColors}
     />
   );
 }
