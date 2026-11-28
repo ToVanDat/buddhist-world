@@ -41,7 +41,8 @@ for col in list(bpy.data.collections):
         bpy.data.collections.remove(col)
 
 scene.unit_settings.system = "METRIC"
-scene.render.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
+available_engines = bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items
+scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
 scene.render.resolution_x, scene.render.resolution_y = 1800, 1200
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "PNG"

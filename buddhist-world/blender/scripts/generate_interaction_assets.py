@@ -9,6 +9,7 @@ This is a procedural art pass, not a substitute for final sculpted/retopologized
 final sculpt/retopology, production skinning, facial rigging, PBR texture baking, or in-game visual QA.
 """
 import bpy
+import bmesh
 import math
 import os
 
@@ -42,6 +43,8 @@ STONE = material("mat_temple_stone", (0.34, 0.34, 0.31), 0.88)
 STONE_LIGHT = material("mat_temple_stone_light", (0.53, 0.51, 0.45), 0.82)
 GOLD = material("mat_temple_gold", (0.68, 0.47, 0.16), 0.3, 0.58)
 ROBE = material("mat_npc_saffron_robe", (0.42, 0.19, 0.055), 0.86)
+ROBE_TRIM = material("mat_npc_robe_trim", (0.67, 0.38, 0.13), 0.72)
+MALA = material("mat_npc_prayer_beads", (0.16, 0.07, 0.025), 0.48)
 SKIN = material("mat_npc_warm_skin", (0.53, 0.34, 0.23), 0.9)
 DARK = material("mat_dark_detail", (0.075, 0.06, 0.045), 0.78)
 
@@ -93,6 +96,67 @@ def sphere(name, loc, scale, mat, col, segments=24, rings=16):
     obj = bpy.context.object
     obj.scale = game_scale_to_blender(scale)
     return finish(obj, name, mat, col, smooth=True)
+
+def profile_mesh(name, center_x, center_z, profile, mat, col, segments=32):
+    """Build a smooth closed garment form from Y-up radius rings in game space."""
+    vertices = []
+    faces = []
+    for height, radius_x, radius_z in profile:
+        for index in range(segments):
+            angle = math.tau * index / segments
+            vertices.append(game_to_blender((center_x + math.cos(angle) * radius_x,
+                                             height,
+                                             center_z + math.sin(angle) * radius_z)))
+    for ring in range(len(profile) - 1):
+        for index in range(segments):
+            a = ring * segments + index
+            b = ring * segments + (index + 1) % segments
+            faces.append((a, a + segments, b + segments, b))
+    faces.append(tuple(reversed(range(segments))))
+    faces.append(tuple((len(profile) - 1) * segments + index for index in range(segments)))
+    mesh = bpy.data.meshes.new(name + "_mesh")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    col.objects.link(obj)
+    mesh.materials.append(mat)
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(island_margin=0.02)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return obj
+
+def garment_panel(name, points, mat, col):
+    mesh = bpy.data.meshes.new(name + "_mesh")
+    mesh.from_pydata([game_to_blender(point) for point in points], [], [(0, 1, 2, 3)])
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    col.objects.link(obj)
+    mesh.materials.append(mat)
+    solidify = obj.modifiers.new("cloth_panel_thickness", "SOLIDIFY")
+    solidify.thickness = 0.025
+    bevel = obj.modifiers.new("cloth_edge_softness", "BEVEL")
+    bevel.width = 0.015
+    bevel.segments = 2
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.modifier_apply(modifier=solidify.name)
+    bpy.ops.object.modifier_apply(modifier=bevel.name)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(island_margin=0.02)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return obj
 
 def torus(name, loc, major, minor, mat, col):
     bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=32, minor_segments=10, location=game_to_blender(loc))
@@ -156,27 +220,65 @@ for dx in (-0.62, 0.62):
     cylinder("prop_altar_candle_" + ("left" if dx < 0 else "right"), (x + dx, 1.32, z), 0.075, 0.42, STONE_LIGHT, col, 16, 0.012)
     sphere("prop_altar_flame_" + ("left" if dx < 0 else "right"), (x + dx, 1.57, z), (0.055, 0.12, 0.055), GOLD, col, 12, 8)
 
-# Novice monk guide: stylized rigid-part blockout with six independently exported activity clips.
-col = new_export("npc_monk_guide")
+# Playable novice monk: articulated procedural base with movement and ritual clips.
+col = new_export("char_main_monk")
 x, y, z = 8.0, 0.0, -17.0
-sphere("char_monk_robe_body", (x, 0.92, z), (0.48, 0.78, 0.36), ROBE, col)
-sphere("char_monk_robe_lower", (x, 0.48, z), (0.53, 0.42, 0.39), ROBE, col)
-sphere("char_monk_head", (x, 1.82, z), (0.29, 0.34, 0.28), SKIN, col)
-sphere("char_monk_ear_left", (x - 0.29, 1.82, z), (0.07, 0.11, 0.07), SKIN, col, 12, 8)
-sphere("char_monk_ear_right", (x + 0.29, 1.82, z), (0.07, 0.11, 0.07), SKIN, col, 12, 8)
-sphere("char_monk_arm_left", (x - 0.43, 1.0, z + 0.04), (0.17, 0.48, 0.18), ROBE, col)
-sphere("char_monk_arm_right", (x + 0.43, 1.0, z + 0.04), (0.17, 0.48, 0.18), ROBE, col)
-sphere("char_monk_leg_left", (x - 0.16, 0.24, z + 0.02), (0.14, 0.3, 0.15), ROBE, col)
-sphere("char_monk_leg_right", (x + 0.16, 0.24, z + 0.02), (0.14, 0.3, 0.15), ROBE, col)
-sphere("char_monk_hands", (x, 0.98, z + 0.33), (0.16, 0.18, 0.1), SKIN, col)
-sphere("char_monk_eyes_left", (x - 0.1, 1.88, z + 0.245), (0.025, 0.025, 0.015), DARK, col, 12, 8)
-sphere("char_monk_eyes_right", (x + 0.1, 1.88, z + 0.245), (0.025, 0.025, 0.015), DARK, col, 12, 8)
+profile_mesh("char_monk_robe_body", x, z,
+             ((0.10, 0.34, 0.24), (0.18, 0.39, 0.27), (0.48, 0.36, 0.24),
+              (0.78, 0.30, 0.20), (1.06, 0.32, 0.21), (1.30, 0.40, 0.25),
+              (1.43, 0.34, 0.22)), ROBE, col)
+garment_panel("char_monk_robe_sash",
+              ((x - 0.28, 1.40, z + 0.14), (x - 0.12, 1.42, z + 0.23),
+               (x + 0.27, 0.38, z + 0.25), (x + 0.12, 0.36, z + 0.20)),
+              WOOD_LACQUER, col)
+sphere("char_monk_neck", (x, 1.47, z), (0.13, 0.16, 0.13), SKIN, col, 20, 14)
+sphere("char_monk_head", (x, 1.70, z), (0.22, 0.26, 0.21), SKIN, col, 32, 20)
+sphere("char_monk_ear_left", (x - 0.215, 1.71, z), (0.045, 0.075, 0.05), SKIN, col, 16, 10)
+sphere("char_monk_ear_right", (x + 0.215, 1.71, z), (0.045, 0.075, 0.05), SKIN, col, 16, 10)
+sphere("char_monk_nose", (x, 1.68, z + 0.205), (0.035, 0.065, 0.045), SKIN, col, 16, 10)
+sphere("char_monk_brow_left", (x - 0.075, 1.765, z + 0.185), (0.052, 0.012, 0.012), DARK, col, 16, 8)
+sphere("char_monk_brow_right", (x + 0.075, 1.765, z + 0.185), (0.052, 0.012, 0.012), DARK, col, 16, 8)
+sphere("char_monk_eye_left", (x - 0.075, 1.725, z + 0.195), (0.014, 0.014, 0.012), DARK, col, 12, 8)
+sphere("char_monk_eye_right", (x + 0.075, 1.725, z + 0.195), (0.014, 0.014, 0.012), DARK, col, 12, 8)
+sphere("char_monk_mouth", (x, 1.635, z + 0.196), (0.030, 0.008, 0.010), DARK, col, 12, 8)
+# A modest bead strand and stitched robe edging provide readable close-range
+# character detail without adding unsupported symbols or written iconography.
+for bead_index in range(13):
+    t = bead_index / 12
+    bead_x = x - 0.17 + t*0.34
+    bead_y = 1.25 - 0.15*math.sin(math.pi*t)
+    sphere("char_monk_mala_bead_%02d" % bead_index,
+           (bead_x, bead_y, z + 0.23), (0.018, 0.018, 0.018), MALA, col, 12, 8)
+for fold_index, fold_x in enumerate((-0.19, -0.10, 0.10, 0.19)):
+    garment_panel("char_monk_robe_fold_%02d" % fold_index,
+                  ((x+fold_x*0.78, 0.22, z+0.225),
+                   (x+fold_x*1.08, 0.20, z+0.205),
+                   (x+fold_x*0.70, 0.98, z+0.205),
+                   (x+fold_x*0.42, 1.00, z+0.225)), ROBE_TRIM, col)
+for side in (-1, 1):
+    sleeve = sphere("char_monk_arm_" + ("left" if side < 0 else "right"),
+                    (x + side * 0.33, 0.97, z + 0.015), (0.135, 0.36, 0.145), ROBE, col)
+    sleeve.rotation_euler[1] = math.atan2(side * 0.15, -0.49)
+    sphere("char_monk_hand_" + ("left" if side < 0 else "right"),
+           (x + side * 0.43, 0.58, z + 0.12), (0.085, 0.12, 0.075), SKIN, col, 16, 10)
+    for finger_index in range(4):
+        sphere("char_monk_hand_" + ("left" if side < 0 else "right") + "_finger_%02d" % finger_index,
+               (x+side*0.43+(finger_index-1.5)*0.035, 0.49, z+0.16),
+               (0.022, 0.075, 0.024), SKIN, col, 12, 8)
+    sphere("char_monk_hand_" + ("left" if side < 0 else "right") + "_thumb",
+           (x+side*0.36, 0.55, z+0.16), (0.027,0.060,0.028), SKIN, col, 12, 8)
+    sphere("char_monk_leg_" + ("left" if side < 0 else "right"),
+           (x + side * 0.14, 0.15, z - 0.005), (0.115, 0.19, 0.12), DARK, col)
+    sphere("char_monk_sandal_" + ("left" if side < 0 else "right"),
+           (x + side * 0.14, 0.055, z + 0.055), (0.13, 0.055, 0.22), WOOD, col, 16, 10)
+    cube("char_monk_sandal_" + ("left" if side < 0 else "right") + "_strap",
+         (x+side*0.14,0.105,z+0.16),(0.22,0.035,0.045),WOOD_LACQUER,col,0.012)
 
 
 def rig_monk(collection, game_origin):
     """Build a lightweight rigid-part armature with six independently named activity clips."""
-    arm_data = bpy.data.armatures.new("rigdata_monk_guide")
-    armature = bpy.data.objects.new("rig_monk_guide", arm_data)
+    arm_data = bpy.data.armatures.new("rigdata_main_monk")
+    armature = bpy.data.objects.new("rig_main_monk", arm_data)
     collection.objects.link(armature)
     armature.location = game_to_blender(game_origin)
     bpy.ops.object.select_all(action="DESELECT")
@@ -204,15 +306,20 @@ def rig_monk(collection, game_origin):
     for obj in list(collection.objects):
         if obj.type != "MESH":
             continue
-        if obj.name.startswith(("char_monk_head", "char_monk_ear", "char_monk_eyes")):
+        if obj.name.startswith(("char_monk_head", "char_monk_neck", "char_monk_ear", "char_monk_eye",
+                                "char_monk_brow", "char_monk_nose", "char_monk_mouth")):
             bone_name = "head"
-        elif obj.name.startswith("char_monk_arm_left"):
+        elif obj.name.startswith(("char_monk_arm_left", "char_monk_hand_left")):
             bone_name = "arm.L"
-        elif obj.name.startswith("char_monk_arm_right"):
+        elif obj.name.startswith(("char_monk_arm_right", "char_monk_hand_right")):
             bone_name = "arm.R"
         elif obj.name.startswith("char_monk_leg_left"):
             bone_name = "leg.L"
         elif obj.name.startswith("char_monk_leg_right"):
+            bone_name = "leg.R"
+        elif obj.name.startswith("char_monk_sandal_left"):
+            bone_name = "leg.L"
+        elif obj.name.startswith("char_monk_sandal_right"):
             bone_name = "leg.R"
         elif obj.name.startswith("char_monk_robe_lower"):
             bone_name = "root"
@@ -243,6 +350,20 @@ def rig_monk(collection, game_origin):
             (49, 0.025, 0.00, -0.55, 0.55, 0.42, -0.42),
             (65, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00),
         ],
+        "run": [
+            (1, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00),
+            (9, 0.08, -0.04, 0.88, -0.88, -0.72, 0.72),
+            (17, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00),
+            (25, 0.08, 0.04, -0.88, 0.88, 0.72, -0.72),
+            (33, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00),
+        ],
+        "jump": [
+            (1, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00),
+            (8, 0.24, -0.12, -0.28, -0.28, -0.42, -0.42),
+            (16, 0.0, 0.08, 0.08, 0.08, 0.52, 0.52),
+            (24, -0.04, 0.0, 0.0, 0.0, -0.12, -0.12),
+            (30, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+        ],
         "talk": [
             (1, 0.00, 0.00, 0.00, -0.20, 0.00, 0.00),
             (24, 0.00, -0.08, 0.00, -0.52, 0.00, 0.00),
@@ -272,7 +393,7 @@ def rig_monk(collection, game_origin):
         ],
     }
     for motion, frames in action_definitions.items():
-        action = bpy.data.actions.new("npc_monk_" + motion)
+        action = bpy.data.actions.new("main_monk_" + motion)
         armature.animation_data.action = action
         for frame, breath, head_x, left_arm_x, right_arm_x, left_leg_x, right_leg_x in frames:
             body_pose = armature.pose.bones["body"]
@@ -289,14 +410,14 @@ def rig_monk(collection, game_origin):
                 pose.rotation_euler.x = value
                 pose.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
         track = armature.animation_data.nla_tracks.new()
-        track.name = "npc_monk_" + motion
+        track.name = "main_monk_" + motion
         strip = track.strips.new(track.name, 1, action)
         strip.action_frame_start = action.frame_range[0]
         strip.action_frame_end = action.frame_range[1]
-        track["loop_hint"] = "Loop this clip in the game AnimationMixer"
+        action["loop_hint"] = "Loop this clip in the game AnimationMixer"
     armature.animation_data.action = None
-    armature["asset_role"] = "npc_monk_guide_rig"
-    armature["animations"] = "idle,walk,talk,pray,work,rest"
+    armature["asset_role"] = "playable_main_monk_rig"
+    armature["animations"] = "idle,walk,run,jump,talk,pray,work,rest"
 
     # Export the character around a local origin. The game places the GLB at
     # the authoritative NPC snapshot position; world-space authoring offsets
@@ -307,9 +428,23 @@ def rig_monk(collection, game_origin):
         obj.location.y -= origin[1]
         obj.location.z -= origin[2]
 
+    # glTF skin export requires the armature to own the skinned mesh hierarchy.
+    # Preserve each mesh's world transform while parenting it under the rig.
+    for obj in list(collection.objects):
+        if obj.type == "MESH":
+            world_matrix = obj.matrix_world.copy()
+            obj.parent = armature
+            obj.matrix_parent_inverse = armature.matrix_world.inverted()
+            obj.matrix_world = world_matrix
+
+    # The authoring skeleton is 2 m tall; apply a uniform character scale so
+    # the exported standing height meets the project's 1.68–1.78 m target.
+    armature.scale = (0.86, 0.86, 0.86)
+    armature["nominal_height_m"] = 1.72
+
 rig_monk(col, (x, 0.0, z))
 
-print("Created EXPORT_bell_main, EXPORT_incense_burner, EXPORT_buddha_statue, EXPORT_altar_main, EXPORT_npc_monk_guide")
+print("Created EXPORT_bell_main, EXPORT_incense_burner, EXPORT_buddha_statue, EXPORT_altar_main, EXPORT_char_main_monk")
 output_path = os.environ.get("BW_BLEND_OUTPUT", os.path.abspath("blender/projects/temple_interactions_generated.blend"))
 os.makedirs(os.path.dirname(output_path), exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=output_path)

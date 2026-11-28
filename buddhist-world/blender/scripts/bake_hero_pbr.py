@@ -11,6 +11,9 @@ The resulting textures are PNG and are linked to Principled BSDF nodes for glTF 
 """
 import bpy
 import os
+import sys
+from array import array
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import script_args
 
 ARGS = script_args()
@@ -25,6 +28,7 @@ OUT_DIR = os.path.abspath(value_after("--out", "blender/textures/hero_asset"))
 BLEND_OUT = os.path.abspath(value_after("--blend-out"))
 RESOLUTION = int(value_after("--resolution", "1024"))
 MARGIN = int(value_after("--margin", "16"))
+ATLAS_JOIN = "--atlas-join" in ARGS
 
 if not COLLECTION_NAME:
     raise SystemExit("Required: --collection EXPORT_<asset>")
@@ -42,6 +46,32 @@ if collection is None:
 objects = [obj for obj in collection.all_objects if obj.type == "MESH"]
 if not objects:
     raise SystemExit("No mesh objects in collection: " + COLLECTION_NAME)
+
+if ATLAS_JOIN:
+    # A single packed UV atlas lets every material share the same object-space
+    # UV layout. This avoids one full set of large images for every tiny beam,
+    # roof tile and column while preserving material boundaries as GLB primitives.
+    for obj in objects:
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        for modifier in list(obj.modifiers):
+            if modifier.type == "ARMATURE":
+                continue
+            bpy.ops.object.modifier_apply(modifier=modifier.name)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.join()
+    combined = bpy.context.object
+    combined.name = COLLECTION_NAME.replace("EXPORT_", "") + "_atlased_mesh"
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(island_margin=0.008, area_weight=0.3)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    combined.data.uv_layers.active.name = "UVMap"
+    objects = [combined]
 
 for obj in objects:
     if not obj.data.uv_layers:
@@ -124,6 +154,7 @@ for material in materials:
     create_target(material, "ROUGHNESS", "Non-Color")
     create_target(material, "METALLIC", "Non-Color")
     create_target(material, "NORMAL", "Non-Color")
+    create_target(material, "OCCLUSION", "Non-Color")
 
 # Activate only mesh objects in the requested export collection.
 bpy.ops.object.select_all(action="DESELECT")
@@ -153,7 +184,11 @@ def bake_pass(map_name, bake_type, pass_filter=None, emission_socket=None):
                     temporary_links.append((material, link.from_socket, emission.inputs["Color"]))
                     material.node_tree.links.new(link.from_socket, emission.inputs["Color"])
             else:
-                emission.inputs["Color"].default_value = source_socket.default_value
+                value = source_socket.default_value
+                if isinstance(value, (int, float)):
+                    emission.inputs["Color"].default_value = (value, value, value, 1.0)
+                else:
+                    emission.inputs["Color"].default_value = value
             for link in list(output.inputs["Surface"].links):
                 temporary_links.append((material, link.from_socket, output.inputs["Surface"]))
                 material.node_tree.links.remove(link)
@@ -185,6 +220,39 @@ print("Baking Metallic...")
 bake_pass("METALLIC", "EMIT", emission_socket="Metallic")
 print("Baking Tangent Normal...")
 bake_pass("NORMAL", "NORMAL")
+print("Baking Ambient Occlusion...")
+bake_pass("OCCLUSION", "AO")
+
+# glTF stores roughness in G, metallic in B, and occlusion in R. Pack all three
+# baked grayscale maps into one image so Blender's exporter can preserve every
+# channel without choosing one source image and dropping the others.
+packed_maps = {}
+pixel_count = RESOLUTION * RESOLUTION
+for material in materials:
+    channels = {}
+    for map_name in ("ROUGHNESS", "METALLIC", "OCCLUSION"):
+        values = array("f", [0.0]) * (pixel_count * 4)
+        images[(material.name, map_name)].pixels.foreach_get(values)
+        channels[map_name] = values
+    packed = array("f", [0.0]) * (pixel_count * 4)
+    for pixel in range(pixel_count):
+        src, dst = pixel * 4, pixel * 4
+        packed[dst] = channels["OCCLUSION"][src]
+        packed[dst+1] = channels["ROUGHNESS"][src]
+        packed[dst+2] = channels["METALLIC"][src]
+        packed[dst+3] = 1.0
+    packed_name = "BW_TEX_" + material.name + "_mr_occlusion"
+    packed_image = bpy.data.images.new(packed_name, width=RESOLUTION, height=RESOLUTION,
+                                       alpha=False, float_buffer=False)
+    packed_image.colorspace_settings.name = "Non-Color"
+    packed_image.pixels.foreach_set(packed)
+    safe_material = "".join(ch.lower() if ch.isalnum() else "_" for ch in material.name)
+    packed_path = os.path.join(OUT_DIR, safe_material + "_mr_occlusion.png")
+    packed_image.filepath_raw = packed_path
+    packed_image.file_format = "PNG"
+    packed_image.save()
+    packed_image.pack()
+    packed_maps[material.name] = packed_image
 
 # Connect baked textures to the glTF metallic-roughness Principled inputs.
 for material in materials:
@@ -192,17 +260,46 @@ for material in materials:
     principled = next((node for node in nodes if node.type == "BSDF_PRINCIPLED"), None)
     if principled is None:
         raise SystemExit("Principled BSDF missing after bake: " + material.name)
-    for socket_name, map_name in (("Base Color", "BASECOLOR"), ("Roughness", "ROUGHNESS"), ("Metallic", "METALLIC")):
+    for socket_name, map_name in (("Base Color", "BASECOLOR"),):
         tex = image_nodes[(material.name, map_name)]
         target_socket = principled.inputs[socket_name]
         for link in list(target_socket.links):
             links.remove(link)
         links.new(tex.outputs["Color"], target_socket)
+    mr_node = nodes.new("ShaderNodeTexImage")
+    mr_node.name = "BW_BAKED_MR_OCCLUSION"
+    mr_node.image = packed_maps[material.name]
+    mr_node.interpolation = "Linear"
+    mr_split = nodes.new("ShaderNodeSeparateColor")
+    mr_split.name = "BW_BAKED_MR_CHANNELS"
+    mr_split.mode = "RGB"
+    links.new(mr_node.outputs["Color"], mr_split.inputs["Color"])
+    for socket_name, channel in (("Roughness", "Green"), ("Metallic", "Blue")):
+        target_socket = principled.inputs[socket_name]
+        for link in list(target_socket.links):
+            links.remove(link)
+        links.new(mr_split.outputs[channel], target_socket)
     normal_tex = image_nodes[(material.name, "NORMAL")]
     normal_node = nodes.new("ShaderNodeNormalMap")
     normal_node.name = "BW_BAKED_TANGENT_NORMAL"
     links.new(normal_tex.outputs["Color"], normal_node.inputs["Color"])
     links.new(normal_node.outputs["Normal"], principled.inputs["Normal"])
+
+    # The glTF exporter reads this named settings node to author the core
+    # occlusionTexture channel. It does not affect Blender's Principled shader.
+    settings_group = bpy.data.node_groups.get("glTF Material Output")
+    if settings_group is None:
+        settings_group = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        settings_group.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+        settings_group.interface.new_socket("Unused", in_out="OUTPUT", socket_type="NodeSocketFloat")
+        settings_group.nodes.new("NodeGroupInput")
+        settings_group.nodes.new("NodeGroupOutput")
+    settings = nodes.get("glTF Material Output") or nodes.new("ShaderNodeGroup")
+    settings.name = "glTF Material Output"
+    settings.node_tree = settings_group
+    for link in list(settings.inputs["Occlusion"].links):
+        links.remove(link)
+    links.new(mr_split.outputs["Red"], settings.inputs["Occlusion"])
     material["bw_material_status"] = "baked_gltf_metallic_roughness"
     material["bw_baked_resolution"] = RESOLUTION
     material["bw_bake_collection"] = COLLECTION_NAME

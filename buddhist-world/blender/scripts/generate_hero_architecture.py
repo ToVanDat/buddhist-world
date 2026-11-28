@@ -1,4 +1,4 @@
-"""Generate two independently exportable Vietnamese Buddhist hero buildings.
+"""Generate Vietnamese Buddhist hero and district buildings.
 
 Run from the repository root with a clean Blender startup scene:
   blender -b --python blender/scripts/generate_hero_architecture.py -- --out blender/projects/hero_architecture_source.blend
@@ -9,6 +9,9 @@ Optional preview render:
 Outputs:
   EXPORT_hero_tam_quan
   EXPORT_hero_main_hall
+  EXPORT_district_bell_pavilion / EXPORT_district_drum_pavilion
+  EXPORT_district_monk_quarters / EXPORT_district_stone_pagoda
+  EXPORT_district_sutra_library
 
 This creates a detailed procedural authoring base, not an accepted AAA asset.
 Materials are preview-grade procedural Blender materials; bake/author glTF PBR maps
@@ -20,7 +23,10 @@ import math
 import os
 import random
 import re
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import script_args
+from mathutils import Matrix, Vector
 
 SEED = 20261112
 random.seed(SEED)
@@ -47,7 +53,8 @@ for col in list(bpy.data.collections):
         bpy.data.collections.remove(col)
 
 scene.unit_settings.system = "METRIC"
-scene.render.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
+available_engines = bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items
+scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
 scene.render.resolution_x = 1600
 scene.render.resolution_y = 1000
 scene.render.resolution_percentage = 100
@@ -189,6 +196,50 @@ def beam_between(name, start, end, width, depth, target, material):
     return obj
 
 
+def torus(name, center, major_radius, minor_radius, target, material):
+    bpy.ops.mesh.primitive_torus_add(major_radius=major_radius, minor_radius=minor_radius,
+                                    major_segments=36, minor_segments=10,
+                                    location=game_to_blender(center))
+    obj = bpy.context.object
+    obj.name = safe_name(name)
+    for owner in list(obj.users_collection):
+        owner.objects.unlink(obj)
+    target.objects.link(obj)
+    obj.data.materials.append(material)
+    obj["asset_role"] = "hero_architecture_visual"
+    return obj
+
+
+def lathe_profile(name, cx, base_y, cz, profile, target, material, segments=40):
+    """Revolve a Y-up radius profile into a hollow-looking crafted vessel form."""
+    vertices, faces = [], []
+    for height, radius in profile:
+        for index in range(segments):
+            angle = math.tau * index / segments
+            vertices.append((cx + math.cos(angle) * radius,
+                             base_y + height,
+                             cz + math.sin(angle) * radius))
+    for ring in range(len(profile) - 1):
+        for index in range(segments):
+            a = ring * segments + index
+            b = ring * segments + (index + 1) % segments
+            faces.append((a, a + segments, b + segments, b))
+    faces.append(tuple(reversed(range(segments))))
+    faces.append(tuple((len(profile) - 1) * segments + index for index in range(segments)))
+    return mesh_object(name, vertices, faces, target, (material,))
+
+
+def rotate_mesh_about_game_center(obj, center, angle):
+    # Blender primitive operators store vertices in object-local space, while
+    # mesh_object creates world-coordinate vertices with a zero object origin.
+    # Convert the requested world pivot into the object's local coordinates.
+    pivot = Vector(game_to_blender(center)) - obj.location
+    rotation = Matrix.Rotation(angle, 3, "Y")
+    for vertex in obj.data.vertices:
+        vertex.co = pivot + rotation @ (vertex.co - pivot)
+    obj.data.update()
+
+
 def uv_unwrap(obj):
     if obj.type != "MESH" or len(obj.data.polygons) == 0:
         return
@@ -278,7 +329,7 @@ def roof_mesh(prefix, cx, cz, half_width, half_depth, ridge_y, eave_y, target):
     mesh_object(prefix+"_continuous_roof_substrate", verts, faces, target, (WOOD,), solidify=0.24)
 
     tile_verts, tile_faces, tile_ids = [], [], []
-    columns, rows, sub = 22, 11, 2
+    columns, rows, sub = (8, 6, 2) if half_width < 3.5 else (22, 11, 2)
     for side in (-1, 1):
         for row in range(rows):
             # Alternate course offsets and leave a narrow shadow joint between tile units.
@@ -318,7 +369,7 @@ def roof_mesh(prefix, cx, cz, half_width, half_depth, ridge_y, eave_y, target):
             x = cx-half_width+0.28+index*((half_width*2-0.56)/16)
             beam_between(prefix+"_exposed_rafter_%s_%02d"%(side,index),
                          (x, ridge_y-0.12, cz),
-                         (x, eave_y+0.22, cz+side*(half_depth+0.12)),
+                         (x, eave_y-0.22, cz+side*(half_depth+0.12)),
                          0.14, 0.18, target, WOOD)
     box(prefix+"_ridge_cap", (cx,ridge_y+0.16,cz), (half_width*2+0.9,0.34,0.56), target, ROOF_A, 0.08)
     beam_between(prefix+"_ridge_raised_bead",
@@ -401,7 +452,7 @@ def make_main_hall():
         for i in range(19):
             x = -10.6 + i*1.18
             beam_between("arch_main_hall_rafter_%s_%02d"%(side,i),
-                         (x,7.0,-22.8),(x,10.2,-22.8+side*9.3),0.14,0.16,target,WOOD)
+                         (x,10.25,-22.8),(x,6.82,-22.8+side*9.3),0.14,0.16,target,WOOD)
     roof_mesh("arch_main_hall_roof",0,-22.8,12.3,9.5,10.45,7.05,target)
     # Entry stair and side balustrade; center remains clear.
     for step in range(4):
@@ -419,15 +470,247 @@ def make_main_hall():
     target["visual_only"] = True
     target["collision"] = False
 
+def make_district_hall(asset_id, center_x, center_z, half_width, half_depth,
+                       wall_height, open_pavilion=False, has_drum=False):
+    target = new_collection("EXPORT_" + asset_id)
+    box(asset_id + "_stone_plinth", (center_x, 0.30, center_z),
+        (half_width*2 + 0.9, 0.60, half_depth*2 + 0.9), target, STONE, 0.10)
+    for row_z in (-half_depth + 0.30, half_depth - 0.30):
+        for col_x in (-half_width + 0.32, 0.0, half_width - 0.32):
+            column(asset_id + "_column_%s_%s" % (safe_name(str(col_x)), safe_name(str(row_z))),
+                   center_x + col_x, center_z + row_z, wall_height - 0.25, 0.22, target)
+        box(asset_id + "_front_or_rear_beam_" + safe_name(str(row_z)),
+            (center_x, wall_height + 0.88, center_z + row_z),
+            (half_width*2, 0.42, 0.40), target, WOOD, 0.045)
+    for side_x in (-half_width + 0.30, half_width - 0.30):
+        box(asset_id + "_side_beam_" + safe_name(str(side_x)),
+            (center_x + side_x, wall_height + 0.88, center_z),
+            (0.40, 0.42, half_depth*2), target, WOOD, 0.045)
+    if not open_pavilion:
+        box(asset_id + "_rear_wall", (center_x, wall_height*0.49, center_z-half_depth+0.20),
+            (half_width*2-0.55, wall_height*0.96, 0.24), target, LACQUER, 0.035)
+        box(asset_id + "_front_facade_wall", (center_x, wall_height*0.49, center_z+half_depth-0.34),
+            (half_width*2-0.55, wall_height*0.96, 0.24), target, LACQUER, 0.035)
+        for side_x in (-1, 1):
+            box(asset_id + "_side_wall_" + str(side_x),
+                (center_x + side_x*(half_width-0.20), wall_height*0.49, center_z),
+                (0.24, wall_height*0.96, half_depth*2-0.45), target, LACQUER, 0.035)
+        for side_x in (-0.86, 0.86):
+            if asset_id == "district_sutra_library":
+                door_x, door_width = center_x + side_x*0.72, 1.25
+            elif asset_id == "district_monk_quarters":
+                door_x, door_width = center_x + side_x*0.58, 1.12
+            else:
+                door_x, door_width = center_x + side_x*0.82*half_width, half_width*0.55
+            door_front = center_z + half_depth - 0.02
+            box(asset_id + "_entry_door_" + str(side_x),
+                (door_x, wall_height*0.48, door_front-0.10),
+                (door_width, wall_height*0.86, 0.14), target, WOOD, 0.035)
+            for frame_x in (-1, 1):
+                box(asset_id + "_entry_frame_post_" + str(side_x) + "_" + str(frame_x),
+                    (door_x + frame_x*(door_width/2+0.075), wall_height*0.48, door_front),
+                    (0.13, wall_height*0.94, 0.16), target, STONE_TRIM, 0.025)
+            box(asset_id + "_entry_frame_lintel_" + str(side_x),
+                (door_x, wall_height*0.93, door_front),
+                (door_width+0.30, 0.20, 0.16), target, WOOD, 0.025)
+            for rail_y in (wall_height*0.22, wall_height*0.42, wall_height*0.64, wall_height*0.82):
+                box(asset_id + "_door_rail_" + str(side_x) + "_" + safe_name(str(rail_y)),
+                    (door_x, rail_y, door_front+0.015),
+                    (door_width*0.78, 0.075, 0.035), target, LACQUER, 0.012)
+    if asset_id == "district_sutra_library":
+        # Open-backed interior shelves and individually modeled sutra volumes make
+        # this asset read as a library instead of another generic temple shell.
+        shelf_z = center_z - half_depth + 0.62
+        for shelf_index, shelf_y in enumerate((1.05, 2.15, 3.25)):
+            box("district_sutra_library_shelf_%02d" % shelf_index,
+                (center_x, shelf_y, shelf_z), (half_width*1.48, 0.14, 0.48), target, WOOD, 0.025)
+            for volume_index in range(10):
+                book_x = center_x - half_width*0.69 + volume_index*(half_width*1.38/9)
+                book_height = 0.54 + 0.08*((volume_index+shelf_index) % 3)
+                book_mat = (LACQUER, WOOD, STONE_TRIM)[(volume_index+shelf_index) % 3]
+                box("district_sutra_library_volume_%02d_%02d" % (shelf_index, volume_index),
+                    (book_x, shelf_y+0.34, shelf_z+0.02), (0.26, book_height, 0.31),
+                    target, book_mat, 0.018)
+        box("district_sutra_library_blank_sign_frame",
+            (center_x, wall_height+0.18, center_z+half_depth+0.12),
+            (2.5, 0.76, 0.16), target, WOOD, 0.045)
+        box("district_sutra_library_blank_sign_face",
+            (center_x, wall_height+0.18, center_z+half_depth+0.22),
+            (2.18, 0.48, 0.05), target, STONE_TRIM, 0.025)
+        # Glazed/open lattice panels expose the sutra volumes so the library's
+        # function reads from the approach even when its doors are closed.
+        window_z = center_z + half_depth
+        for side in (-1, 1):
+            window_x = center_x + side*3.55
+            box("district_sutra_library_lattice_window_%s" % side,
+                (window_x, 2.25, window_z), (1.28, 1.42, 0.07), target, DARK, 0.015)
+            for frame_side in (-1, 1):
+                box("district_sutra_library_window_jamb_%s_%s" % (side,frame_side),
+                    (window_x+frame_side*0.68, 2.25, window_z+0.06),
+                    (0.10, 1.55, 0.09), target, WOOD, 0.018)
+            for rail_y in (1.47, 2.24, 3.01):
+                box("district_sutra_library_window_rail_%s_%s" % (side,safe_name(str(rail_y))),
+                    (window_x, rail_y, window_z+0.06), (1.42,0.09,0.09), target, WOOD, 0.016)
+            for volume_index in range(5):
+                volume_x = window_x - 0.47 + volume_index*0.235
+                volume_color = (STONE_TRIM, ROOF_A, WOOD, LACQUER, ROOF_B)[volume_index]
+                box("district_sutra_library_window_volume_%s_%02d" % (side,volume_index),
+                    (volume_x, 2.16, window_z+0.035), (0.17,0.48,0.035), target, volume_color, 0.012)
+    elif asset_id == "district_monk_quarters":
+        # Repeated shutters and a shared raised veranda establish a residential
+        # rhythm distinct from the shrine and library buildings.
+        porch_z = center_z + half_depth + 0.22
+        box("district_monk_quarters_veranda", (center_x, 0.62, porch_z),
+            (half_width*2+0.55, 0.24, 1.05), target, WOOD, 0.045)
+        quarter_window_x = (-4.6, -1.6, 1.6, 4.6)
+        for bay_index, bay_offset in enumerate(quarter_window_x):
+            bay_x = center_x + bay_offset
+            box("district_monk_quarters_shutter_recess_%02d" % bay_index,
+                (bay_x, wall_height*0.59, center_z+half_depth-0.16),
+                (0.98, 0.92, 0.08), target, DARK, 0.012)
+            for slat in range(5):
+                box("district_monk_quarters_shutter_slat_%02d_%02d" % (bay_index, slat),
+                    (bay_x-0.39+slat*0.195, wall_height*0.59, center_z+half_depth-0.10),
+                    (0.055, 0.82, 0.045), target, LACQUER, 0.012)
+            box("district_monk_quarters_shutter_header_%02d" % bay_index,
+                (bay_x, wall_height*0.59+0.52, center_z+half_depth-0.08),
+                (1.12, 0.10, 0.08), target, WOOD, 0.018)
+        for step in range(3):
+            box("district_monk_quarters_veranda_step_%02d" % step,
+                (center_x, 0.18+step*0.14, porch_z+0.62+step*0.24),
+                (half_width*1.15, 0.22, 0.42), target, STONE_TRIM, 0.025)
+    ridge = wall_height + 2.65
+    eave = wall_height + 1.15
+    roof_mesh(asset_id + "_roof", center_x, center_z,
+              half_width + 0.55, half_depth + 0.55, ridge, eave, target)
+    if asset_id == "district_bell_pavilion":
+        bell_y = wall_height*0.53
+        box(asset_id + "_bell_suspension_beam", (center_x, wall_height+0.62, center_z),
+            (1.2, 0.20, 0.20), target, WOOD, 0.035)
+        cylinder(asset_id + "_bell_chain_upper", (center_x, wall_height+0.18, center_z),
+                 0.055, 0.72, target, BRONZE, 12, 0.008)
+        torus(asset_id + "_bell_crown_ring", (center_x, bell_y+1.18, center_z),
+              0.22, 0.045, target, BRONZE)
+        lathe_profile(asset_id + "_bell_flared_body", center_x, bell_y, center_z,
+                      ((0.00,0.29),(0.08,0.43),(0.22,0.46),(0.42,0.40),
+                       (0.72,0.32),(1.00,0.25),(1.16,0.23)), target, BRONZE, 48)
+        torus(asset_id + "_bell_lip", (center_x, bell_y+0.06, center_z),
+              0.43, 0.055, target, STONE_TRIM)
+        torus(asset_id + "_bell_neck_band", (center_x, bell_y+0.94, center_z),
+              0.27, 0.035, target, STONE_TRIM)
+        cylinder(asset_id + "_bell_clapper", (center_x, bell_y-0.19, center_z),
+                 0.045, 0.45, target, WOOD, 12, 0.006)
+        sphere = bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10,
+                    radius=0.085, location=game_to_blender((center_x,bell_y-0.42,center_z)))
+        clapper = bpy.context.object
+        clapper.name = safe_name(asset_id + "_bell_clapper_tip")
+        for owner in list(clapper.users_collection): owner.objects.unlink(clapper)
+        target.objects.link(clapper)
+        clapper.data.materials.append(BRONZE)
+    if has_drum:
+        drum_y = wall_height*0.58
+        # Timber trestles carry the horizontal barrel drum; bronze hoops and
+        # decorated end plates remain visible from the pavilion opening.
+        for x_sign in (-1, 1):
+            support_x = center_x + x_sign*0.60
+            beam_between(asset_id+"_drum_trestle_leg_a_"+str(x_sign),
+                         (support_x,0.58,center_z-0.62),(support_x,drum_y+0.10,center_z-0.20),
+                         0.12,0.12,target,WOOD)
+            beam_between(asset_id+"_drum_trestle_leg_b_"+str(x_sign),
+                         (support_x,0.58,center_z+0.62),(support_x,drum_y+0.10,center_z+0.20),
+                         0.12,0.12,target,WOOD)
+            box(asset_id+"_drum_saddle_"+str(x_sign),(support_x,drum_y+0.10,center_z),
+                (0.22,0.13,0.72),target,WOOD,0.025)
+        drum = cylinder(asset_id + "_ceremonial_drum", (center_x, drum_y, center_z),
+                        0.48, 1.10, target, LACQUER, 40, 0.045)
+        rotate_mesh_about_game_center(drum, (center_x, wall_height*0.58, center_z), math.pi / 2)
+        for side in (-1, 1):
+            head = cylinder(asset_id + "_drum_head_" + str(side),
+                            (center_x + side*0.57, drum_y, center_z),
+                            0.43, 0.035, target, STONE_TRIM, 32, 0.008)
+            rotate_mesh_about_game_center(
+                head, (center_x + side*0.57, drum_y, center_z), math.pi / 2)
+            head_ring = torus(asset_id + "_drum_head_ring_" + str(side),
+                              (center_x + side*0.59, drum_y, center_z), 0.41, 0.035, target, BRONZE)
+            rotate_mesh_about_game_center(head_ring,
+                (center_x + side*0.59, drum_y, center_z), math.pi / 2)
+        for hoop_index, hoop_x in enumerate((-0.30,0.0,0.30)):
+            hoop = torus(asset_id+"_drum_bronze_hoop_%02d"%hoop_index,
+                         (center_x+hoop_x,drum_y,center_z),0.47,0.025,target,BRONZE)
+            rotate_mesh_about_game_center(hoop,(center_x+hoop_x,drum_y,center_z),math.pi/2)
+    target["asset_id"] = asset_id
+    target["anchor_game_xyz"] = [center_x, 0, center_z]
+    target["status"] = "PROCEDURAL_BASE"
+    target["asset_tier"] = "ENVIRONMENT"
+    target["visual_only"] = True
+    target["collision"] = False
+    target["visual_review_required"] = True
+    target["material_status"] = "procedural_preview_only"
+    return target
+
+def make_district_pagoda(center_x, center_z):
+    asset_id = "district_stone_pagoda"
+    target = new_collection("EXPORT_" + asset_id)
+    cylinder(asset_id + "_octagonal_base", (center_x, 0.38, center_z), 2.6, 0.76, target, STONE, 8, 0.06)
+    cylinder(asset_id + "_upper_plinth", (center_x, 0.86, center_z), 2.12, 0.22, target, STONE_TRIM, 8, 0.035)
+    cylinder(asset_id + "_lower_moulding", (center_x, 1.02, center_z), 1.92, 0.14, target, STONE, 8, 0.02)
+    for index, (width, height, level_y) in enumerate(((1.75, 2.5, 2.25), (1.28, 2.0, 4.9), (0.90, 1.7, 7.0))):
+        cylinder(asset_id + "_shaft_%02d" % index, (center_x, level_y, center_z), width, height, target, STONE, 8, 0.06)
+        torus(asset_id + "_shaft_belt_%02d" % index,
+              (center_x, level_y-height*0.43, center_z), width*0.93, 0.065, target, STONE_TRIM)
+        niche_height = height*0.42
+        niche_width = width*0.48
+        niche_z = center_z + width*0.87
+        box(asset_id + "_empty_shrine_niche_%02d" % index,
+            (center_x, level_y, niche_z), (niche_width, niche_height, 0.10), target, DARK, 0.02)
+        for frame_x in (-1, 1):
+            box(asset_id + "_niche_jamb_%02d_%s" % (index, frame_x),
+                (center_x+frame_x*(niche_width/2+0.07), level_y, niche_z+0.07),
+                (0.12, niche_height+0.16, 0.14), target, STONE_TRIM, 0.025)
+        box(asset_id + "_niche_lintel_%02d" % index,
+            (center_x, level_y+niche_height/2+0.07, niche_z+0.07),
+            (niche_width+0.26, 0.13, 0.14), target, STONE_TRIM, 0.025)
+        box(asset_id + "_niche_sill_%02d" % index,
+            (center_x, level_y-niche_height/2-0.07, niche_z+0.07),
+            (niche_width+0.26, 0.13, 0.14), target, STONE_TRIM, 0.025)
+        roof_mesh(asset_id + "_tier_%02d" % index, center_x, center_z,
+                  width + 0.75, width + 0.75, level_y + height*0.62,
+                  level_y + height*0.38, target)
+    for tier in range(5):
+        cylinder(asset_id + "_finial_%02d" % tier,
+                 (center_x, 8.55 + tier*0.23, center_z), max(0.05, 0.20-tier*0.027),
+                 0.18, target, BRONZE, 12, 0.01)
+    target["asset_id"] = asset_id
+    target["anchor_game_xyz"] = [center_x, 0, center_z]
+    target["status"] = "PROCEDURAL_BASE"
+    target["asset_tier"] = "ENVIRONMENT"
+    target["visual_only"] = True
+    target["collision"] = False
+    target["visual_review_required"] = True
+    target["material_status"] = "procedural_preview_only"
+    return target
+
+def make_district_library_and_quarters():
+    library = make_district_hall("district_sutra_library", 0.0, 48.0, 6.0, 4.3, 4.5)
+    library["design_intent"] = "compact_raised_timber_sutra_library"
+    quarters = make_district_hall("district_monk_quarters", 22.0, 48.0, 7.0, 4.5, 3.8)
+    quarters["design_intent"] = "long_modest_timber_monk_residence"
+    make_district_hall("district_bell_pavilion", -22.0, 48.0, 3.5, 3.5, 4.4,
+                       open_pavilion=True)
+    make_district_hall("district_drum_pavilion", -38.0, 48.0, 3.5, 3.5, 4.4,
+                       open_pavilion=True, has_drum=True)
+    make_district_pagoda(40.0, 48.0)
+
 
 make_gate()
 make_main_hall()
+make_district_library_and_quarters()
 
-# UV unwrap all export meshes; this is a technical starting unwrap, not a texel-density sign-off.
-for col in (gate_col, hall_col):
-    for obj in list(col.objects):
-        uv_unwrap(obj)
-    col["uv_status"] = "smart_project_initial_review_required"
+# Defer UV generation until the atlas bake stage. Smart-projecting every tiny
+# rafter and tile independently is slow and creates overlapping islands once
+# the collection is combined for production textures.
+for col in [col for col in bpy.data.collections if col.name.startswith("EXPORT_")]:
+    col["uv_status"] = "pending_collection_atlas_bake"
     col["material_status"] = "procedural_preview_only"
     col["export_status"] = "not_yet_exported_or_validated"
 
@@ -477,7 +760,7 @@ scene["bw_art_direction"] = "docs/CINEMATIC_ART_BIBLE.md"
 os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=OUTPUT)
 print("Saved standalone hero architecture source:", OUTPUT)
-print("Export collections: EXPORT_hero_tam_quan, EXPORT_hero_main_hall")
+print("Export collections: five district assets plus hero_tam_quan and hero_main_hall")
 print("No collision/navmesh/runtime manifest changes were made.")
 
 if RENDER:

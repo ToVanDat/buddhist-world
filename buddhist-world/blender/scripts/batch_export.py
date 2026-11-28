@@ -6,6 +6,10 @@ Collection conventions:
 """
 import bpy
 import os
+import sys
+import tempfile
+from mathutils import Matrix
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import script_args
 
 args = script_args()
@@ -15,12 +19,37 @@ collection_filter = (
     if "--collection" in args and args.index("--collection") + 1 < len(args)
     else None
 )
+local_origin = "--local-origin" in args
+temporary_dir = (
+    args[args.index("--temporary-dir") + 1]
+    if "--temporary-dir" in args and args.index("--temporary-dir") + 1 < len(args)
+    else None
+)
 visual_out = os.path.join(out, "models")
 collision_out = os.path.join(out, "collision")
 character_out = os.path.join(out, "characters")
 os.makedirs(visual_out, exist_ok=True)
 os.makedirs(collision_out, exist_ok=True)
 os.makedirs(character_out, exist_ok=True)
+
+if temporary_dir:
+    # The glTF exporter encodes generated textures through a TemporaryDirectory.
+    # In sandboxed Windows sessions cleanup of random paths may be blocked; a
+    # caller-supplied fixed work directory keeps the export deterministic.
+    temporary_dir = os.path.abspath(temporary_dir)
+    os.makedirs(temporary_dir, exist_ok=True)
+
+    class FixedTemporaryDirectory:
+        def __init__(self, *args, **kwargs):
+            self.name = temporary_dir
+
+        def __enter__(self):
+            return self.name
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    tempfile.TemporaryDirectory = FixedTemporaryDirectory
 
 
 def export_collection(collection, path, include_animation):
@@ -47,20 +76,36 @@ def export_collection(collection, path, include_animation):
     for obj in objects:
         obj.select_set(True)
 
-    result = bpy.ops.export_scene.gltf(
-        filepath=path,
-        export_format="GLB",
-        use_selection=True,
-        export_apply=True,
-        export_yup=True,
-        export_texcoords=True,
-        export_normals=True,
-        export_materials="EXPORT",
-        export_animations=include_animation,
-        export_skins=include_animation,
-        export_morph=include_animation,
-        export_nla_strips=include_animation,
-    )
+    original_world_matrices = {}
+    anchor = collection.get("anchor_game_xyz") if local_origin else None
+    if anchor and len(anchor) >= 3:
+        # Authoring scenes keep separate buildings spaced around their planned
+        # landmarks. Export each as a portable model around its own local origin.
+        offset = Matrix.Translation((float(anchor[0]), -float(anchor[2]), 0.0))
+        object_set = set(objects)
+        roots = [obj for obj in objects if obj.parent not in object_set]
+        for obj in roots:
+            original_world_matrices[obj.name] = obj.matrix_world.copy()
+            obj.matrix_world = offset.inverted() @ obj.matrix_world
+    try:
+        result = bpy.ops.export_scene.gltf(
+            filepath=path,
+            export_format="GLB",
+            use_selection=True,
+            export_apply=True,
+            export_yup=True,
+            export_texcoords=True,
+            export_normals=True,
+            export_materials="EXPORT",
+            export_animations=include_animation,
+            export_skins=include_animation,
+            export_morph=include_animation,
+            export_nla_strips=include_animation,
+        )
+    finally:
+        for obj in objects:
+            if obj.name in original_world_matrices:
+                obj.matrix_world = original_world_matrices[obj.name]
     if "FINISHED" not in result or not os.path.isfile(path) or os.path.getsize(path) == 0:
         raise SystemExit("GLB export did not produce a non-empty file: " + path)
     print("exported", path, "bytes=", os.path.getsize(path))
