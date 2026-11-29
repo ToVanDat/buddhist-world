@@ -89,6 +89,52 @@ export function isValidNavmeshData(data: NavmeshData): boolean {
 
 const distance2D = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[2]! - b[2]!);
 
+export interface NavmeshProjection { point: Vec3; distance: number }
+
+function closestPointOnSegment2D(point: Vec3, a: Vec3, b: Vec3): Vec3 {
+  const dx = b[0] - a[0];
+  const dz = b[2] - a[2];
+  const lengthSquared = dx * dx + dz * dz;
+  const t = lengthSquared <= 1e-8
+    ? 0
+    : Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[2] - a[2]) * dz) / lengthSquared));
+  return [a[0] + dx * t, a[1] + (b[1] - a[1]) * t, a[2] + dz * t];
+}
+
+function closestPointOnTriangle2D(point: Vec3, a: Vec3, b: Vec3, c: Vec3): Vec3 {
+  const denominator = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+  if (Math.abs(denominator) > 1e-8) {
+    const wa = ((b[2] - c[2]) * (point[0] - c[0]) + (c[0] - b[0]) * (point[2] - c[2])) / denominator;
+    const wb = ((c[2] - a[2]) * (point[0] - c[0]) + (a[0] - c[0]) * (point[2] - c[2])) / denominator;
+    const wc = 1 - wa - wb;
+    if (wa >= -1e-6 && wb >= -1e-6 && wc >= -1e-6) {
+      return [point[0], wa * a[1] + wb * b[1] + wc * c[1], point[2]];
+    }
+  }
+
+  return [
+    closestPointOnSegment2D(point, a, b),
+    closestPointOnSegment2D(point, b, c),
+    closestPointOnSegment2D(point, c, a),
+  ].sort((left, right) => distance2D(left, point) - distance2D(right, point))[0]!;
+}
+
+/** Project a nearby off-mesh landmark to the closest walkable edge without claiming the gap is traversable. */
+export function findNearestNavmeshPoint(data: NavmeshData, point: Vec3, maxDistance: number): NavmeshProjection | null {
+  if (!isValidNavmeshData(data) || ![...point, maxDistance].every(Number.isFinite) || maxDistance < 0) return null;
+
+  let nearest: NavmeshProjection | null = null;
+  for (const polygon of data.polygons) {
+    const [a, b, c] = polygon.vertices.map((vertexId) => data.vertices[vertexId]!);
+    const candidate = closestPointOnTriangle2D(point, a!, b!, c!);
+    const distance = distance2D(candidate, point);
+    if (Math.abs(candidate[1] - point[1]) > 1.25 || distance > maxDistance ||
+        (nearest !== null && distance >= nearest.distance)) continue;
+    nearest = { point: candidate, distance };
+  }
+  return nearest;
+}
+
 /** A* over authored navmesh triangle adjacency; returns null if either endpoint is off the walkable mesh. */
 export function findNavmeshRoute(data: NavmeshData, start: Vec3, end: Vec3): NavmeshRoute | null {
   if (!isValidNavmeshData(data) || ![...start, ...end].every(Number.isFinite)) return null;
