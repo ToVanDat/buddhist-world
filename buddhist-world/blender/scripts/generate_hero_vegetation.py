@@ -3,6 +3,9 @@
 Run after generate_vegetation_library.py from the repository root:
   blender -b blender/projects/temple_complex_vegetation.blend --python blender/scripts/generate_hero_vegetation.py -- --out blender/projects/temple_complex_hero_vegetation.blend
 
+To create only the two review assets from Blender's factory scene:
+  blender -b --factory-startup --python blender/scripts/generate_hero_vegetation.py -- --standalone --out blender/projects/phase1_review_hero_vegetation.blend
+
 This is an editable procedural art base, not a finished AAA hero asset. It creates
 separate visual export collections and never changes collision or navmesh.
 """
@@ -10,19 +13,32 @@ import bpy
 import math
 import os
 import random
-from mathutils import Vector
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import script_args
 
 SEED = 20261110
 random.seed(SEED)
 args = script_args()
+standalone = "--standalone" in args
 output_path = os.path.abspath(
     args[args.index("--out") + 1] if "--out" in args
     else "blender/projects/temple_complex_hero_vegetation.blend"
 )
 scene = bpy.context.scene
+if standalone:
+    default_names = {"Camera", "Cube", "Light"}
+    if {obj.name for obj in scene.objects}.issubset(default_names):
+        for obj in list(scene.objects):
+            bpy.data.objects.remove(obj, do_unlink=True)
+    bpy.context.preferences.filepaths.save_version = 0
 required = ("EXPORT_vegetation_temple_complex", "EXPORT_cinematic_environment")
 missing = [name for name in required if bpy.data.collections.get(name) is None]
+if missing and standalone:
+    for name in missing:
+        placeholder = bpy.data.collections.new(name)
+        scene.collection.children.link(placeholder)
+    missing = []
 if missing:
     raise SystemExit("Generate cinematic environment and vegetation library first; missing: " + ", ".join(missing))
 if bpy.data.collections.get("EXPORT_hero_bodhi_tree") or bpy.data.collections.get("EXPORT_lotus_ecosystem"):
@@ -45,6 +61,40 @@ def mat(name, color, roughness):
     bsdf.inputs["Roughness"].default_value = roughness
     return material
 
+def add_base_color_texture(material, color, pattern):
+    size = 256
+    image = bpy.data.images.new(material.name + "_basecolor", width=size, height=size, alpha=False)
+    pixels = []
+    for y in range(size):
+        v = y / (size - 1)
+        for x in range(size):
+            u = x / (size - 1)
+            noise = random.uniform(-0.035, 0.035)
+            if pattern == "bark":
+                grain = math.sin(u * math.tau * 19 + math.sin(v * math.tau * 3.5) * 1.8)
+                detail = math.sin(u * math.tau * 63 + math.sin(v * math.tau * 8) * 0.8)
+                variation = 1.0 + grain * 0.11 + detail * 0.045 + noise
+            elif pattern == "leaf":
+                vein = math.sin((u - 0.5) * math.tau * 7 + math.sin(v * math.tau * 4) * 0.7)
+                variation = 1.0 + vein * 0.06 + math.sin(v * math.tau * 5) * 0.05 + noise
+            elif pattern == "petal":
+                streak = math.sin(u * math.tau * 13 + math.sin(v * math.tau * 2) * 0.8)
+                variation = 1.0 + streak * 0.055 + v * 0.08 + noise
+            else:
+                variation = 1.0 + math.sin(u * math.tau * 8) * 0.045 + math.sin(v * math.tau * 11) * 0.035 + noise
+            pixels.extend((max(0.0, min(1.0, channel * variation)) for channel in color))
+            pixels.append(1.0)
+    image.pixels.foreach_set(pixels)
+    image.pack()
+    image.colorspace_settings.name = "sRGB"
+    texture = material.node_tree.nodes.new("ShaderNodeTexImage")
+    texture.name = material.name + "_basecolor_texture"
+    texture.image = image
+    texture.interpolation = "Linear"
+    bsdf = material.node_tree.nodes.get("Principled BSDF")
+    material.node_tree.links.new(texture.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Base Color"].default_value = (1, 1, 1, 1)
+
 BARK = mat("BW_hero_bodhi_bark", (0.16, 0.065, 0.032), 0.92)
 BARK_LIGHT = mat("BW_hero_bodhi_bark_highlight", (0.27, 0.12, 0.055), 0.88)
 LEAF = mat("BW_hero_bodhi_leaf_deep", (0.045, 0.16, 0.065), 0.78)
@@ -55,6 +105,20 @@ PETAL = mat("BW_lotus_ecosystem_petal", (0.88, 0.52, 0.55), 0.42)
 PETAL_LIGHT = mat("BW_lotus_ecosystem_petal_light", (0.98, 0.76, 0.72), 0.38)
 GOLD = mat("BW_lotus_ecosystem_seed", (0.82, 0.53, 0.12), 0.44)
 STEM = mat("BW_lotus_ecosystem_stem", (0.08, 0.19, 0.08), 0.82)
+
+for material, color, pattern in (
+    (BARK, (0.16, 0.065, 0.032), "bark"),
+    (BARK_LIGHT, (0.27, 0.12, 0.055), "bark"),
+    (LEAF, (0.045, 0.16, 0.065), "leaf"),
+    (LEAF_LIGHT, (0.16, 0.30, 0.095), "leaf"),
+    (LOTUS_LEAF, (0.075, 0.25, 0.12), "leaf"),
+    (LOTUS_VEIN, (0.18, 0.36, 0.16), "leaf"),
+    (PETAL, (0.88, 0.52, 0.55), "petal"),
+    (PETAL_LIGHT, (0.98, 0.76, 0.72), "petal"),
+    (GOLD, (0.82, 0.53, 0.12), "detail"),
+    (STEM, (0.08, 0.19, 0.08), "detail"),
+):
+    add_base_color_texture(material, color, pattern)
 
 hero_col = collection("EXPORT_hero_bodhi_tree")
 lotus_col = collection("EXPORT_lotus_ecosystem")
@@ -115,9 +179,9 @@ def make_leaf_mesh(name, length, width, material):
 
 # Bodhi hero tree: flared trunk, visible buttress roots, branching limbs and layered leaf cards.
 trunk_base = game_to_blender(0, 0, 0)
-trunk_top = game_to_blender(0, 0, 9.2)
-curve_object("hero_bodhi_main_trunk", [trunk_base, game_to_blender(0.15, 0, 2.4),
-    game_to_blender(-0.18, 0, 5.4), trunk_top], 0.62, BARK, hero_col, 5)
+trunk_top = game_to_blender(0, 9.2, 0)
+curve_object("hero_bodhi_main_trunk", [trunk_base, game_to_blender(0.15, 2.4, 0),
+    game_to_blender(-0.18, 5.4, 0), trunk_top], 0.62, BARK, hero_col, 5)
 for index in range(9):
     angle = math.tau * index / 9
     dx, dz = math.cos(angle), math.sin(angle)
@@ -193,7 +257,7 @@ def lotus_pad(name, x, z, radius, water_y):
             d = (ring + 1) * segments + seg
             faces.append((a, b, c, d))
     mesh = bpy.data.meshes.new(name + "_mesh")
-    mesh.from_pydata([game_to_blender(v) for v in verts], [], faces)
+    mesh.from_pydata([game_to_blender(*v) for v in verts], [], faces)
     mesh.materials.append(LOTUS_LEAF)
     mesh.update()
     obj = bpy.data.objects.new(name, mesh)
@@ -288,6 +352,19 @@ for export_col in (hero_col, lotus_col):
             converted.data.uv_layers.active.name = "UVMap"
         converted["curve_converted_for_gltf"] = True
         converted.select_set(False)
+    for obj in list(export_col.objects):
+        if obj.type != "MESH" or obj.data.uv_layers:
+            continue
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(island_margin=0.02)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        if obj.data.uv_layers:
+            obj.data.uv_layers.active.name = "UVMap"
+        obj.select_set(False)
 
 # Source collection keeps reusable source geometry separate from exports.
 source_col["asset_role"] = "hero_vegetation_source_library"

@@ -124,3 +124,12 @@ The following changes were made on `feature/phase1-foundation-hardening` without
 These changes are source-level hardening only. Their CI, browser visual and physical-GPU acceptance status must be read from the corresponding workflow runs; no FPS or GPU-memory improvement is claimed without target-device measurements.
 
 Remaining work: authored architecture/hero assets (A1/A4), real terrain/ground-cover export validation (A2/A3), rock batching, distance budgets for waterfall sheets/foam and other transparent layers (A2/A5), production asset registry population, physical-device benchmark and final browser visual acceptance (A6).
+
+## 9. Follow-up — 2026-11-29 hero vegetation runtime integration
+
+- Added a reproducible standalone mode to `generate_hero_vegetation.py` and fixed its coordinate conversion so it can build the Bodhi and lotus review scene from a factory Blender scene.
+- Added `export_hero_vegetation.py`. It exports a root-aligned Bodhi tree and centers the lotus ecosystem at the shared pond anchor. Both are visual-only; collision and navmesh remain unchanged.
+- Registered and chunk-streamed `/assets/vegetation/hero_bodhi_tree.glb` and `/assets/vegetation/lotus_ecosystem.glb`. The Bodhi and lotus runtime each retain procedural fallback visuals until their GLB has loaded.
+- Both GLBs pass the vegetation triangle/file budget and carry UV-mapped 256×256 base-color textures. Metallic-roughness, normal and occlusion maps remain unauthored, so they remain `PROCEDURAL_BASE` and require visual, cultural and device review.
+- Existing source already supplies the cinematic rolling terrain, forest, sky/fog, sun/moon cycle, waterfall, muntjac/songbird wildlife, incense smoke and quality-scaled VFX. These remain procedural runtime systems, not authored GLB payloads.
+- `/assets/navmesh/temple_complex.json` remains absent. The current terrain/collision pass is still a blockout, so this follow-up does not fabricate a navmesh or change server route behavior.

@@ -741,12 +741,52 @@ function CourtyardPath({ stone }: { stone: THREE.Texture }) {
   return <primitive object={batch.mesh} />;
 }
 
+function BodhiTreeProceduralFallback() {
+  return (
+    <group position={TEMPLE_LAYOUT.anchors.bodhiTree} name="procedural-bodhi-tree-fallback">
+      <mesh position={[0, 4.1, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.62, 0.95, 8.2, 14]} />
+        <meshStandardMaterial color="#51351f" roughness={0.96} />
+      </mesh>
+      {Array.from({ length: 8 }, (_, index) => {
+        const angle = (index / 8) * Math.PI * 2;
+        return (
+          <mesh
+            key={index}
+            position={[Math.cos(angle) * 0.95, 0.65, Math.sin(angle) * 0.95]}
+            rotation={[Math.sin(angle) * 0.16, 0, -Math.cos(angle) * 0.16]}
+            castShadow
+          >
+            <cylinderGeometry args={[0.12, 0.3, 1.6, 7]} />
+            <meshStandardMaterial color="#694426" roughness={0.98} />
+          </mesh>
+        );
+      })}
+      {[
+        [0, 8.0, 0, 3.7, 2.2, 3.2],
+        [-2.1, 7.5, 0.7, 2.45, 1.8, 2.4],
+        [2.0, 7.7, -0.65, 2.5, 1.85, 2.35],
+        [0.25, 9.0, -0.15, 2.45, 1.75, 2.4],
+      ].map(([x, y, z, sx, sy, sz], index) => (
+        <mesh key={index} position={[x!, y!, z!]} scale={[sx!, sy!, sz!]} castShadow receiveShadow>
+          <sphereGeometry args={[1, 12, 8]} />
+          <meshStandardMaterial color={index % 2 ? "#496b42" : "#3f6040"} roughness={0.96} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function TempleRegion({
   showTamQuanProcedural = true,
   showMainHallProcedural = true,
+  showBodhiProcedural = true,
+  showLotusProcedural = true,
 }: {
   showTamQuanProcedural?: boolean;
   showMainHallProcedural?: boolean;
+  showBodhiProcedural?: boolean;
+  showLotusProcedural?: boolean;
 } = {}) {
   const maps = useSurfaceMaps();
 
@@ -756,13 +796,14 @@ export function TempleRegion({
 
       <CourtyardPath stone={maps.stone} />
       <LotusPondWater position={[TEMPLE_LAYOUT.pond.center[0], TEMPLE_LAYOUT.pond.waterSurfaceY, TEMPLE_LAYOUT.pond.center[2]]} rotation={[-Math.PI / 2, 0, 0]} size={[TEMPLE_LAYOUT.pond.halfExtents[0] * 2, TEMPLE_LAYOUT.pond.halfExtents[1] * 2]} deepColor="#123d43" shallowColor="#579b91" />
-      <LotusPondDetails />
+      {showLotusProcedural && <LotusPondDetails />}
       <WaterWadingEffects />
       <Gate maps={maps} showProceduralVisuals={showTamQuanProcedural} />
       <MainHall maps={maps} showProceduralVisuals={showMainHallProcedural} />
       <TempleEnvironment maps={maps} />
       <DistrictArchitectureColliders />
       <CinematicForest />
+      {showBodhiProcedural && <BodhiTreeProceduralFallback />}
       <AmbientWildlife />
       {/* Expanded lawn belts frame the stone paths without covering buildings or the lotus pond. */}
       <group name="expanded-courtyard-lawns">

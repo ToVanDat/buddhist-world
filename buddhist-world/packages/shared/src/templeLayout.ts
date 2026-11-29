@@ -7,7 +7,9 @@ export const TEMPLE_LAYOUT = {
   bounds: { min: point(-120, -5, -120), max: point(120, 60, 120) },
   anchors: {
     tamQuan: point(0, 0, 20), courtyard: point(0, 0, 0),
-    mainHall: point(0, 0, -22), lotusPond: point(-18, 0, 4), waterfall: point(-24, 0, -106),
+    mainHall: point(0, 0, -22), lotusPond: point(-18, 0, 4),
+    lotusPondVegetation: point(-18, 0.1, 4), bodhiTree: point(16, 0, 25),
+    waterfall: point(-24, 0, -106),
     bellPavilion: point(-34, 0, -18), drumPavilion: point(34, 0, -18),
     monkQuarters: point(-50, 0, 25), sutraLibrary: point(50, 0, 25),
     stonePagoda: point(-30, 0, -58),

@@ -219,6 +219,8 @@ export function RegionContent({ regionId }: { regionId: string }) {
       {showBlockout && regionId === DEFAULT_REGION_ID && <TempleRegion
         showTamQuanProcedural={!readyAssetIds.has("hero_tam_quan")}
         showMainHallProcedural={!readyAssetIds.has("hero_main_hall")}
+        showBodhiProcedural={!readyAssetIds.has("hero_bodhi_tree")}
+        showLotusProcedural={!readyAssetIds.has("lotus_ecosystem")}
       />}
       <WaypointMarker regionId={regionId} />
       <WorldInteractionProps regionId={regionId} readyAssetIds={readyAssetIds} />

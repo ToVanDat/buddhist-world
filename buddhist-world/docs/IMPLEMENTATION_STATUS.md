@@ -15,9 +15,9 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 |---|---|---|
 | 0 | Repository/source audit | Đã audit source; máy local và runtime chưa xác minh |
 | 1 | Foundation, auth/session, validation, CI | Source hardening + PostgreSQL/Redis integration suite; run #202 xanh (typecheck, unit tests, integration tests, builds) |
-| 2 | Blender asset pipeline | Có export riêng visual/collision GLB, Blender navmesh exporter và topology validator; tám GLB nhân vật/kiến trúc đã được bundle/register ở mức review cùng bốn GLB đạo cụ tương tác `PROCEDURAL_BASE`; collision/navmesh cuối chưa được nghiệm thu |
+| 2 | Blender asset pipeline | Có export riêng visual/collision GLB, Blender navmesh exporter và topology validator; tám GLB nhân vật/kiến trúc, bốn GLB đạo cụ và hai GLB Bodhi/hệ sen đã được bundle/register; hai asset thực vật mới ở `PROCEDURAL_BASE`; collision/navmesh cuối chưa được nghiệm thu |
 | 3 | Character rig/animation | Novice monk GLB làm avatar mặc định cho người chơi và guide; AnimationMixer map + validator có sẵn; animation/deformation review trong runtime còn chờ |
-| 4 | Cinematic temple region | Terrain, forest, wildlife, sky, waterfall và VFX đã có trong source; tám model kiến trúc/nhân vật được tích hợp, blockout vẫn giữ collision/fallback |
+| 4 | Cinematic temple region | Terrain đồi núi, rừng, wildlife, sky, chu kỳ mặt trời/mặt trăng, waterfall và VFX đã có trong source; kiến trúc, đạo cụ, Bodhi và hệ sen được stream theo chunk, fallback procedural vẫn giữ |
 | 5 | Controller, camera, interaction, mobile | Keyboard/touch, checkpoint, camera raycast chống xuyên vật thể và reset vận tốc sau correction đã có source; cần test thiết bị |
 | 6 | Persistence | Có UI profile, API display name, checkpoint, autosave tọa độ/hướng nhìn; integration suite pass CI #202, local runtime vẫn cần xác minh |
 | 7 | Multiplayer | Reconnect, single-active-socket, đồng bộ animation và multi-client integration test pass CI #202; chưa có load test/multi-instance adapter |
@@ -58,6 +58,8 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 - Region manifest hỗ trợ asset GLB có transform, collider và proximity chunk; RegionContent chỉ mount asset của region/chunk đang active. Blockout visuals của Tam Quan/chính điện được giữ đến khi model tương ứng tải xong; collision/fallback terrain vẫn giữ.
 - GLB validator quét thư mục đệ quy, kiểm tra scene/node/mesh/material/UV/normal/texture/triangle count; chế độ character kiểm tra skeleton root và các clip Idle/Walk/Run/Jump với alias Blender/Mixamo.
 - CI chạy GLB validator với `--allow-empty`; GLB nhân vật/kiến trúc đang ở mức `TECHNICALLY_VALIDATED`, bốn đạo cụ tương tác ở `PROCEDURAL_BASE`. Không nhóm nào đã qua production/cultural acceptance.
+- Bodhi tree hero và cụm lá/hoa sen có nguồn Blender procedural và GLB riêng, được đặt tại vườn Bồ Đề/hồ sen theo shared region manifest; phần sen procedural giữ vai trò fallback đến khi GLB tải thành công. Hai GLB này chưa có texture PBR và vẫn ở `PROCEDURAL_BASE`.
+- Blender vegetation generator có chế độ `--standalone`; exporter tạo GLB theo gốc thân cây và tâm hồ. Asset readiness audit nhận các tên runtime hiện hành (`hero_tam_quan`, `char_main_monk`, `hero_bodhi_tree`, `lotus_ecosystem`) thay vì báo thiếu do alias cũ.
 - DEV performance overlay đo FPS, frame time, draw calls, triangles, geometries và textures; đây là số liệu runtime tham khảo, chưa thay thế benchmark desktop/mobile có kiểm soát.
 - Có hàm `switchRegion()` kiểm tra region ID, thay vùng đang active trên cùng Socket.IO connection.
 - Integration suite bao phủ register/login, refresh rotation/reuse, logout/session revocation, profile/checkpoint, Redis revocation marker, reconnect, duplicate socket và remote animation; dùng schema PostgreSQL riêng và Redis DB 15.
@@ -69,7 +71,8 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 - GitHub Actions run #202: install, typecheck, unit tests, PostgreSQL/Redis integration tests và production builds đều success trên source head `1f5f4bd2cae03a8840f51f415ce577a6ecb3235d`.
 - GitHub Actions run #222: install, typecheck, unit tests, PostgreSQL/Redis integration tests, GLB validator và production builds đều success trên source head `39016016232743ddf22d840c4aad02d37068448b`; đây là bằng chứng lịch sử, không bao phủ các commit tiếp theo.
 - Latest remote checks (run IDs `46218799321` pull request, `46218794748` push; remote head `4e6888e0d4ba4157f1ca6d1d305e60fa5253a9ed`): `full-stack-e2e` passed; `validate` failed because a visitor stop description was 76 characters against the test's 80-character minimum. Local commit `385c1ba` expands the Drum Pavilion description; CI confirmation is pending push.
-- Local verification on the unpushed branch: TypeScript `--noEmit` checks passed for `apps/web`, `apps/server` and `packages/shared`; GLB validation passed 12/12 files. The four interaction props remain `PROCEDURAL_BASE` and the validator reports their PBR maps are not authored.
+- Previous local verification on the unpushed branch: TypeScript `--noEmit` checks passed for `apps/web`, `apps/server` and `packages/shared`; GLB validation passed 12/12 files. The four interaction props remain `PROCEDURAL_BASE` and the validator reports their PBR maps are not authored.
+- Current local verification: TypeScript `--noEmit` checks passed for `apps/web`, `apps/server` and `packages/shared`; the Bodhi and lotus exports each pass the vegetation budget (32,232 and 23,360 triangles, 0.99 MB and 1.75 MB). Both include UV-mapped base-color textures; metallic-roughness, normal and occlusion textures remain unauthored.
 - Local Vitest did not produce test results: the package script cannot resolve its `.cmd` binary, and direct Vitest launch is blocked by `spawn EPERM` during Vite's Windows path handling. Do not treat this as a test pass.
 - Run #85 cũng xác minh camera raycast và sửa trường `timeOfImpact`; run #108 xác minh GLB clip mapping, profile schema/API và workspace env config.
 - GitHub Actions run #64: install dependencies, typecheck, unit tests và production builds đều hoàn tất với kết quả success trên code head nêu trên.

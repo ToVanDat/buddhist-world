@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const ASSETS = [
   {
@@ -8,7 +9,7 @@ const ASSETS = [
     label: "Monk Hero",
     sourceDirs: ["blender/assets/characters", "blender/projects", "blender/assets"],
     runtimeDirs: ["apps/web/public/assets/characters", "apps/web/public/assets/models"],
-    aliases: ["monk_character", "monk_hero"],
+    aliases: ["char_main_monk", "monk_character", "monk_hero", "phase1_interaction_assets"],
     requiresTextures: true,
   },
   {
@@ -17,7 +18,7 @@ const ASSETS = [
     label: "Tam Quan",
     sourceDirs: ["blender/assets/architecture", "blender/assets/environment", "blender/projects"],
     runtimeDirs: ["apps/web/public/assets/environments", "apps/web/public/assets/models"],
-    aliases: ["temple_gate", "tam_quan"],
+    aliases: ["hero_tam_quan", "temple_gate", "tam_quan", "phase1_hero_architecture"],
     requiresTextures: true,
   },
   {
@@ -26,7 +27,7 @@ const ASSETS = [
     label: "Chinh dien",
     sourceDirs: ["blender/assets/architecture", "blender/assets/environment", "blender/projects"],
     runtimeDirs: ["apps/web/public/assets/environments", "apps/web/public/assets/models"],
-    aliases: ["main_hall", "chinh_dien"],
+    aliases: ["hero_main_hall", "main_hall", "chinh_dien", "phase1_hero_architecture"],
     requiresTextures: true,
   },
   {
@@ -34,8 +35,8 @@ const ASSETS = [
     phase: 2,
     label: "Tuong Phat",
     sourceDirs: ["blender/assets/props", "blender/assets/architecture", "blender/projects"],
-    runtimeDirs: ["apps/web/public/assets/environments", "apps/web/public/assets/models"],
-    aliases: ["buddha_statue", "buddha"],
+    runtimeDirs: ["apps/web/public/assets/environments", "apps/web/public/assets/models", "apps/web/public/assets/props"],
+    aliases: ["buddha_statue", "buddha", "phase1_interaction_assets"],
     requiresTextures: true,
   },
   {
@@ -43,8 +44,8 @@ const ASSETS = [
     phase: 2,
     label: "Vuon Bo De",
     sourceDirs: ["blender/assets/vegetation", "blender/assets/environment", "blender/projects"],
-    runtimeDirs: ["apps/web/public/assets/environments", "apps/web/public/assets/models"],
-    aliases: ["bodhi_garden", "bodhi_tree"],
+    runtimeDirs: ["apps/web/public/assets/environments", "apps/web/public/assets/models", "apps/web/public/assets/vegetation"],
+    aliases: ["hero_bodhi_tree", "bodhi_garden", "bodhi_tree", "phase1_review_hero_vegetation"],
     requiresTextures: true,
   },
 ];
@@ -144,7 +145,7 @@ function argument(flag, fallback) {
   return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   const root = process.cwd();
   const report = buildReport(root);
   const output = argument("--out", "");

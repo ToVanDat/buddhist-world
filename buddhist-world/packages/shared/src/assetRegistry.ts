@@ -136,7 +136,7 @@ export type AssetRegistryDocument = z.infer<typeof assetRegistrySchema>;
 /** Technically validated phase-one assets; final visual and cultural acceptance remains a separate gate. */
 export const ASSET_REGISTRY: AssetRegistryDocument = {
   schemaVersion: 1,
-  registryVersion: 2,
+  registryVersion: 3,
   updatedAt: "2026-11-29T00:00:00+07:00",
   assets: [
     {
@@ -297,6 +297,46 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       }],
       budget: { maxTriangles: 55000, maxTextureBytes: 8388608, maxTextureDimension: 1024 },
       tags: ["phase1-review", "sutra-library", "district"],
+      updatedAt: "2026-11-29T00:00:00+07:00",
+    },
+    {
+      id: "hero_bodhi_tree",
+      version: 1,
+      category: "vegetation",
+      tier: "VEGETATION",
+      status: "PROCEDURAL_BASE",
+      dependencies: [],
+      sourceBlend: "blender/projects/phase1_review_hero_vegetation.blend",
+      variants: [{
+        id: "main",
+        kind: "visual",
+        uri: "/assets/vegetation/hero_bodhi_tree.glb",
+        sha256: "f1e38ec72204cfec4abe253a50fe69125d9d748998091431fadaadfb7b8118a6",
+        byteSize: 1041800,
+        triangleCount: 32232,
+      }],
+      budget: { maxTriangles: 45000, maxTextureBytes: 1048576, maxTextureDimension: 2048 },
+      tags: ["phase1-review", "bodhi", "hero-tree", "procedural-base", "basecolor-texture"],
+      updatedAt: "2026-11-29T00:00:00+07:00",
+    },
+    {
+      id: "lotus_ecosystem",
+      version: 1,
+      category: "vegetation",
+      tier: "VEGETATION",
+      status: "PROCEDURAL_BASE",
+      dependencies: [],
+      sourceBlend: "blender/projects/phase1_review_hero_vegetation.blend",
+      variants: [{
+        id: "main",
+        kind: "visual",
+        uri: "/assets/vegetation/lotus_ecosystem.glb",
+        sha256: "8916b866ed2494f684b3dc3120953e2122ec91f422e96509aff5301e592e8b87",
+        byteSize: 1833876,
+        triangleCount: 23360,
+      }],
+      budget: { maxTriangles: 45000, maxTextureBytes: 1048576, maxTextureDimension: 2048 },
+      tags: ["phase1-review", "lotus", "pond", "procedural-base", "basecolor-texture"],
       updatedAt: "2026-11-29T00:00:00+07:00",
     },
     {
