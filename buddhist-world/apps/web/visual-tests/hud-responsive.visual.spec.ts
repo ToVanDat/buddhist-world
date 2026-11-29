@@ -222,7 +222,7 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   await page.getByRole("button", { name: /Bản đồ khuôn viên/ }).click();
   const map = page.getByRole("dialog", { name: "Bản đồ khuôn viên" });
   await expect(map).toBeVisible();
-  await expect(map.locator(".bw-map-pin")).toHaveCount(4);
+  await expect(map.locator(".bw-map-pin")).toHaveCount(9);
   await map.getByRole("button", { name: "Chọn Hồ sen" }).click();
   await expect(map.getByRole("heading", { name: "Hồ sen" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("10-world-map.png"), fullPage: true });
