@@ -146,7 +146,7 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
         <button className="bw-icon-action" type="button" onClick={() => openHudPanel("profile")} aria-label="Mở hồ sơ khách tham quan" title="Hồ sơ"><Icon name="profile" /><span>Hồ sơ</span></button>
         {import.meta.env.DEV && <button className="bw-icon-action bw-dev-action" aria-pressed={perfVisible} onClick={togglePerf}>FPS</button>}
         <div className="bw-hud-utility">
-          <button className="bw-icon-action bw-meditation-trigger" type="button" onClick={() => openHudPanel("meditation")} aria-label="Mở thiền định" title="Thiền định"><Icon name="meditation" /><span>Thiền định</span></button>
+          <button className="bw-icon-action bw-meditation-trigger" type="button" onClick={() => openHudPanel("meditation")} aria-label="Mở Thiền định" title="Thiền định"><Icon name="meditation" /><span>Thiền định</span></button>
           <button className={`bw-icon-action bw-utility-trigger${utilityOpen ? " is-open" : ""}`} type="button" onClick={() => setUtilityOpen((value) => !value)} aria-expanded={utilityOpen} aria-haspopup="true" aria-label="Mở tiện ích" title="Tiện ích">
             <span aria-hidden="true">☷</span><span>Tiện ích</span><i aria-hidden="true">{utilityOpen ? "−" : "+"}</i>
           </button>
