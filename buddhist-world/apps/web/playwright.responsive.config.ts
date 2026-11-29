@@ -3,11 +3,11 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./visual-tests",
   testMatch: ["hud-responsive.visual.spec.ts"],
-  // The suite boots a WebGL world for multiple viewport projects. Run isolated
-  // page tests concurrently in CI so the complete matrix finishes within the
-  // validation job budget; keep local runs serial for predictable debugging.
+  // This suite boots WebGL for multiple viewport projects. Keep it serial in CI
+  // because SwiftShader scene rendering and screenshots compete for CPU; slower
+  // checks are preferable to false failures during real UI interactions.
   fullyParallel: true,
-  workers: process.env.CI ? 3 : 1,
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI
     ? [["list"], ["html", { outputFolder: "playwright-report-responsive", open: "never" }]]
