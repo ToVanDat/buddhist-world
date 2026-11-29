@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { findNavmeshRoute, isValidNavmeshData, type NavmeshData, type NavmeshRoute } from "../../game/navigation/navmesh";
+import { findNearestNavmeshPoint, findNavmeshRoute, isValidNavmeshData, type NavmeshData, type NavmeshRoute } from "../../game/navigation/navmesh";
 import { DEFAULT_REGION_ID, REGIONS } from "@bw/shared";
 import { useGame } from "../../stores/game";
 import { useNet } from "../../stores/net";
@@ -9,6 +9,7 @@ type WorldMapProps = { onClose: () => void };
 const MAP_MIN = 48;
 const MAP_MAX = 552;
 const MAP_SIZE = MAP_MAX - MAP_MIN;
+const MAX_NAVMESH_APPROACH_M = 4;
 
 function projectToMap(x: number, z: number, bounds: { min: number[]; max: number[] }) {
   const width = bounds.max[0]! - bounds.min[0]!;
@@ -83,14 +84,24 @@ export function WorldMap({ onClose }: WorldMapProps) {
     return () => { active = false; };
   }, [region.id, region.navmesh]);
 
+  const projectedDestination = useMemo(() => {
+    if (!navmesh || !selected) return null;
+    return findNearestNavmeshPoint(navmesh, selected.position, MAX_NAVMESH_APPROACH_M);
+  }, [navmesh, selected]);
   const route: NavmeshRoute | null = useMemo(() => {
-    if (!navmesh || !playerPosition || !selected) return null;
-    return findNavmeshRoute(navmesh, playerPosition, selected.position);
-  }, [navmesh, playerPosition, selected]);
+    if (!navmesh || !playerPosition || !projectedDestination) return null;
+    return findNavmeshRoute(navmesh, playerPosition, projectedDestination.point);
+  }, [navmesh, playerPosition, projectedDestination]);
   const routePolyline = route?.points.map((point) => {
     const projected = clampPoint(projectToMap(point[0], point[2], region.bounds));
     return `${projected.x},${projected.y}`;
   }).join(" ") ?? "";
+  const approachPolyline = route && projectedDestination && selected && projectedDestination.distance > 0.5
+    ? [projectedDestination.point, selected.position].map((point) => {
+        const projected = clampPoint(projectToMap(point[0], point[2], region.bounds));
+        return `${projected.x},${projected.y}`;
+      }).join(" ")
+    : "";
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -104,7 +115,9 @@ export function WorldMap({ onClose }: WorldMapProps) {
     ? !playerPosition
       ? "Đang chờ xác định vị trí người chơi để tính tuyến đường."
       : route
-        ? "Đường nét xanh là lộ trình ước tính trên navmesh; cần nghiệm thu mesh thực tế trước khi phát hành."
+        ? projectedDestination && projectedDestination.distance > 0.5
+          ? `Lộ trình xanh dừng ở mép navmesh; đoạn cuối ${Math.round(projectedDestination.distance)} m chưa được xác nhận.`
+          : "Đường nét xanh là lộ trình ước tính trên navmesh; cần nghiệm thu mesh thực tế trước khi phát hành."
         : "Không tìm thấy tuyến đi bộ an toàn từ vị trí hiện tại đến địa điểm này."
     : "Chưa có navmesh hợp lệ cho khu vực này. Bản đồ vẫn định vị được địa điểm nhưng chưa thể dẫn đường tránh vật cản.";
 
@@ -148,6 +161,7 @@ export function WorldMap({ onClose }: WorldMapProps) {
                 <circle cx="438" cy="420" r="12" /><circle cx="470" cy="455" r="9" />
               </g>
               {routePolyline && <polyline points={routePolyline} fill="none" stroke="#8ed5e8" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="7 6" />}
+              {approachPolyline && <polyline points={approachPolyline} fill="none" stroke="#edbd72" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 6" aria-label="Đoạn tiếp cận chưa được xác nhận" />}
               {landmarks.map((landmark) => {
                 const active = selected?.id === landmark.id;
                 return (
