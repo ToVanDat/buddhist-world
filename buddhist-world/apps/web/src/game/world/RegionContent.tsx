@@ -196,7 +196,7 @@ export function RegionContent({ regionId }: { regionId: string }) {
     }
     const region = REGIONS[regionId];
     if (region && region.assets.length === 0 && region.blockout) {
-      console.info(`[Buddhist World] Region "${regionId}" is running with its documented blockout; production GLB assets are not registered yet.`);
+      console.info(`[Buddhist World] Region "${regionId}" has no streamed GLB assets; documented blockout is active.`);
     }
   }, [regionId]);
 
@@ -221,7 +221,7 @@ export function RegionContent({ regionId }: { regionId: string }) {
         showMainHallProcedural={!readyAssetIds.has("hero_main_hall")}
       />}
       <WaypointMarker regionId={regionId} />
-      <WorldInteractionProps regionId={regionId} />
+      <WorldInteractionProps regionId={regionId} readyAssetIds={readyAssetIds} />
       <NpcActors regionId={regionId} />
       {regionId === DEFAULT_REGION_ID && <TempleArchitecturalLights />}
       {region.assets.map((asset, index) => asset.chunkId ? null : (

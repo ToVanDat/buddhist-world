@@ -1,6 +1,7 @@
 import type { Vec3 } from "./types.js";
 import { TEMPLE_LAYOUT, validateTempleSpawnSafety } from "./templeLayout.js";
 import { resolveRegisteredAsset } from "./assetRegistry.js";
+import { getWorldInteraction } from "./interactions.js";
 
 export interface SpawnPoint { id: string; name: string; description: string; position: Vec3; yaw: number }
 export interface RegionAssetDef {
@@ -122,6 +123,10 @@ export const REGIONS: Record<string, RegionDef> = {
         // Keep the tested blockout collider until an authored collision GLB is accepted.
         collision: false,
       },
+      { id: "prop_temple_bell", src: "/assets/props/bell_main.glb", registryId: "prop_temple_bell", position: getWorldInteraction("temple_bell")!.position, chunkId: "temple_core", collision: false },
+      { id: "prop_buddha_statue", src: "/assets/props/buddha_statue.glb", registryId: "prop_buddha_statue", position: getWorldInteraction("buddha_statue")!.position, rotation: [0, Math.PI, 0], chunkId: "temple_core", collision: false },
+      { id: "prop_incense_burner", src: "/assets/props/incense_burner.glb", registryId: "prop_incense_burner", position: getWorldInteraction("incense_burner")!.position, chunkId: "temple_core", collision: false },
+      { id: "prop_altar_main", src: "/assets/props/altar_main.glb", registryId: "prop_altar_main", position: getWorldInteraction("main_altar")!.position, chunkId: "temple_core", collision: false },
       { id: "district_bell_pavilion", src: "/assets/environments/district_bell_pavilion.glb", registryId: "district_bell_pavilion", position: TEMPLE_LAYOUT.anchors.bellPavilion, chunkId: "bell_pavilion", collision: false },
       { id: "district_drum_pavilion", src: "/assets/environments/district_drum_pavilion.glb", registryId: "district_drum_pavilion", position: TEMPLE_LAYOUT.anchors.drumPavilion, chunkId: "drum_pavilion", collision: false },
       { id: "district_monk_quarters", src: "/assets/environments/district_monk_quarters.glb", registryId: "district_monk_quarters", position: TEMPLE_LAYOUT.anchors.monkQuarters, chunkId: "monk_quarters", collision: false },

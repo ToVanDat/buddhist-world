@@ -15,7 +15,7 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 |---|---|---|
 | 0 | Repository/source audit | Đã audit source; máy local và runtime chưa xác minh |
 | 1 | Foundation, auth/session, validation, CI | Source hardening + PostgreSQL/Redis integration suite; run #202 xanh (typecheck, unit tests, integration tests, builds) |
-| 2 | Blender asset pipeline | Có export riêng visual/collision GLB, Blender navmesh exporter và topology validator; tám GLB review đã được bundle/register, nhưng collision/navmesh cuối chưa được nghiệm thu |
+| 2 | Blender asset pipeline | Có export riêng visual/collision GLB, Blender navmesh exporter và topology validator; tám GLB nhân vật/kiến trúc đã được bundle/register ở mức review cùng bốn GLB đạo cụ tương tác `PROCEDURAL_BASE`; collision/navmesh cuối chưa được nghiệm thu |
 | 3 | Character rig/animation | Novice monk GLB làm avatar mặc định cho người chơi và guide; AnimationMixer map + validator có sẵn; animation/deformation review trong runtime còn chờ |
 | 4 | Cinematic temple region | Terrain, forest, wildlife, sky, waterfall và VFX đã có trong source; tám model kiến trúc/nhân vật được tích hợp, blockout vẫn giữ collision/fallback |
 | 5 | Controller, camera, interaction, mobile | Keyboard/touch, checkpoint, camera raycast chống xuyên vật thể và reset vận tốc sau correction đã có source; cần test thiết bị |
@@ -57,7 +57,7 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 - Checkpoint đã lưu được giữ nguyên khi autosave vị trí di chuyển trong cùng region.
 - Region manifest hỗ trợ asset GLB có transform, collider và proximity chunk; RegionContent chỉ mount asset của region/chunk đang active. Blockout visuals của Tam Quan/chính điện được giữ đến khi model tương ứng tải xong; collision/fallback terrain vẫn giữ.
 - GLB validator quét thư mục đệ quy, kiểm tra scene/node/mesh/material/UV/normal/texture/triangle count; chế độ character kiểm tra skeleton root và các clip Idle/Walk/Run/Jump với alias Blender/Mixamo.
-- CI chạy GLB validator với `--allow-empty`; các GLB review đã được bundle nhưng registry chỉ ghi `TECHNICALLY_VALIDATED`, không phải production acceptance.
+- CI chạy GLB validator với `--allow-empty`; GLB nhân vật/kiến trúc đang ở mức `TECHNICALLY_VALIDATED`, bốn đạo cụ tương tác ở `PROCEDURAL_BASE`. Không nhóm nào đã qua production/cultural acceptance.
 - DEV performance overlay đo FPS, frame time, draw calls, triangles, geometries và textures; đây là số liệu runtime tham khảo, chưa thay thế benchmark desktop/mobile có kiểm soát.
 - Có hàm `switchRegion()` kiểm tra region ID, thay vùng đang active trên cùng Socket.IO connection.
 - Integration suite bao phủ register/login, refresh rotation/reuse, logout/session revocation, profile/checkpoint, Redis revocation marker, reconnect, duplicate socket và remote animation; dùng schema PostgreSQL riêng và Redis DB 15.
@@ -196,7 +196,7 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 - Added `InstancedVegetationAsset.tsx`: traverses a static source GLB and creates one Three.js `InstancedMesh` per source mesh/material, applying per-instance position, Euler rotation and scale.
 - Instance batches enable cast/receive shadows and frustum culling; placement transforms are typed in the shared region manifest.
 - `RegionContent` selects the LOD renderer when three LOD variants are configured, otherwise selects the GPU-instanced renderer when instance transforms are supplied. Both paths are visual-only (`collision: false`) and only mount in the active region.
-- No instance placement data or asset URL is registered yet because the source GLBs/placement data have not been generated and validated. Do not treat this renderer as measured performance improvement until browser profiling confirms draw calls, memory and frame time.
+- No instance placement data or asset URL is registered yet for the vegetation renderer. Do not treat this renderer as measured performance improvement until browser profiling confirms draw calls, memory and frame time.
 
 
 ## Hero Bodhi tree and lotus ecosystem foundation — 2026-11-10

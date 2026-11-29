@@ -47,7 +47,12 @@ function BellProxy({ pulseAt }: { pulseAt: number | null }) {
 }
 
 
-function InteractionModel({ target, interactionAt, quality }: { target: WorldInteractionDef; interactionAt: number | null; quality: Quality }) {
+function InteractionModel({ target, interactionAt, quality, assetReady }: { target: WorldInteractionDef; interactionAt: number | null; quality: Quality; assetReady: boolean }) {
+  if (assetReady) {
+    return target.kind === "incense"
+      ? <SmokeEmitter position={[0, 1.08, 0]} count={quality === "MOBILE" || quality === "LOW" ? 7 : quality === "MEDIUM" ? 12 : quality === "HIGH" ? 18 : 24} rise={1.75} lifetime={5.8} wind={[0.045, 0, 0.02]} />
+      : null;
+  }
   switch (target.kind) {
     case "bell":
       return <BellProxy pulseAt={interactionAt} />;
@@ -171,7 +176,7 @@ function MeditationSpot() {
   );
 }
 
-export function WorldInteractionProps({ regionId }: { regionId: string }) {
+export function WorldInteractionProps({ regionId, readyAssetIds }: { regionId: string; readyAssetIds: ReadonlySet<string> }) {
   const nearbyId = useGame((state) => state.nearbyInteraction?.id);
   const lastInteraction = useGame((state) => state.lastWorldInteraction);
   const npcStates = useGame((state) => state.npcStates);
@@ -181,7 +186,12 @@ export function WorldInteractionProps({ regionId }: { regionId: string }) {
       {regionId === "temple_complex" && <MeditationSpot />}
       {WORLD_INTERACTIONS.filter((target) => target.regionId === regionId && !(target.kind === "npc" && npcStates[target.id]?.active === false)).map((target) => (
         <group key={target.id} name={`interaction:${target.id}`} position={target.kind === "npc" ? npcStates[target.id]?.state?.position ?? target.position : target.position}>
-          <InteractionModel target={target} interactionAt={lastInteraction?.targetId === target.id ? lastInteraction.at : null} quality={quality} />
+          <InteractionModel
+            target={target}
+            interactionAt={lastInteraction?.targetId === target.id ? lastInteraction.at : null}
+            quality={quality}
+            assetReady={Boolean(target.assetId && readyAssetIds.has(target.assetId))}
+          />
           <InteractionCollider kind={target.kind} />
           <mesh rotation-x={-Math.PI / 2} position={[0, 0.035, 0]}>
             <ringGeometry args={nearbyId === target.id ? [1.05, 1.28, 32] : [0.92, 1.02, 32]} />

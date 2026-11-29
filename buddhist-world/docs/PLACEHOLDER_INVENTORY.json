@@ -43,6 +43,16 @@
       "description": "The default region registers the monk plus Tam Quan, Main Hall, Bell Pavilion, Drum Pavilion, Monk Quarters, Sutra Library and Stone Pagoda GLBs. They remain technically validated review assets.",
       "replacement": "Production-accepted assets with cultural review, runtime visual review, optimized LODs and separately accepted collision geometry.",
       "acceptance": "Complete browser visual review, cultural review and target-hardware performance review before changing registry status to production accepted."
+    },
+    {
+      "id": "temple-interaction-props",
+      "category": "interactive-props",
+      "status": "procedural-base / cultural-art-review-pending",
+      "regionId": "temple_complex",
+      "source": "packages/shared/src/interactions.ts; packages/shared/src/regions.ts; packages/shared/src/assetRegistry.ts",
+      "description": "Four Blender-authored review GLBs (temple bell, seated Buddha statue, incense burner and main altar) are registered at the existing interaction anchors. The runtime swaps each procedural visual after its GLB loads, keeps the interaction prompt/collision behavior and retains procedural fallback. The statue is rotated toward the visitor approach.",
+      "replacement": "Culturally reviewed hero props with authored PBR maps, approved iconography and runtime-verified scale/orientation; preserve interaction anchors and fallback visuals.",
+      "acceptance": "Run browser visual QA from the visitor approach, verify GLB load/fallback and prompt alignment, obtain cultural/art review, then profile target devices before advancing registry status."
     }
   ]
 }

@@ -11,7 +11,7 @@ Cập nhật: 2026-11-29.
 - Checkpoint và vị trí: lưu region, checkpoint, tọa độ và yaw; autosave mỗi 15 giây, khi disconnect và trước khi đổi region.
 - Integration tests PostgreSQL + Redis: auth, session, profile, checkpoint, Redis revocation, reconnect, duplicate socket và remote animation.
 - Multiplayer: single-active-socket, remote animation snapshot, reconnect và spatial-hash interest lookup.
-- Region loading: manifest tám GLB review, transform/collider proxy, chunk proximity và fallback blockout; model chỉ mount khi region/chunk tương ứng active.
+- Region loading: manifest tám GLB nhân vật/kiến trúc và bốn GLB đạo cụ tương tác review, transform/collider proxy, chunk proximity và fallback blockout; model chỉ mount khi region/chunk tương ứng active.
 - Blender pipeline: có asset/texture/animation validation và batch export scripts.
 - GLB validation: kiểm tra model môi trường và nhân vật; CI có bước chạy validator.
 - Performance diagnostics: quality profiles, adaptive step-down và DEV overlay đo FPS/frame time/draw calls/triangles/geometry/texture counters.
@@ -24,7 +24,7 @@ Cập nhật: 2026-11-29.
 
 ## Chưa nghiệm thu / giới hạn
 
-- Tám GLB review hiện có trong `apps/web/public/assets`; registry vẫn là `TECHNICALLY_VALIDATED` và chưa thay thế cultural/art review hoặc target-device acceptance.
+- Tám GLB nhân vật/kiến trúc ở `TECHNICALLY_VALIDATED`; bốn GLB chuông, tượng Phật, lư hương và bàn thờ ở `PROCEDURAL_BASE`. Cả hai nhóm vẫn cần cultural/art review và target-device acceptance.
 - Blender 5.2.3 đã tạo các file nguồn và GLB review; vẫn cần runtime animation/material review trong game.
 - Chưa benchmark trên desktop/mobile thật; overlay chỉ cung cấp số liệu khi chạy game.
 - Region loader có proximity chunks cho kiến trúc; navmesh tham chiếu trong manifest vẫn chưa được author/accept nên map chưa dẫn đường tránh vật cản.

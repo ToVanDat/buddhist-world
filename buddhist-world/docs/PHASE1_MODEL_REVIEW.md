@@ -20,6 +20,19 @@ This branch contains review-ready models for the main novice monk and seven temp
 
 Each building has a separate Blender `EXPORT_*` collection, a 1K atlas bake with base color, metallic-roughness, tangent normal, and occlusion maps, and a local-origin GLB export. Building-specific details include a bell with hanger and clapper, a supported horizontal drum with hoops, residential shutters and veranda, lattice windows with visible sutra volumes, and a pagoda with three differentiated tiers and shrine niches. The pagoda roof uses fewer, larger tile islands to keep the small surfaces readable at 1K.
 
+## Interaction props — procedural runtime bases
+
+The existing interaction Blender source also provides local-origin GLBs for the seated Buddha statue, hanging bell, incense burner, and main altar. These are registered and streamed in the temple-core chunk at the matching shared interaction coordinates. Their old procedural meshes remain visible until the matching GLB loads; the incense smoke, interaction rings, and physics footprints remain independent of the visual model. The statue faces the visitor approach after a 180-degree runtime turn.
+
+| Asset | Runtime GLB | Triangles | Size | Registry state |
+|---|---|---:|---:|---|
+| Buddha statue | `buddha_statue.glb` | 2,912 | 0.15 MB | `PROCEDURAL_BASE` |
+| Bell and stand | `bell_main.glb` | 3,784 | 0.11 MB | `PROCEDURAL_BASE` |
+| Incense burner | `incense_burner.glb` | 3,448 | 0.09 MB | `PROCEDURAL_BASE` |
+| Main altar | `altar_main.glb` | 1,468 | 0.08 MB | `PROCEDURAL_BASE` |
+
+All four exported GLBs pass structural, material-presence, and prop-budget validation. They use scalar PBR material factors and contain no texture maps; strict PBR validation reports missing texture maps. They remain procedural review bases pending texture baking, visual runtime review, and cultural/art acceptance.
+
 ## Files and verification
 
 - Editable architectural source: `blender/projects/phase1_hero_architecture_v5_textured.blend`
@@ -27,6 +40,7 @@ Each building has a separate Blender `EXPORT_*` collection, a 1K atlas bake with
 - GLBs: `blender/exports/phase1-review/models/` and `blender/exports/phase1-review/characters/`
 - PNG previews: `blender/reports/phase1-review/`
 - Reproducible scripts: `blender/scripts/generate_hero_architecture.py`, `generate_interaction_assets.py`, `bake_hero_pbr.py`, `bake_phase1_architecture.py`, `merge_phase1_architecture_patch.py`, `batch_export.py`, and `render_phase1_review.py`
+- Interaction-prop export: `blender/scripts/export_phase1_interaction_props.py`; review source: `blender/projects/phase1_interaction_assets_v4_textured.blend`
 - Blender 5.2.3 generated the sources, texture bakes, and GLBs.
 - `pnpm validate:glb -- blender/exports/phase1-review/models --strict-pbr --budget architecture`: 7/7 passed.
 - `pnpm validate:glb -- blender/exports/phase1-review/characters/char_main_monk.glb --character --strict-pbr --budget character`: 1/1 passed, including the required skeleton and motion clips.
