@@ -9,7 +9,7 @@ import { TEMPLE_LAYOUT } from "@bw/shared";
 import { GLBAvatarWithFallback } from "./GLBAvatar";
 import { PlaceholderAvatar } from "./PlaceholderAvatar";
 
-const NPC_MODEL_URL = import.meta.env.VITE_NPC_MODEL_URL?.trim() ?? "";
+const NPC_MODEL_URL = import.meta.env.VITE_NPC_MODEL_URL?.trim() || "/assets/characters/char_main_monk.glb";
 const NPC_GROUND_OFFSET = 1.2;
 
 function NpcActor({ npc }: { npc: NpcWorldSnapshot }) {

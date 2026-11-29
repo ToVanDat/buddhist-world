@@ -21,7 +21,7 @@ import {
   resolveFrameDelta,
 } from "./locomotion";
 
-const PLAYER_MODEL_URL = import.meta.env.VITE_PLAYER_MODEL_URL?.trim() ?? "";
+const PLAYER_MODEL_URL = import.meta.env.VITE_PLAYER_MODEL_URL?.trim() || "/assets/characters/char_main_monk.glb";
 import { useGame } from "../../stores/game";
 import { CAMERA_MODE_PROFILES, resolveCameraDistance, resolveCameraObstructionDistance, resolveCameraFov } from "../rendering/cameraModes";
 

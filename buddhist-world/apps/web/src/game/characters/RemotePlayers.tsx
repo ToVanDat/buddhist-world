@@ -7,7 +7,7 @@ import { remoteTargets } from "../multiplayer/socket";
 import { PlaceholderAvatar } from "./PlaceholderAvatar";
 import { GLBAvatarWithFallback } from "./GLBAvatar";
 
-const PLAYER_MODEL_URL = import.meta.env.VITE_PLAYER_MODEL_URL?.trim() ?? "";
+const PLAYER_MODEL_URL = import.meta.env.VITE_PLAYER_MODEL_URL?.trim() || "/assets/characters/char_main_monk.glb";
 
 function Remote({ id }: { id: string }) {
   const ref = useRef<Group>(null);

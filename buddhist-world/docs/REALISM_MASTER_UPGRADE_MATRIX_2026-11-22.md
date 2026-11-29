@@ -1,7 +1,7 @@
 # Buddhist World — Realism Master Upgrade Matrix
 
-**Audit date:** 2026-11-23  
-**Branch baseline:** feature/phase1-foundation-hardening at db09777d053ea6eb204854606d18b830127d3661 (pre-hardening snapshot)  
+**Audit date:** 2026-11-29
+**Branch baseline:** `feature/phase1-foundation-hardening` source snapshot on 2026-11-29
 **Target slice:** Tam Quan → courtyard → Main Hall → Bodhi Garden  
 **Direction:** Cinematic realistic Vietnamese Buddhist temple; hybrid Blender-authored assets + deterministic procedural/R3F runtime  
 **Evidence mode:** Git source and existing project documentation. No local Windows browser, Blender process, physical GPU, or target mobile device was executed for this matrix.
@@ -29,12 +29,12 @@ A system can contain a functional foundation while its final asset remains a pla
 | ID | System | Current level | Priority | Evidence / remaining gap |
 |---|---|---|---|---|
 | RLM-01 | Player locomotion | FUNCTIONAL | P0 | Rapier capsule, walk/run/jump, yaw smoothing and camera obstruction exist. This branch adds bounded acceleration/braking and a tested pure velocity resolver. Needs in-browser tuning, foot-contact review, slope/stair tests and server reconciliation review. |
-| RLM-02 | Hero monk appearance | PLACEHOLDER | P0 | Player falls back to PlaceholderAvatar unless VITE_PLAYER_MODEL_URL points to a real model. No committed, accepted monk GLB/rig/material set is evidenced. |
-| RLM-03 | Character animation runtime | FUNCTIONAL | P0 | GLB AnimationMixer, clip aliases, cross-fade and fallback resolver exist. No accepted monk GLB with the required locomotion/action clips. |
+| RLM-02 | Hero monk appearance | REVIEW ASSET IN RUNTIME | P0 | Bundled novice-monk GLB is the default player/remote/NPC visual; PlaceholderAvatar remains the load fallback. Animation/deformation and cultural review are pending. |
+| RLM-03 | Character animation runtime | FUNCTIONAL / REVIEW PENDING | P0 | GLB AnimationMixer, clip aliases, cross-fade and fallback resolver exist. The bundled review monk has locomotion and activity clips; in-game animation acceptance is pending. |
 | RLM-04 | Monk action animation | PLACEHOLDER | P0 | Shared contract names actions such as pray/kneel/bow, but authored clips, hand/item sockets, IK and action lifecycle still require a real rig and acceptance. |
-| RLM-05 | Temple architecture | PLACEHOLDER | P0 | Procedural/blockout region and geometry details exist; region asset manifest is empty in the audited baseline. Production Tam Quan/Main Hall modules and culturally reviewed ornament are missing. |
+| RLM-05 | Temple architecture | REVIEW ASSETS IN RUNTIME | P0 | Tam Quan, Main Hall and five district building GLBs are registered/streamed. Blockout collision and visual fallback remain; cultural and production-art acceptance are pending. |
 | RLM-06 | PBR surface library | FUNCTIONAL | P0 | Procedural material generation and strict GLB/PBR validators exist. No accepted authored Base Color, Metallic-Roughness, Normal and Occlusion payload set is evidenced. |
-| RLM-07 | Collision and walkable navmesh | PLACEHOLDER | P0 | Runtime/validator tooling exists. Empty-folder-tolerant validator success is not authored collision/navmesh acceptance. Must match final architecture geometry. |
+| RLM-07 | Collision and walkable navmesh | PARTIAL / NAVMESH MISSING | P0 | Rapier blockout/proxy collision exists. `/assets/navmesh/temple_complex.json` is still absent; do not enable obstacle-aware routing until it matches accepted collision geometry. |
 | RLM-08 | World interactions | FUNCTIONAL | P0 | Server-mediated interaction paths and world cues exist. Real hand contact, action clips, prop states, persistent visual state and multiplayer presentation need end-to-end validation. |
 | RLM-09 | World lighting and weather | FUNCTIONAL | P1 | Day profiles, weather interpolation, sky/fog, rain and quality gates exist. Exposure, shadow quality, reflections and cinematic composition remain visually unaccepted. |
 | RLM-10 | Vegetation and wind | ANIMATED | P1 | Instanced vegetation, LOD, procedural wind and quality scaling exist. Species silhouettes, authored assets, biome placement, culling and physical-device profiling remain open. |

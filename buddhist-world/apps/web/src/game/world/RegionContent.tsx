@@ -23,6 +23,7 @@ import { getRegionAssetSources, haveRegionAssetSourcesChanged } from "./regionAs
 interface RegionAssetBoundaryProps {
   asset: RegionAssetDef;
   children: ReactNode;
+  onReadyChange?: (ready: boolean) => void;
 }
 
 
@@ -89,20 +90,25 @@ class RegionAssetErrorBoundary extends Component<RegionAssetBoundaryProps, Regio
 
 /** Lease is acquired above Suspense so an in-flight GLTF remains referenced even
  * while its child is suspended; unmounting the owning region releases the lease. */
-function RegionAssetBoundary({ asset, children }: RegionAssetBoundaryProps) {
+function RegionAssetBoundary({ asset, children, onReadyChange }: RegionAssetBoundaryProps) {
+  const onReadyChangeRef = useRef(onReadyChange);
+  onReadyChangeRef.current = onReadyChange;
   const sources = useMemo(
     () => getRegionAssetSources(asset),
     [asset.src, asset.lods],
   );
   useEffect(() => {
     const releases = sources.map((src) => gltfCacheLeases.retain(src, () => useGLTF.clear(src)));
-    return () => releases.forEach((release) => release());
+    return () => {
+      releases.forEach((release) => release());
+      onReadyChangeRef.current?.(false);
+    };
   }, [sources]);
   return <RegionAssetErrorBoundary asset={asset}>{children}</RegionAssetErrorBoundary>;
 }
 
 /** Assets are loaded only while their owning region is active. */
-function RegionAsset({ asset, phase }: { asset: RegionAssetDef; phase: number }) {
+function RegionAsset({ asset, phase, onLoaded }: { asset: RegionAssetDef; phase: number; onLoaded?: () => void }) {
   if (asset.collision === false && asset.lods) {
     const withLods = asset as RegionAssetDef & { lods: [NonNullable<RegionAssetDef["lods"]>[number], NonNullable<RegionAssetDef["lods"]>[number], NonNullable<RegionAssetDef["lods"]>[number]] };
     const isFoliage = /vegetation|tree|bodhi|bamboo|shrub|foliage/i.test(asset.id);
@@ -113,12 +119,13 @@ function RegionAsset({ asset, phase }: { asset: RegionAssetDef; phase: number })
   if (asset.collision === false && asset.instances?.length) {
     return <InstancedVegetationAsset asset={asset as RegionAssetDef & { instances: NonNullable<RegionAssetDef["instances"]> }} />;
   }
-  return <StaticRegionAsset asset={asset} phase={phase} />;
+  return <StaticRegionAsset asset={asset} phase={phase} onLoaded={onLoaded} />;
 }
 
-function StaticRegionAsset({ asset, phase }: { asset: RegionAssetDef; phase: number }) {
+function StaticRegionAsset({ asset, phase, onLoaded }: { asset: RegionAssetDef; phase: number; onLoaded?: () => void }) {
   const { scene } = useGLTFWithLease(asset.src);
   const instance = useMemo(() => scene.clone(true), [scene]);
+  useEffect(() => { onLoaded?.(); }, [onLoaded, scene]);
   const transform = {
     position: asset.position ?? [0, 0, 0] as [number, number, number],
     rotation: asset.rotation ?? [0, 0, 0] as [number, number, number],
@@ -143,7 +150,13 @@ function StaticRegionAsset({ asset, phase }: { asset: RegionAssetDef; phase: num
 }
 
 
-function RegionChunkLayer({ region }: { region: NonNullable<ReturnType<typeof getRegion>> }) {
+function RegionChunkLayer({
+  region,
+  onAssetLoaded,
+}: {
+  region: NonNullable<ReturnType<typeof getRegion>>;
+  onAssetLoaded: (assetId: string, ready: boolean) => void;
+}) {
   const camera = useThree((state) => state.camera);
   const cameraPosition = useMemo(() => new Vector3(), []);
   const activeRef = useRef(new Set<string>());
@@ -164,8 +177,8 @@ function RegionChunkLayer({ region }: { region: NonNullable<ReturnType<typeof ge
   if (!region.chunks?.length) return null;
   const active = new Set(activeIds);
   return <>{region.assets.map((asset, index) => asset.chunkId && active.has(asset.chunkId) ? (
-    <RegionAssetBoundary key={asset.id} asset={asset}>
-      <Suspense fallback={null}><RegionAsset asset={asset} phase={index * 1.173} /></Suspense>
+    <RegionAssetBoundary key={asset.id} asset={asset} onReadyChange={(ready) => onAssetLoaded(asset.id, ready)}>
+      <Suspense fallback={null}><RegionAsset asset={asset} phase={index * 1.173} onLoaded={() => onAssetLoaded(asset.id, true)} /></Suspense>
     </RegionAssetBoundary>
   ) : null)}</>;
 }
@@ -188,22 +201,35 @@ export function RegionContent({ regionId }: { regionId: string }) {
   }, [regionId]);
 
   const region = getRegion(regionId);
+  const [readyAssetIds, setReadyAssetIds] = useState<ReadonlySet<string>>(() => new Set());
+  const updateAssetReadyState = useCallback((assetId: string, ready: boolean) => {
+    setReadyAssetIds((current) => {
+      if (current.has(assetId) === ready) return current;
+      const next = new Set(current);
+      if (ready) next.add(assetId);
+      else next.delete(assetId);
+      return next;
+    });
+  }, []);
   if (!region) return null;
 
   const showBlockout = region.blockout ?? regionId === DEFAULT_REGION_ID;
   return (
     <group name={`region:${region.id}`}>
-      {showBlockout && regionId === DEFAULT_REGION_ID && <TempleRegion />}
+      {showBlockout && regionId === DEFAULT_REGION_ID && <TempleRegion
+        showTamQuanProcedural={!readyAssetIds.has("hero_tam_quan")}
+        showMainHallProcedural={!readyAssetIds.has("hero_main_hall")}
+      />}
       <WaypointMarker regionId={regionId} />
       <WorldInteractionProps regionId={regionId} />
       <NpcActors regionId={regionId} />
       {regionId === DEFAULT_REGION_ID && <TempleArchitecturalLights />}
       {region.assets.map((asset, index) => asset.chunkId ? null : (
-        <RegionAssetBoundary key={asset.id} asset={asset}>
-          <Suspense fallback={null}><RegionAsset asset={asset} phase={index * 1.173} /></Suspense>
+        <RegionAssetBoundary key={asset.id} asset={asset} onReadyChange={(ready) => updateAssetReadyState(asset.id, ready)}>
+          <Suspense fallback={null}><RegionAsset asset={asset} phase={index * 1.173} onLoaded={() => updateAssetReadyState(asset.id, true)} /></Suspense>
         </RegionAssetBoundary>
       ))}
-      <RegionChunkLayer key={region.id} region={region} />
+      <RegionChunkLayer key={region.id} region={region} onAssetLoaded={updateAssetReadyState} />
     </group>
   );
 }

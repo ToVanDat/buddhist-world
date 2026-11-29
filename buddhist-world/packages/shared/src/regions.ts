@@ -1,10 +1,13 @@
 import type { Vec3 } from "./types.js";
 import { TEMPLE_LAYOUT, validateTempleSpawnSafety } from "./templeLayout.js";
+import { resolveRegisteredAsset } from "./assetRegistry.js";
 
 export interface SpawnPoint { id: string; name: string; description: string; position: Vec3; yaw: number }
 export interface RegionAssetDef {
   id: string;
   src: string;
+  /** Optional identity link to the versioned asset registry. */
+  registryId?: string;
   position?: Vec3;
   rotation?: Vec3;
   scale?: Vec3;
@@ -85,9 +88,46 @@ export const REGIONS: Record<string, RegionDef> = {
       { id: "courtyard", name: "Sân chùa", description: "Sân chùa kết nối các công trình và tạo khoảng không cho sinh hoạt chung. Bạn có thể thong thả quan sát trục kiến trúc, hàng cây và khoảng sân trước khi tiến vào chính điện.", ...TEMPLE_LAYOUT.spawns.courtyard },
       { id: "main_hall", name: "Chính điện", description: "Chính điện thường là không gian thờ tự quan trọng của ngôi chùa. Khi tham quan, hãy giữ giọng nói nhỏ, tôn trọng người đang hành lễ và quan sát cách bố trí tôn tượng cùng bàn thờ.", ...TEMPLE_LAYOUT.spawns.mainHall },
       { id: "lotus_pond", name: "Hồ sen", description: "Hồ sen tạo nên một khoảng lắng giữa cảnh quan. Trong nhiều truyền thống Phật giáo, hoa sen gợi nhắc sự thanh khiết và khả năng vươn lên giữa bùn; hãy dành một chút thời gian quan sát mặt nước và nhịp chuyển động của lá.", ...TEMPLE_LAYOUT.spawns.lotusPond },
+      { id: "bell_pavilion", name: "Lầu chuông", description: "Lầu chuông là một điểm dừng yên tĩnh trong khuôn viên. Hãy quan sát kết cấu mái và vị trí quả chuông; thao tác thỉnh chuông trong bản demo vẫn nằm ở chính điện.", position: [-34, 1.2, -8], yaw: Math.PI },
+      { id: "drum_pavilion", name: "Lầu trống", description: "Lầu trống đối xứng với lầu chuông và mở rộng tuyến tham quan quanh sân chùa.", position: [34, 1.2, -8], yaw: Math.PI },
+      { id: "monk_quarters", name: "Tăng xá", description: "Tăng xá là khu sinh hoạt của chư tăng. Điểm đến này gợi mở một vòng tham quan yên tĩnh bên rìa khuôn viên.", position: [-50, 1.2, 37], yaw: Math.PI },
+      { id: "sutra_library", name: "Thư viện kinh", description: "Thư viện lưu giữ kinh sách và tư liệu Phật giáo. Hãy ghé thăm rồi quay lại trục sân chùa theo hướng dẫn trên HUD.", position: [50, 1.2, 37], yaw: Math.PI },
+      { id: "stone_pagoda", name: "Tháp đá", description: "Tháp đá nằm trên lối dạo phía sau chính điện. Bạn có thể đánh dấu nơi này làm điểm đến và tự do khám phá quanh sườn núi.", position: [-30, 1.2, -47], yaw: Math.PI },
     ],
     defaultSpawn: "main_entrance",
-    assets: [],
+    chunks: [
+      { id: "temple_core", bounds: { min: [-16, -2, -34], max: [16, 18, 33] }, loadRadius: 42, unloadRadius: 56, priority: 10 },
+      { id: "bell_pavilion", bounds: { min: [-41, -2, -25], max: [-27, 16, -11] }, loadRadius: 26, unloadRadius: 34, priority: 3 },
+      { id: "drum_pavilion", bounds: { min: [27, -2, -25], max: [41, 16, -11] }, loadRadius: 26, unloadRadius: 34, priority: 3 },
+      { id: "monk_quarters", bounds: { min: [-59, -2, 17], max: [-41, 18, 33] }, loadRadius: 26, unloadRadius: 34, priority: 2 },
+      { id: "sutra_library", bounds: { min: [41, -2, 17], max: [59, 18, 33] }, loadRadius: 26, unloadRadius: 34, priority: 2 },
+      { id: "stone_pagoda", bounds: { min: [-38, -2, -67], max: [-22, 30, -49] }, loadRadius: 24, unloadRadius: 32, priority: 2 },
+    ],
+    assets: [
+      {
+        id: "hero_tam_quan",
+        src: "/assets/environments/hero_tam_quan.glb",
+        registryId: "hero_tam_quan",
+        position: TEMPLE_LAYOUT.anchors.tamQuan,
+        chunkId: "temple_core",
+        // Keep the tested blockout collider until an authored collision GLB is accepted.
+        collision: false,
+      },
+      {
+        id: "hero_main_hall",
+        src: "/assets/environments/hero_main_hall.glb",
+        registryId: "hero_main_hall",
+        position: TEMPLE_LAYOUT.anchors.mainHall,
+        chunkId: "temple_core",
+        // Keep the tested blockout collider until an authored collision GLB is accepted.
+        collision: false,
+      },
+      { id: "district_bell_pavilion", src: "/assets/environments/district_bell_pavilion.glb", registryId: "district_bell_pavilion", position: TEMPLE_LAYOUT.anchors.bellPavilion, chunkId: "bell_pavilion", collision: false },
+      { id: "district_drum_pavilion", src: "/assets/environments/district_drum_pavilion.glb", registryId: "district_drum_pavilion", position: TEMPLE_LAYOUT.anchors.drumPavilion, chunkId: "drum_pavilion", collision: false },
+      { id: "district_monk_quarters", src: "/assets/environments/district_monk_quarters.glb", registryId: "district_monk_quarters", position: TEMPLE_LAYOUT.anchors.monkQuarters, chunkId: "monk_quarters", collision: false },
+      { id: "district_sutra_library", src: "/assets/environments/district_sutra_library.glb", registryId: "district_sutra_library", position: TEMPLE_LAYOUT.anchors.sutraLibrary, chunkId: "sutra_library", collision: false },
+      { id: "district_stone_pagoda", src: "/assets/environments/district_stone_pagoda.glb", registryId: "district_stone_pagoda", position: TEMPLE_LAYOUT.anchors.stonePagoda, chunkId: "stone_pagoda", collision: false },
+    ],
     navmesh: "/assets/navmesh/temple_complex.json",
     // Reserve player routes and interaction clearances before placing collision-enabled GLBs.
     // Bounds are world-space Y-up metres and describe blocking footprints, not foliage canopies.
@@ -316,6 +356,18 @@ export function validateRegionManifest(input: unknown): RegionManifestIssue[] {
         const validAssetPath = (value: unknown) =>
           typeof value === "string" && value.startsWith("/assets/") && value.toLowerCase().endsWith(".glb");
         if (!validAssetPath(rawAsset.src)) add(id, path + ".src", "asset src must be an absolute /assets/*.glb path");
+        if (rawAsset.registryId !== undefined) {
+          if (typeof rawAsset.registryId !== "string" || !rawAsset.registryId.trim()) {
+            add(id, path + ".registryId", "registryId must be a non-empty asset registry ID");
+          } else {
+            const registered = resolveRegisteredAsset(rawAsset.registryId);
+            if (!registered) {
+              add(id, path + ".registryId", `unknown asset registry ID "${rawAsset.registryId}"`);
+            } else if (!registered.variants.some((variant) => variant.uri === rawAsset.src)) {
+              add(id, path + ".src", "asset src must match a URI in its registered asset variants");
+            }
+          }
+        }
         if (rawAsset.chunkId !== undefined &&
             (typeof rawAsset.chunkId !== "string" || !chunkIds.has(rawAsset.chunkId))) {
           add(id, path + ".chunkId", "asset chunkId must reference a chunk in this region");

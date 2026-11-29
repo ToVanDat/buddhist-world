@@ -1,6 +1,6 @@
 # Phase 1 model review package
 
-This branch now contains review-ready models for the main novice monk and seven temple buildings. Editable Blender sources, staged GLB exports, texture maps, and front-biased previews are included. The assets have not been registered in a live region or marked production-accepted.
+This branch contains review-ready models for the main novice monk and seven temple buildings. Editable Blender sources, staged GLB exports, texture maps, and front-biased previews are included. All eight GLBs are registered in the runtime asset registry and bundled under the web app's public assets. The monk is the default visual for the local player, remote players, and guide NPC. Tam Quan and Main Hall load in the temple core; each of the five district buildings is distance-streamed in its own chunk. Registry state remains `TECHNICALLY_VALIDATED`, not production-accepted.
 
 ## Character
 
@@ -31,6 +31,6 @@ Each building has a separate Blender `EXPORT_*` collection, a 1K atlas bake with
 - `pnpm validate:glb -- blender/exports/phase1-review/models --strict-pbr --budget architecture`: 7/7 passed.
 - `pnpm validate:glb -- blender/exports/phase1-review/characters/char_main_monk.glb --character --strict-pbr --budget character`: 1/1 passed, including the required skeleton and motion clips.
 
-## Review before production integration
+## Production acceptance still required
 
-The models are procedural authored meshes, not final sculpted/retopologized assets. The monk uses rigid-part skinning and needs an animation and deformation review in the game. Vietnamese Buddhist architectural details, robe construction, and iconography still need review by a culturally knowledgeable reviewer. Region placements, gameplay clearances, collision, navmesh, and live manifest/registry changes remain unapproved and are not included in this review package.
+The models are procedural authored meshes, not final sculpted/retopologized assets. The monk uses rigid-part skinning and needs an animation and deformation review in the game. Vietnamese Buddhist architectural details, robe construction, and iconography still need review by a culturally knowledgeable reviewer. Tam Quan and Main Hall keep their established blockout colliders while the registered GLBs provide the visible architecture; lightweight physics proxies are used for the district buildings. The manifest still references a navmesh that has not been authored, so map routing and NPC obstacle avoidance are not available. Target-device visual and performance acceptance remain pending.

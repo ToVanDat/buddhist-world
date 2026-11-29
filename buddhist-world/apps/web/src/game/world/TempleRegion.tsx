@@ -217,10 +217,10 @@ function CurvedRoof({
   );
 }
 
-function Gate({ maps }: { maps: SurfaceMaps }) {
+function Gate({ maps, showProceduralVisuals }: { maps: SurfaceMaps; showProceduralVisuals: boolean }) {
   const columnX = [-5.15, -1.72, 1.72, 5.15];
   return (
-    <group name="tam-quan-procedural" position={TEMPLE_LAYOUT.anchors.tamQuan}>
+    <group name="tam-quan-procedural" position={TEMPLE_LAYOUT.anchors.tamQuan} visible={showProceduralVisuals}>
       {/* The gate platform is a real walkable surface, not visual-only geometry. */}
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[6.1, 0.38, 2.6]} position={[0, 0.38, 0]} />
@@ -262,10 +262,10 @@ function Gate({ maps }: { maps: SurfaceMaps }) {
   );
 }
 
-function MainHall({ maps }: { maps: SurfaceMaps }) {
+function MainHall({ maps, showProceduralVisuals }: { maps: SurfaceMaps; showProceduralVisuals: boolean }) {
   const frontColumns = [-7.2, -3.6, 3.6, 7.2];
   return (
-    <group name="main-hall-procedural" position={TEMPLE_LAYOUT.anchors.mainHall}>
+    <group name="main-hall-procedural" position={TEMPLE_LAYOUT.anchors.mainHall} visible={showProceduralVisuals}>
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[10.2, 0.4, 7.2]} position={[0, 0.4, 0]} />
         <CuboidCollider args={[8.2, 3.2, 0.42]} position={[0, 3.5, -5.65]} />
@@ -652,6 +652,50 @@ function TempleEnvironment({ maps }: { maps: SurfaceMaps }) {
   );
 }
 
+/** Lightweight physics proxies keep streamed district GLBs walkable without trimesh-heavy collision. */
+function DistrictArchitectureColliders() {
+  const pavilions = [TEMPLE_LAYOUT.anchors.bellPavilion, TEMPLE_LAYOUT.anchors.drumPavilion];
+  const residences = [
+    {
+      position: TEMPLE_LAYOUT.anchors.monkQuarters,
+      halfWidth: 7.45, halfDepth: 4.95, wallHalfWidth: 6.725,
+      wallHalfHeight: 1.824, wallY: 1.862, wallX: 6.8,
+      backZ: -4.3, frontZ: 4.16, wallHalfDepth: 4.275,
+    },
+    {
+      position: TEMPLE_LAYOUT.anchors.sutraLibrary,
+      halfWidth: 6.45, halfDepth: 4.75, wallHalfWidth: 5.725,
+      wallHalfHeight: 2.16, wallY: 2.205, wallX: 5.8,
+      backZ: -4.1, frontZ: 3.96, wallHalfDepth: 3.875,
+    },
+  ];
+  return (
+    <group name="district-architecture-colliders">
+      {pavilions.map((position, index) => (
+        <RigidBody key={`pavilion-${index}`} type="fixed" colliders={false} position={position}>
+          <CuboidCollider args={[4.35, 0.34, 4.15]} position={[0, 0.34, 0]} />
+          {[-1, 1].flatMap((x) => [-1, 1].map((z) => (
+            <CuboidCollider key={`${x}:${z}`} args={[0.22, 3.2, 0.22]} position={[x * 3.65, 3.55, z * 3.05]} />
+          )))}
+        </RigidBody>
+      ))}
+      {residences.map((building, index) => (
+        <RigidBody key={`residence-${index}`} type="fixed" colliders={false} position={building.position}>
+          <CuboidCollider args={[building.halfWidth, 0.36, building.halfDepth]} position={[0, 0.36, 0]} />
+          <CuboidCollider args={[building.wallHalfWidth, building.wallHalfHeight, 0.12]} position={[0, building.wallY, building.backZ]} />
+          <CuboidCollider args={[building.wallHalfWidth, building.wallHalfHeight, 0.12]} position={[0, building.wallY, building.frontZ]} />
+          <CuboidCollider args={[0.12, building.wallHalfHeight, building.wallHalfDepth]} position={[-building.wallX, building.wallY, 0]} />
+          <CuboidCollider args={[0.12, building.wallHalfHeight, building.wallHalfDepth]} position={[building.wallX, building.wallY, 0]} />
+        </RigidBody>
+      ))}
+      <RigidBody type="fixed" colliders={false} position={TEMPLE_LAYOUT.anchors.stonePagoda}>
+        <CuboidCollider args={[4.0, 0.38, 4.0]} position={[0, 0.38, 0]} />
+        <CuboidCollider args={[2.0, 4.5, 2.0]} position={[0, 4.85, 0]} />
+      </RigidBody>
+    </group>
+  );
+}
+
 function CourtyardPath({ stone }: { stone: THREE.Texture }) {
   const batch = useMemo(() => {
     const geometry = new THREE.BoxGeometry(1, 1, 1);
@@ -697,7 +741,13 @@ function CourtyardPath({ stone }: { stone: THREE.Texture }) {
   return <primitive object={batch.mesh} />;
 }
 
-export function TempleRegion() {
+export function TempleRegion({
+  showTamQuanProcedural = true,
+  showMainHallProcedural = true,
+}: {
+  showTamQuanProcedural?: boolean;
+  showMainHallProcedural?: boolean;
+} = {}) {
   const maps = useSurfaceMaps();
 
   return (
@@ -708,21 +758,18 @@ export function TempleRegion() {
       <LotusPondWater position={[TEMPLE_LAYOUT.pond.center[0], TEMPLE_LAYOUT.pond.waterSurfaceY, TEMPLE_LAYOUT.pond.center[2]]} rotation={[-Math.PI / 2, 0, 0]} size={[TEMPLE_LAYOUT.pond.halfExtents[0] * 2, TEMPLE_LAYOUT.pond.halfExtents[1] * 2]} deepColor="#123d43" shallowColor="#579b91" />
       <LotusPondDetails />
       <WaterWadingEffects />
-      <Gate maps={maps} />
-      <MainHall maps={maps} />
+      <Gate maps={maps} showProceduralVisuals={showTamQuanProcedural} />
+      <MainHall maps={maps} showProceduralVisuals={showMainHallProcedural} />
       <TempleEnvironment maps={maps} />
+      <DistrictArchitectureColliders />
       <CinematicForest />
       <AmbientWildlife />
       {/* Expanded lawn belts frame the stone paths without covering buildings or the lotus pond. */}
       <group name="expanded-courtyard-lawns">
         <GrassPatch position={[-34, 0.006, -4]} seed={101} width={22} depth={18} count={620} />
         <GrassPatch position={[34, 0.006, -4]} seed={102} width={22} depth={18} count={620} />
-        <GrassPatch position={[-39, 0.006, 20]} seed={103} width={24} depth={18} count={680} />
-        <GrassPatch position={[39, 0.006, 20]} seed={104} width={24} depth={18} count={680} />
         <GrassPatch position={[-54, 0.006, -28]} seed={105} width={26} depth={24} count={720} />
         <GrassPatch position={[54, 0.006, -28]} seed={106} width={26} depth={24} count={720} />
-        <GrassPatch position={[-54, 0.006, 28]} seed={107} width={26} depth={22} count={720} />
-        <GrassPatch position={[54, 0.006, 28]} seed={108} width={26} depth={22} count={720} />
       </group>
       <MountainRetreatWaterfall />
       <CinematicAtmosphere />

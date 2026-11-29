@@ -8,6 +8,9 @@ export const TEMPLE_LAYOUT = {
   anchors: {
     tamQuan: point(0, 0, 20), courtyard: point(0, 0, 0),
     mainHall: point(0, 0, -22), lotusPond: point(-18, 0, 4), waterfall: point(-24, 0, -106),
+    bellPavilion: point(-34, 0, -18), drumPavilion: point(34, 0, -18),
+    monkQuarters: point(-50, 0, 25), sutraLibrary: point(50, 0, 25),
+    stonePagoda: point(-30, 0, -58),
   },
   spawns: {
     mainEntrance: { position: point(0, 1.2, 20), yaw: Math.PI },
@@ -29,10 +32,10 @@ export const TEMPLE_LAYOUT = {
   npcGuideFallback: { position: point(8, 1.2, -17) },
   environment: {
     trees: [
-      { position: point(-34, 0, 13), scale: 1.15 }, { position: point(-36, 0, -18), scale: 0.92 },
-      { position: point(35, 0, 12), scale: 1.08 }, { position: point(37, 0, -18), scale: 1.12 },
+      { position: point(-34, 0, 13), scale: 1.15 },
+      { position: point(35, 0, 12), scale: 1.08 },
       { position: point(-28, 0, -39), scale: 0.88 }, { position: point(29, 0, -40), scale: 0.96 },
-      { position: point(-52, 0, 35), scale: 1.25 }, { position: point(53, 0, 34), scale: 1.18 },
+
       { position: point(-56, 0, -18), scale: 1.05 }, { position: point(56, 0, -15), scale: 1.1 },
       // Outer woodland belts: staggered spacing preserves the main stone paths and temple sightlines.
       { position: point(-70, 0, 38), scale: 1.08 }, { position: point(-83, 0, 18), scale: 0.92 },
@@ -49,8 +52,6 @@ export const TEMPLE_LAYOUT = {
       { position: point(34, 0, 0), seed: 7, width: 12, depth: 9, count: 260 },
       { position: point(-42, 0, -29), seed: 11, width: 10, depth: 12, count: 240 },
       { position: point(42, 0, -29), seed: 17, width: 10, depth: 12, count: 240 },
-      { position: point(-48, 0, 23), seed: 21, width: 13, depth: 10, count: 280 },
-      { position: point(48, 0, 22), seed: 29, width: 13, depth: 10, count: 280 },
       { position: point(-23, 0, -45), seed: 37, width: 12, depth: 9, count: 220 },
       { position: point(23, 0, -46), seed: 41, width: 12, depth: 9, count: 220 },
     ],

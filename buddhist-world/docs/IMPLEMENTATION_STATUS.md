@@ -1,6 +1,6 @@
 # Buddhist World – Implementation Status
 
-Cập nhật: 2026-11-12. Tài liệu phân biệt phần đã được viết trong source với phần đã được kiểm chứng bằng CI hoặc runtime.
+Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết trong source với phần đã được kiểm chứng bằng CI hoặc runtime.
 
 ## Quy tắc triển khai
 
@@ -15,13 +15,13 @@ Cập nhật: 2026-11-12. Tài liệu phân biệt phần đã được viết t
 |---|---|---|
 | 0 | Repository/source audit | Đã audit source; máy local và runtime chưa xác minh |
 | 1 | Foundation, auth/session, validation, CI | Source hardening + PostgreSQL/Redis integration suite; run #202 xanh (typecheck, unit tests, integration tests, builds) |
-| 2 | Blender asset pipeline | Có export riêng visual/collision GLB, Blender navmesh exporter và topology validator; chưa có hero .blend/.glb hoặc navmesh thật để nghiệm thu |
-| 3 | Character rig/animation | Monk blockout generator tạo 6 NLA activity clips; GLB AnimationMixer map + `--npc` validator; chưa có GLB rigged chất lượng cuối để nghiệm thu |
-| 4 | Cinematic temple region | Có blockout, đường đi và các mốc tương tác; chưa có hero environment assets |
+| 2 | Blender asset pipeline | Có export riêng visual/collision GLB, Blender navmesh exporter và topology validator; tám GLB review đã được bundle/register, nhưng collision/navmesh cuối chưa được nghiệm thu |
+| 3 | Character rig/animation | Novice monk GLB làm avatar mặc định cho người chơi và guide; AnimationMixer map + validator có sẵn; animation/deformation review trong runtime còn chờ |
+| 4 | Cinematic temple region | Terrain, forest, wildlife, sky, waterfall và VFX đã có trong source; tám model kiến trúc/nhân vật được tích hợp, blockout vẫn giữ collision/fallback |
 | 5 | Controller, camera, interaction, mobile | Keyboard/touch, checkpoint, camera raycast chống xuyên vật thể và reset vận tốc sau correction đã có source; cần test thiết bị |
 | 6 | Persistence | Có UI profile, API display name, checkpoint, autosave tọa độ/hướng nhìn; integration suite pass CI #202, local runtime vẫn cần xác minh |
 | 7 | Multiplayer | Reconnect, single-active-socket, đồng bộ animation và multi-client integration test pass CI #202; chưa có load test/multi-instance adapter |
-| 8 | Persistent world/streaming | Có manifest asset theo region, loader theo region active, chuyển region qua socket và autosave vị trí/yaw mỗi 15 giây; chưa có chunk streaming/shared object state |
+| 8 | Persistent world/streaming | Có manifest asset theo region, chunk proximity cho model kiến trúc, chuyển region qua socket và autosave vị trí/yaw mỗi 15 giây; shared object state còn thiếu, navmesh chưa có |
 | 9 | Social/community | Chưa triển khai đầy đủ |
 | 10 | Desktop/mobile performance | Có quality profiles, auto step-down và DEV overlay đo FPS/frame time/draw calls/triangles/memory; chưa có benchmark thiết bị thật |
 | 11 | Production deployment | Chưa thực hiện; cần secrets, TLS, backup, monitoring và load test |
@@ -49,15 +49,15 @@ Cập nhật: 2026-11-12. Tài liệu phân biệt phần đã được viết t
 - Region join xử lý lỗi PostgreSQL và Redis; Redis presence lỗi không làm mất acknowledgement join. Chat fail-closed nếu Redis rate limiter lỗi.
 - Local/remote placeholder có locomotion state idle/walk/run/jump; remote animation lấy từ snapshot server.
 - Có GLB renderer dùng `AnimationMixer` + `SkeletonUtils.clone` để mỗi người chơi có skeleton riêng; ánh xạ tên clip Blender/Mixamo và fallback clip khi thiếu state.
-- Cấu hình `VITE_PLAYER_MODEL_URL` đọc từ `.env` gốc workspace; để trống thì dùng placeholder.
+- Cấu hình `VITE_PLAYER_MODEL_URL` đọc từ `.env` gốc workspace; để trống thì dùng monk GLB bundle, còn `PlaceholderAvatar` là fallback khi model không tải được.
 - Camera third-person raycast qua Rapier để thu ngắn camera khi có vật cản; khi server correction thì reset vận tốc client.
 - Có UI profile trong HUD: tải hồ sơ, sửa tên hiển thị, lưu qua `PUT /api/me/profile`, cập nhật Zustand và hiển thị tên region/checkpoint đã dịch.
 - Có migration `002_player_location_yaw.sql` để lưu hướng nhìn; checkpoint API ghi yaw cùng spawn.
 - Realtime persistence ghi tọa độ, checkpoint và yaw mỗi 15 giây, khi disconnect và trước khi đổi region; các write theo user được tuần tự hóa.
 - Checkpoint đã lưu được giữ nguyên khi autosave vị trí di chuyển trong cùng region.
-- Region manifest hỗ trợ asset GLB có transform và collider; RegionContent chỉ mount asset của region đang active, giữ blockout trong lúc tích hợp asset cho temple_complex.
+- Region manifest hỗ trợ asset GLB có transform, collider và proximity chunk; RegionContent chỉ mount asset của region/chunk đang active. Blockout visuals của Tam Quan/chính điện được giữ đến khi model tương ứng tải xong; collision/fallback terrain vẫn giữ.
 - GLB validator quét thư mục đệ quy, kiểm tra scene/node/mesh/material/UV/normal/texture/triangle count; chế độ character kiểm tra skeleton root và các clip Idle/Walk/Run/Jump với alias Blender/Mixamo.
-- CI chạy GLB validator với `--allow-empty`; hiện thư mục asset chưa có GLB thật nên bước này chỉ xác nhận công cụ chạy đúng, không phải nghiệm thu model.
+- CI chạy GLB validator với `--allow-empty`; các GLB review đã được bundle nhưng registry chỉ ghi `TECHNICALLY_VALIDATED`, không phải production acceptance.
 - DEV performance overlay đo FPS, frame time, draw calls, triangles, geometries và textures; đây là số liệu runtime tham khảo, chưa thay thế benchmark desktop/mobile có kiểm soát.
 - Có hàm `switchRegion()` kiểm tra region ID, thay vùng đang active trên cùng Socket.IO connection.
 - Integration suite bao phủ register/login, refresh rotation/reuse, logout/session revocation, profile/checkpoint, Redis revocation marker, reconnect, duplicate socket và remote animation; dùng schema PostgreSQL riêng và Redis DB 15.
@@ -90,9 +90,9 @@ Cập nhật: 2026-11-12. Tài liệu phân biệt phần đã được viết t
 
 - Multiplayer authoritative state vẫn ở RAM của một server instance; Redis chưa phải Socket.IO adapter.
 - Movement validation kiểm tra bounds và tốc độ nhưng chưa mô phỏng va chạm vật lý phía server.
-- Region loader hiện đã hỗ trợ manifest GLB và mount theo region active, nhưng manifest temple_complex chưa có asset thật; chưa có chunk/LOD streaming hoặc shared object state persistence.
+- Region loader đã mount GLB theo region và proximity chunk. Navmesh `/assets/navmesh/temple_complex.json` vẫn chưa có; map chỉ hiển thị sơ đồ/điểm đến và chưa tính tuyến tránh vật cản.
 - Chưa có moderation, friends, events hoặc inventory hoàn chỉnh.
-- Chưa có hero assets hoặc GLB nhân vật thật; AnimationMixer mới được kiểm chứng bằng typecheck/unit tests, chưa chạy với file GLB thật.
+- Tám GLB hiện là asset review, chưa có xác nhận văn hóa/nghệ thuật hoặc target-device QA; AnimationMixer chưa được nghiệm thu trên thiết bị thật.
 - Performance overlay mới là công cụ thu thập số liệu; chưa ghi nhận kết quả trên desktop/mobile mục tiêu hoặc đặt baseline FPS.
 - Integration suite đã pass CI #202; chưa có local device/manual runtime verification hoặc tải nhiều người chơi thực tế.
 - Chưa xác minh production deployment, backup/restore, observability hoặc khả năng chịu tải.

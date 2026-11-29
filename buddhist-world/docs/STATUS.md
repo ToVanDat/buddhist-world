@@ -1,6 +1,6 @@
 # Buddhist World — trạng thái hiện tại
 
-Cập nhật: 2026-11-09.
+Cập nhật: 2026-11-29.
 
 **Nguồn trạng thái chuẩn:** [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Tài liệu này tóm tắt các thay đổi gần nhất; không thay thế bằng chứng CI/runtime.
 
@@ -11,7 +11,7 @@ Cập nhật: 2026-11-09.
 - Checkpoint và vị trí: lưu region, checkpoint, tọa độ và yaw; autosave mỗi 15 giây, khi disconnect và trước khi đổi region.
 - Integration tests PostgreSQL + Redis: auth, session, profile, checkpoint, Redis revocation, reconnect, duplicate socket và remote animation.
 - Multiplayer: single-active-socket, remote animation snapshot, reconnect và spatial-hash interest lookup.
-- Region loading: manifest asset GLB theo region, transform/collider, loader chỉ mount region đang active; blockout vẫn có thể giữ khi tích hợp asset.
+- Region loading: manifest tám GLB review, transform/collider proxy, chunk proximity và fallback blockout; model chỉ mount khi region/chunk tương ứng active.
 - Blender pipeline: có asset/texture/animation validation và batch export scripts.
 - GLB validation: kiểm tra model môi trường và nhân vật; CI có bước chạy validator.
 - Performance diagnostics: quality profiles, adaptive step-down và DEV overlay đo FPS/frame time/draw calls/triangles/geometry/texture counters.
@@ -24,10 +24,10 @@ Cập nhật: 2026-11-09.
 
 ## Chưa nghiệm thu / giới hạn
 
-- Chưa có GLB nhân vật hoặc hero environment thật trong `apps/web/public/assets`; GLB validator hiện được chạy với `--allow-empty`, không có nghĩa model đã được nghiệm thu.
-- Chưa chạy Blender trên một file `.blend` thực để xác nhận export, rig, animation và material.
+- Tám GLB review hiện có trong `apps/web/public/assets`; registry vẫn là `TECHNICALLY_VALIDATED` và chưa thay thế cultural/art review hoặc target-device acceptance.
+- Blender 5.2.3 đã tạo các file nguồn và GLB review; vẫn cần runtime animation/material review trong game.
 - Chưa benchmark trên desktop/mobile thật; overlay chỉ cung cấp số liệu khi chạy game.
-- Region loader chưa có chunk/LOD streaming; manifest hiện chưa có GLB asset thực.
+- Region loader có proximity chunks cho kiến trúc; navmesh tham chiếu trong manifest vẫn chưa được author/accept nên map chưa dẫn đường tránh vật cản.
 - Multiplayer vẫn là một server instance; chưa có Redis Socket.IO adapter, multi-instance scaling hoặc load test.
 - Persistent world hiện lưu người chơi; chưa có hệ thống shared object/quest/inventory state hoàn chỉnh.
 - Không chạy migration trên database người dùng/production, không deploy, không merge và không sửa `main` nếu chưa có xác nhận.

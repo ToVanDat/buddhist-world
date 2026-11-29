@@ -2,7 +2,7 @@
 
 **Baseline:** `3ecf10de3d973eed0f705eadbc35e245c9c7d8bf`  
 **Target branch:** `feature/phase1-foundation-hardening`  
-**Working branch:** `work/playable-game-input-reset-rebased`  
+**Working branch:** `feature/phase1-foundation-hardening`
 **Policy:** complete asset-independent gameplay first; never treat placeholders as production art.
 
 ## Delivery objective
@@ -31,7 +31,7 @@ These are source-level findings, not proof that every flow has passed a real bro
 | P1 Exploration quests | Accept, progress, complete, reward, journal and HUD refresh are consistent and idempotent | Server source and visual flow test exist; end-to-end DB acceptance pending |
 | P2 Meditation/prayer | Session lifecycle, interruption behavior and progress persistence are coherent | Source exists; cross-device/server-authoritative behavior requires further audit |
 | P3 Multiplayer | Presence, movement, chat, party and voice reconnect/error states work with multiple real clients | Source exists; multi-client acceptance pending |
-| P4 Production readiness | Real character/environment assets, rigged clips, navmesh, LOD, GPU profiling and responsive visual QA pass | Blocked on actual assets and physical/browser QA |
+| P4 Production readiness | Review monk/building GLBs are bundled and streamed; navmesh, cultural/art acceptance, runtime visual QA, LOD and device profiling remain | Not production-accepted; browser/device acceptance still required |
 
 ## Asset-independent implementation rules
 
