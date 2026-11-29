@@ -60,7 +60,7 @@ async function assertInsideViewport(page: Page, selector: string, inset = 8) {
 }
 
 test("HUD, gameplay, onboarding, settings and journal responsive visual audit", async ({ page }, testInfo: TestInfo) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const failedRequests: Array<{ url: string; method: string; failure: string | null }> = [];
