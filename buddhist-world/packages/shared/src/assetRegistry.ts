@@ -145,6 +145,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "character",
       tier: "CHARACTER",
       status: "TECHNICALLY_VALIDATED",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_interaction_assets_v4_textured.blend",
       variants: [{
         id: "main",
@@ -164,6 +165,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "architecture",
       tier: "HERO",
       status: "TECHNICALLY_VALIDATED",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_hero_architecture_v5_textured.blend",
       variants: [{
         id: "main",
@@ -183,6 +185,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "architecture",
       tier: "HERO",
       status: "TECHNICALLY_VALIDATED",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_hero_architecture_v5_textured.blend",
       variants: [{
         id: "main",
@@ -202,6 +205,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "architecture",
       tier: "ENVIRONMENT",
       status: "TECHNICALLY_VALIDATED",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_hero_architecture_v5_textured.blend",
       variants: [{
         id: "main",
@@ -221,6 +225,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "architecture",
       tier: "ENVIRONMENT",
       status: "TECHNICALLY_VALIDATED",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_hero_architecture_v5_textured.blend",
       variants: [{
         id: "main",
@@ -240,6 +245,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "architecture",
       tier: "ENVIRONMENT",
       status: "TECHNICALLY_VALIDATED",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_hero_architecture_v5_textured.blend",
       variants: [{
         id: "main",
@@ -259,6 +265,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "architecture",
       tier: "ENVIRONMENT",
       status: "TECHNICALLY_VALIDATED",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_hero_architecture_v5_textured.blend",
       variants: [{
         id: "main",
@@ -278,6 +285,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "architecture",
       tier: "ENVIRONMENT",
       status: "TECHNICALLY_VALIDATED",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_hero_architecture_v5_textured.blend",
       variants: [{
         id: "main",
@@ -297,6 +305,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "prop",
       tier: "PROP",
       status: "PROCEDURAL_BASE",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_interaction_assets_v4_textured.blend",
       variants: [{
         id: "main",
@@ -316,6 +325,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "prop",
       tier: "PROP",
       status: "PROCEDURAL_BASE",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_interaction_assets_v4_textured.blend",
       variants: [{
         id: "main",
@@ -335,6 +345,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "prop",
       tier: "PROP",
       status: "PROCEDURAL_BASE",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_interaction_assets_v4_textured.blend",
       variants: [{
         id: "main",
@@ -354,6 +365,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       category: "prop",
       tier: "PROP",
       status: "PROCEDURAL_BASE",
+      dependencies: [],
       sourceBlend: "blender/projects/phase1_interaction_assets_v4_textured.blend",
       variants: [{
         id: "main",
