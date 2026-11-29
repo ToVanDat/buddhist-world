@@ -6,6 +6,7 @@ import { AuthScreen } from "../features/auth/AuthScreen";
 import { GameCanvas } from "../game/GameCanvas";
 import { HUD } from "../components/ui/HUD";
 import { MainMenu } from "../components/ui/MainMenu";
+import { PrayerPanel } from "../components/ui/PrayerPanel";
 import { WorldMapPanel } from "../components/ui/WorldMapPanel";
 import { connect, disconnect } from "../game/multiplayer/socket";
 import { setGameplayInputBlocked } from "../game/core/input";
@@ -15,6 +16,7 @@ type PlayerScreen = "menu" | "world" | "map";
 export function App() {
   const { ready, user, init, logout } = useAuth();
   const [screen, setScreen] = useState<PlayerScreen>("menu");
+  const [menuPrayerOpen, setMenuPrayerOpen] = useState(false);
   useEffect(() => { void init(); }, [init]);
   useEffect(() => {
     if (!user) { setScreen("menu"); return; }
@@ -30,6 +32,7 @@ export function App() {
   if (!user) return <AuthScreen />;
 
   async function signOut() {
+    setMenuPrayerOpen(false);
     disconnect();
     await logout();
     setScreen("menu");
@@ -41,10 +44,11 @@ export function App() {
       {screen === "world" && <HUD onOpenMenu={() => setScreen("menu")} />}
       <AnimatePresence mode="wait">
         {screen === "menu" && <MainMenu key="menu" displayName={user.displayName ?? user.username}
-          onEnter={() => setScreen("world")} onOpenMap={() => setScreen("map")}
+          onEnter={() => { setMenuPrayerOpen(false); setScreen("world"); }} onOpenMap={() => setScreen("map")} onOpenPrayer={() => setMenuPrayerOpen(true)}
           onLogout={() => void signOut()} />}
         {screen === "map" && <WorldMapPanel key="map" onClose={() => setScreen("menu")} />}
       </AnimatePresence>
+      {screen === "menu" && menuPrayerOpen && <PrayerPanel onClose={() => setMenuPrayerOpen(false)} userId={user.id} />}
     </>
   );
 }

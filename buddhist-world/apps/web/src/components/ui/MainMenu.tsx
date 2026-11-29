@@ -5,10 +5,11 @@ interface MainMenuProps {
   displayName: string;
   onEnter: () => void;
   onOpenMap: () => void;
+  onOpenPrayer: () => void;
   onLogout: () => void;
 }
 
-export function MainMenu({ displayName, onEnter, onOpenMap, onLogout }: MainMenuProps) {
+export function MainMenu({ displayName, onEnter, onOpenMap, onOpenPrayer, onLogout }: MainMenuProps) {
   const { status, remoteIds } = useNet();
   const statusLabel = status === "in-region" ? "ĐÃ VÀO THẾ GIỚI" : status === "reconnecting" ? "ĐANG KẾT NỐI LẠI" : status === "error" ? "MẤT KẾT NỐI" : status === "connecting" ? "ĐANG KẾT NỐI KHU VỰC" : "ĐANG CHUẨN BỊ";
   const statusTone = status === "in-region" ? "is-online" : status === "error" ? "is-error" : "is-pending";
@@ -53,6 +54,13 @@ export function MainMenu({ displayName, onEnter, onOpenMap, onLogout }: MainMenu
             <span className="bw-destination-symbol" aria-hidden="true">⌖</span>
             <strong>Bản đồ khuôn viên</strong>
             <small>Xem các điểm mốc trong khu vực chùa</small>
+            <span className="bw-destination-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button type="button" className="bw-menu-destination" aria-label="Mở niệm Phật" onClick={onOpenPrayer}>
+            <span className="bw-destination-index">02 / TĨNH TÂM</span>
+            <span className="bw-destination-symbol" aria-hidden="true">☸</span>
+            <strong>Niệm Phật</strong>
+            <small>Dành một khoảng lặng để chuyên tâm theo từng câu niệm</small>
             <span className="bw-destination-arrow" aria-hidden="true">↗</span>
           </button>
         </nav>

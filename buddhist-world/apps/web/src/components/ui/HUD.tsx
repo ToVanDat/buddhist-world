@@ -23,6 +23,8 @@ import { MobileSettingsPanel } from "./MobileSettingsPanel";
 import { OnboardingHint } from "./OnboardingHint";
 import { WorldMap } from "./WorldMap";
 import { MeditationSession } from "./MeditationSession";
+import { MeditationPanel } from "./MeditationPanel";
+import { PrayerPanel } from "./PrayerPanel";
 import { WaypointGuide } from "./WaypointGuide";
 
 const STATUS: Record<string, string> = {
@@ -30,11 +32,12 @@ const STATUS: Record<string, string> = {
   reconnecting: "Đang kết nối lại…", error: "Mất kết nối",
 };
 
-function Icon({ name }: { name: "menu" | "prayer" | "meditation" | "settings" | "journal" | "profile" }) {
+function Icon({ name }: { name: "menu" | "prayer" | "meditation" | "settings" | "journal" | "profile" | "party" }) {
   const common = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
   if (name === "menu") return <svg {...common}><path d="M4 6h16M4 12h16M4 18h16" /></svg>;
   if (name === "prayer") return <svg {...common}><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8.5" /><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4M4.6 4.6l2.8 2.8M16.6 16.6l2.8 2.8M19.4 4.6l-2.8 2.8M7.4 16.6l-2.8 2.8" /></svg>;
   if (name === "meditation") return <svg {...common}><path d="M12 3c-3.8 0-6.8 2.6-6.8 6.2 0 4.1 3.4 7.8 6.8 11 3.4-3.2 6.8-6.9 6.8-11C18.8 5.6 15.8 3 12 3Z" /><path d="M8.5 10.5c1.1 1 2.3 1.5 3.5 1.5s2.4-.5 3.5-1.5" /></svg>;
+  if (name === "party") return <svg {...common}><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 20a6 6 0 0 1 12 0M15 15.2a4.7 4.7 0 0 1 6 4.5" /></svg>;
   if (name === "settings") return <svg {...common}><circle cx="12" cy="12" r="3" /><path d="M19.4 15.2 21 16.5l-1.6 2.7-1.9-.7a8 8 0 0 1-1.8 1l-.3 2h-3.1l-.3-2a8 8 0 0 1-1.8-1l-1.9.7-1.6-2.7 1.6-1.3a7 7 0 0 1 0-2L5.7 12l1.6-2.7 1.9.7a8 8 0 0 1 1.8-1l.3-2h3.1l.3 2a8 8 0 0 1 1.8 1l1.9-.7L20 12l-1.6 1.2a7 7 0 0 1 0 2Z" transform="translate(-1 -1)" /></svg>;
   if (name === "journal") return <svg {...common}><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v18H7.5A2.5 2.5 0 0 0 5 22V4.5Z" /><path d="M5 5v17M9 7h7M9 11h7M9 15h5" /></svg>;
   return <svg {...common}><circle cx="12" cy="8" r="3.5" /><path d="M4.5 21a7.5 7.5 0 0 1 15 0" /></svg>;
@@ -74,12 +77,38 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
   const [partyOpen, setPartyOpen] = useState(false);
   const [communityOpen, setCommunityOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [prayerOpen, setPrayerOpen] = useState(false);
+  const [meditationOpen, setMeditationOpen] = useState(false);
   const [utilityOpen, setUtilityOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   const perfVisible = usePerformance((s) => s.visible);
   const perf = usePerformance((s) => s.snapshot);
   const togglePerf = usePerformance((s) => s.toggle);
+
+  function closeHudPanels() {
+    setProfileOpen(false);
+    setJournalOpen(false);
+    setPartyOpen(false);
+    setCommunityOpen(false);
+    setSettingsOpen(false);
+    setPrayerOpen(false);
+    setMeditationOpen(false);
+    setMapOpen(false);
+    setUtilityOpen(false);
+  }
+
+  function openHudPanel(panel: "profile" | "journal" | "party" | "community" | "settings" | "prayer" | "meditation" | "map") {
+    closeHudPanels();
+    if (panel === "profile") setProfileOpen(true);
+    else if (panel === "journal") setJournalOpen(true);
+    else if (panel === "party") setPartyOpen(true);
+    else if (panel === "community") setCommunityOpen(true);
+    else if (panel === "settings") setSettingsOpen(true);
+    else if (panel === "prayer") setPrayerOpen(true);
+    else if (panel === "meditation") setMeditationOpen(true);
+    else setMapOpen(true);
+  }
 
   useEffect(() => {
     document.documentElement.dataset.cameraMode = cameraMode;
@@ -95,10 +124,10 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
   }, [utilityOpen]);
 
   useEffect(() => {
-    const blocked = profileOpen || journalOpen || settingsOpen || partyOpen || communityOpen || utilityOpen || mapOpen || Boolean(npcDialogue);
+    const blocked = profileOpen || journalOpen || settingsOpen || partyOpen || communityOpen || prayerOpen || meditationOpen || utilityOpen || mapOpen || Boolean(npcDialogue);
     setGameplayInputBlocked(blocked, "hud-overlay");
     return () => setGameplayInputBlocked(false, "hud-overlay");
-  }, [profileOpen, journalOpen, settingsOpen, partyOpen, communityOpen, utilityOpen, mapOpen, npcDialogue]);
+  }, [profileOpen, journalOpen, settingsOpen, partyOpen, communityOpen, prayerOpen, meditationOpen, utilityOpen, mapOpen, npcDialogue]);
 
   return <>
     <header data-ui className="hud-top bw-hud-top">
@@ -109,23 +138,29 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
         <WorldClock />
       </div>
       <nav className="hud-actions bw-hud-actions bw-hud-primary-actions" aria-label="Điều khiển thế giới">
-        <button className="bw-icon-action" type="button" onClick={onOpenMenu} aria-label="Mở menu chính" title="Menu chính"><Icon name="menu" /><span>Menu</span></button>
+        <button className="bw-icon-action" type="button" onClick={() => { closeHudPanels(); onOpenMenu(); }} aria-label="Mở menu chính" title="Menu chính"><Icon name="menu" /><span>Menu</span></button>
+        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("prayer")} aria-label="Mở niệm Phật" title="Niệm Phật"><Icon name="prayer" /><span>Niệm Phật</span></button>
+        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("settings")} aria-label="Mở cài đặt" title="Cài đặt"><Icon name="settings" /><span>Cài đặt</span></button>
+        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("journal")} aria-label="Mở hành trình" title="Hành trình"><Icon name="journal" /><span>Hành trình</span></button>
+        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("party")} aria-label="Mở nhóm tham quan" title="Cùng tham quan"><Icon name="party" /><span>Nhóm</span></button>
+        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("profile")} aria-label="Mở hồ sơ khách tham quan" title="Hồ sơ"><Icon name="profile" /><span>Hồ sơ</span></button>
         {import.meta.env.DEV && <button className="bw-icon-action bw-dev-action" aria-pressed={perfVisible} onClick={togglePerf}>FPS</button>}
         <div className="bw-hud-utility">
+          <button className="bw-icon-action bw-meditation-trigger" type="button" onClick={() => openHudPanel("meditation")} aria-label="Mở thiền định" title="Thiền định"><Icon name="meditation" /><span>Thiền định</span></button>
           <button className={`bw-icon-action bw-utility-trigger${utilityOpen ? " is-open" : ""}`} type="button" onClick={() => setUtilityOpen((value) => !value)} aria-expanded={utilityOpen} aria-haspopup="true" aria-label="Mở tiện ích" title="Tiện ích">
             <span aria-hidden="true">☷</span><span>Tiện ích</span><i aria-hidden="true">{utilityOpen ? "−" : "+"}</i>
           </button>
           {utilityOpen && <div className="bw-utility-menu" role="group" aria-label="Tiện ích và tài khoản">
             <span className="bw-utility-label">KHÁM PHÁ</span>
-            <button type="button" onClick={() => { setUtilityOpen(false); setSettingsOpen(false); setProfileOpen(false); setJournalOpen(false); setPartyOpen(false); setCommunityOpen(false); setMapOpen(true); }}>Bản đồ <small>Sơ đồ khuôn viên và các địa điểm</small></button>
+            <button type="button" onClick={() => openHudPanel("map")}>Bản đồ <small>Sơ đồ khuôn viên và các địa điểm</small></button>
             <span className="bw-utility-label">CỘNG ĐỒNG</span>
-            <button type="button" onClick={() => { setUtilityOpen(false); setSettingsOpen(false); setProfileOpen(false); setJournalOpen(false); setPartyOpen(false); setCommunityOpen(true); }}>Cộng đồng <small>Trao đổi cùng khách tham quan</small></button>
-            <button type="button" onClick={() => { setUtilityOpen(false); setSettingsOpen(false); setProfileOpen(false); setJournalOpen(false); setCommunityOpen(false); setPartyOpen(true); }}>Cùng tham quan <small>Nhóm và bạn đồng hành</small></button>
+            <button type="button" onClick={() => openHudPanel("community")}>Cộng đồng <small>Trao đổi cùng khách tham quan</small></button>
+            <button type="button" onClick={() => openHudPanel("party")}>Cùng tham quan <small>Nhóm và bạn đồng hành</small></button>
             <span className="bw-utility-label">CÁ NHÂN</span>
-            <button type="button" onClick={() => { setUtilityOpen(false); setSettingsOpen(false); setProfileOpen(false); setPartyOpen(false); setCommunityOpen(false); setJournalOpen(true); }}>Hành trình <small>Nhật ký và điểm đã ghé</small></button>
-            <button type="button" onClick={() => { setUtilityOpen(false); setProfileOpen(false); setJournalOpen(false); setPartyOpen(false); setCommunityOpen(false); setSettingsOpen(true); }}>Cài đặt <small>Âm thanh, hiển thị và điều khiển</small></button>
-            <button type="button" onClick={() => { setUtilityOpen(false); setSettingsOpen(false); setJournalOpen(false); setPartyOpen(false); setCommunityOpen(false); setProfileOpen(true); }}>Hồ sơ <small>{user?.displayName ?? user?.username}</small></button>
-            <button type="button" className="is-danger" onClick={async () => { setUtilityOpen(false); disconnect(); await logout(); }}>Thoát thế giới</button>
+            <button type="button" onClick={() => openHudPanel("journal")}>Hành trình <small>Nhật ký và điểm đã ghé</small></button>
+            <button type="button" onClick={() => openHudPanel("settings")}>Cài đặt <small>Âm thanh, hiển thị và điều khiển</small></button>
+            <button type="button" onClick={() => openHudPanel("profile")}>Hồ sơ <small>{user?.displayName ?? user?.username}</small></button>
+            <button type="button" className="is-danger" onClick={async () => { closeHudPanels(); disconnect(); await logout(); }}>Thoát thế giới</button>
           </div>}
         </div>
       </nav>   </header>
@@ -150,6 +185,8 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
     </section> : null}
     <AnimatePresence>
       {!npcDialogue && settingsOpen && <MobileSettingsPanel onClose={closeSettings} />}
+      {!npcDialogue && prayerOpen && <PrayerPanel onClose={() => setPrayerOpen(false)} userId={user?.id ?? "guest"} />}
+      {!npcDialogue && meditationOpen && <MeditationPanel onClose={() => setMeditationOpen(false)} />}
       {!npcDialogue && profileOpen && <ProfilePanel onClose={() => setProfileOpen(false)} />}
       {!npcDialogue && !profileOpen && journalOpen && <WorldJournal onClose={() => setJournalOpen(false)} />}
       {!npcDialogue && !profileOpen && !journalOpen && !settingsOpen && !communityOpen && partyOpen && <PartyPanel onClose={() => setPartyOpen(false)} />}
