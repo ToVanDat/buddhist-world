@@ -5,12 +5,17 @@ describe("Buddhist World visitor content", () => {
   const region = REGIONS.temple_complex;
   if (!region) throw new Error("Missing temple_complex visitor region fixture");
 
-  it("presents the four-stop visit in the intended visitor journey order", () => {
+  it("presents the core visit before the optional district landmarks", () => {
     expect(region.spawns.map((stop) => stop.id)).toEqual([
       "main_entrance",
       "courtyard",
       "main_hall",
       "lotus_pond",
+      "bell_pavilion",
+      "drum_pavilion",
+      "monk_quarters",
+      "sutra_library",
+      "stone_pagoda",
     ]);
     expect(region.spawns.every((stop) => stop.name.trim() && stop.description.trim().length >= 80)).toBe(true);
   });
@@ -21,7 +26,7 @@ describe("Buddhist World visitor content", () => {
     expect(descriptions[1]).toContain("sân chùa");
     expect(descriptions[2]).toContain("giữ giọng nói nhỏ");
     expect(descriptions[3]).toContain("hoa sen");
-    expect(new Set(descriptions).size).toBe(4);
+    expect(new Set(descriptions).size).toBe(9);
   });
 
   it("keeps interaction prompts and narration aligned with their physical subjects", () => {
@@ -42,3 +47,4 @@ describe("Buddhist World visitor content", () => {
     expect(copy).not.toMatch(/chiến đấu|tiêu diệt|loot|phần thưởng|cày cấp/);
   });
 });
+
