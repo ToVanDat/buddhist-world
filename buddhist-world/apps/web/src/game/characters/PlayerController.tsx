@@ -7,6 +7,7 @@ import { input, isGameplayInputBlocked } from "../core/input";
 import { correction, sendState, sendWorldInteraction } from "../multiplayer/socket";
 import { useNet } from "../../stores/net";
 import { findNearbyWorldInteraction } from "../interactions/worldInteractions";
+import { findNearbyCheckpoint } from "../interactions/checkpoints";
 import { PlaceholderAvatar } from "./PlaceholderAvatar";
 import { GLBAvatarWithFallback } from "./GLBAvatar";
 import {
@@ -81,6 +82,14 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     const grounded = !!world.castRay(ray, GROUND_PROBE_DISTANCE, true, undefined, undefined, undefined, b);
     const currentPosition: Vec3 = [t.x, t.y, t.z];
     const game = useGame.getState();
+    const nearbyCheckpoint = findNearbyCheckpoint(currentPosition, regionId);
+    if (game.nearbyCheckpoint?.id !== (nearbyCheckpoint?.id ?? null)) {
+      game.setNearbyCheckpoint(nearbyCheckpoint ? {
+        id: nearbyCheckpoint.id,
+        name: nearbyCheckpoint.name,
+        description: nearbyCheckpoint.description,
+      } : null);
+    }
     const meditationSpot = TEMPLE_LAYOUT.meditationSpot;
     const ritualSpotNearby = regionId === "temple_complex" &&
       Math.hypot(t.x - meditationSpot.position[0], t.z - meditationSpot.position[2]) <= 2.8 &&
