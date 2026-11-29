@@ -664,7 +664,7 @@ export async function attachGateway(http: HttpServer) {
           } else if (!missingNavmeshWarnings.has(regionId)) {
             logger.warn(
               { regionId, navmesh: getRegion(regionId)?.navmesh },
-              "region navmesh missing; NPCs retain authored waypoint patrol until the baked JSON is installed",
+              "region navmesh missing; walking NPC schedule segments are held idle until a validated navmesh is installed",
             );
             missingNavmeshWarnings.add(regionId);
           }
