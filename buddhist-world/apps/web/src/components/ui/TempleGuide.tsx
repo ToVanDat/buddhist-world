@@ -219,7 +219,7 @@ export function TempleGuide() {
       {progress.complete
         ? <div className="temple-guide-tour-complete" role="status"><strong>Đã hoàn thành hành trình tham quan.</strong><button type="button" className="ghost" onClick={() => void resetTour()}>Bắt đầu hành trình mới</button></div>
         : <button type="button" className="ghost" onClick={() => void resetTour()}>Đặt lại tiến độ tham quan</button>}
-      <p className="temple-guide-footnote">Tiến độ tham quan được lưu theo tài khoản sau khi máy chủ xác nhận bạn đã đến gần từng điểm. Sơ đồ hiển thị các mốc tọa độ đã khai báo; chưa có navmesh hoặc chỉ đường tránh vật cản.</p>
+      <p className="temple-guide-footnote">Tiến độ tham quan được lưu theo tài khoản sau khi máy chủ xác nhận bạn đã đến gần từng điểm. Sơ đồ điểm dừng chỉ đánh dấu vị trí. Bản đồ khuôn viên tính tuyến ước tính trong vùng navmesh đã có; các điểm ngoài vùng đó chưa có tuyến được xác nhận.</p>
       </>}
     </aside>
   );
