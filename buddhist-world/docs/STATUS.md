@@ -21,6 +21,7 @@ Cập nhật: 2026-11-29.
 - GitHub Actions run #202 đã pass: install, TypeScript typecheck, unit tests, PostgreSQL + Redis integration tests và production builds.
 - Run #204 cũng pass trên commit tài liệu tiếp theo.
 - GitHub Actions run #222 đã pass: typecheck, unit tests, PostgreSQL/Redis integration tests, GLB validator và production builds.
+- Hai lần chạy mới nhất trên remote head `4e6888e` (Actions run `46218799321` cho pull request và `46218794748` cho push) có `full-stack-e2e` pass nhưng `validate` fail ở visitor test: mô tả Lầu trống dưới 80 ký tự. Local commit `385c1ba` đã bổ sung hướng dẫn; cần push và đợi CI xác minh lại.
 
 ## Chưa nghiệm thu / giới hạn
 

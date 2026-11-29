@@ -67,10 +67,11 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 
 - Source đợt trước đã được GitHub Actions run #112 kiểm tra thành công: install dependencies, typecheck, unit tests và production builds.
 - GitHub Actions run #202: install, typecheck, unit tests, PostgreSQL/Redis integration tests và production builds đều success trên source head `1f5f4bd2cae03a8840f51f415ce577a6ecb3235d`.
-- GitHub Actions run #222: install, typecheck, unit tests, PostgreSQL/Redis integration tests, GLB validator và production builds đều success trên source head `39016016232743ddf22d840c4aad02d37068448b`.
+- GitHub Actions run #222: install, typecheck, unit tests, PostgreSQL/Redis integration tests, GLB validator và production builds đều success trên source head `39016016232743ddf22d840c4aad02d37068448b`; đây là bằng chứng lịch sử, không bao phủ các commit tiếp theo.
+- Latest remote checks (run IDs `46218799321` pull request, `46218794748` push; remote head `4e6888e0d4ba4157f1ca6d1d305e60fa5253a9ed`): `full-stack-e2e` passed; `validate` failed because a visitor stop description was 76 characters against the test's 80-character minimum. Local commit `385c1ba` expands the Drum Pavilion description; CI confirmation is pending push.
 - Run #85 cũng xác minh camera raycast và sửa trường `timeOfImpact`; run #108 xác minh GLB clip mapping, profile schema/API và workspace env config.
 - GitHub Actions run #64: install dependencies, typecheck, unit tests và production builds đều hoàn tất với kết quả success trên code head nêu trên.
-- Source head được run #222 kiểm tra: `39016016232743ddf22d840c4aad02d37068448b`. Các commit tài liệu tiếp theo không thay đổi source code.
+- Run #222 chỉ kiểm tra source head `39016016232743ddf22d840c4aad02d37068448b`; nó không phải bằng chứng cho source head hiện tại.
 - CI hiện cài dependencies bằng `pnpm install --no-frozen-lockfile` vì repository chưa có `pnpm-lock.yaml`. Không tự tạo lockfile bằng cách đoán dependency resolution; cần sinh và commit lockfile bằng pnpm 9.15.0 trên môi trường Node/pnpm thực.
 - CI xanh xác nhận build và unit tests trong runner GitHub; không thay thế kiểm thử PostgreSQL/Redis thật, multi-client hoặc thiết bị.
 
