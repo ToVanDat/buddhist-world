@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REGIONS, WORLD_INTERACTIONS } from "@bw/shared";
+import { ASSET_REGISTRY, REGIONS, WORLD_INTERACTIONS } from "@bw/shared";
 
 describe("Buddhist World visitor content", () => {
   const region = REGIONS.temple_complex;
@@ -37,6 +37,28 @@ describe("Buddhist World visitor content", () => {
     expect(byId.get("main_altar")?.response.toLocaleLowerCase("vi")).toContain("tôn nghiêm");
     expect(byId.get("monk_guide")?.response.toLocaleLowerCase("vi")).toContain("hành trình gợi ý");
     expect(WORLD_INTERACTIONS.every((interaction) => interaction.response.trim().length >= 60)).toBe(true);
+  });
+
+  it("registers each temple interaction model at the matching gameplay anchor", () => {
+    const templeProps = WORLD_INTERACTIONS.filter((interaction) => interaction.assetId);
+    expect(templeProps.map((interaction) => interaction.assetId)).toEqual([
+      "prop_temple_bell",
+      "prop_incense_burner",
+      "prop_buddha_statue",
+      "prop_altar_main",
+    ]);
+
+    for (const interaction of templeProps) {
+      const asset = region.assets.find((candidate) => candidate.registryId === interaction.assetId);
+      const registered = ASSET_REGISTRY.assets.find((candidate) => candidate.id === interaction.assetId);
+      expect(asset, `${interaction.id} should have a region asset`).toBeDefined();
+      expect(registered, `${interaction.id} should resolve in the asset registry`).toBeDefined();
+      expect(asset?.position).toEqual(interaction.position);
+      expect(asset?.src).toBe(registered?.variants.find((variant) => variant.kind === "visual")?.uri);
+      expect(asset?.collision).toBe(false);
+    }
+
+    expect(region.assets.find((asset) => asset.registryId === "prop_buddha_statue")?.rotation).toEqual([0, Math.PI, 0]);
   });
 
   it("does not frame worship or cultural learning as combat, loot, or reward loops", () => {
