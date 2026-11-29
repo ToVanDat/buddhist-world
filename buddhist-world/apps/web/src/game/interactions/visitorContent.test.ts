@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+N��import { describe, expect, it } from "vitest";
 import { REGIONS, WORLD_INTERACTIONS } from "@bw/shared";
 
 describe("Buddhist World visitor content", () => {
@@ -47,4 +47,3 @@ describe("Buddhist World visitor content", () => {
     expect(copy).not.toMatch(/chiến đấu|tiêu diệt|loot|phần thưởng|cày cấp/);
   });
 });
-

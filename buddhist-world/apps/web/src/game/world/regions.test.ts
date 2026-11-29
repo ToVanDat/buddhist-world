@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+N»žimport { describe, expect, it } from "vitest";
 import { REGIONS, validateRegionManifest } from "@bw/shared";
 
 describe("validateRegionManifest", () => {
@@ -72,4 +72,3 @@ describe("region chunk manifest", () => {
     expect(issues.some((issue) => issue.path === "chunks[0].priority")).toBe(true);
   });
 });
-
