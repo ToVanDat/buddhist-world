@@ -7,8 +7,11 @@ export function WaypointMarker({ regionId }: { regionId: string }) {
   const target = getRegion(regionId)?.spawns.find((spawn) => spawn.id === waypointId);
   if (!target) return null;
 
+  // Spawn positions are authored in world-space meters (Y_UP_METERS).
+  // Keeping the marker at Y=0 buries it whenever the destination is elevated.
+  // The ring's local offset lifts the visual slightly above the authored target.
   return (
-    <group name={`waypoint:${target.id}`} position={[target.position[0], 0, target.position[2]]}>
+    <group name={`waypoint:${target.id}`} position={target.position}>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.06, 0]}>
         <ringGeometry args={[1.05, 1.28, 40]} />
         <meshBasicMaterial color="#d8b96c" transparent opacity={0.72} depthWrite={false} />
