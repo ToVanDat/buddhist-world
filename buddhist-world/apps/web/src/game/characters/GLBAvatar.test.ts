@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AnimationClip, VectorKeyframeTrack } from "three";
-import { findDirectMotionClip, findMissingCharacterMotions, findMotionClip, findOneShotMotionClip, resolveAnimationDelta } from "./GLBAvatar";
+import { findDirectMotionClip, findMissingCharacterMotions, findMotionClip, findOneShotMotionClip, resolveAnimationDelta, resolveAvatarGroundOffset } from "./GLBAvatar";
 
 const clip = (name: string) => new AnimationClip(name, 1, [new VectorKeyframeTrack(".position", [0, 1], [0, 0, 0, 1, 1, 1])]);
 
@@ -11,6 +11,10 @@ describe("GLB animation clip resolution", () => {
     expect(resolveAnimationDelta(-1)).toBe(0);
     expect(resolveAnimationDelta(Number.NaN)).toBe(0);
     expect(resolveAnimationDelta(Number.POSITIVE_INFINITY)).toBe(0);
+  });
+  it("aligns the measured model feet with the player's capsule bottom", () => {
+    expect(resolveAvatarGroundOffset(-0.029584, -0.8)).toBeCloseTo(-0.770416, 5);
+    expect(resolveAvatarGroundOffset(Number.NaN, -0.8)).toBe(0);
   });
   it("resolves common Blender and Mixamo clip names", () => {
     const idle = clip("mixamo.com|Idle");

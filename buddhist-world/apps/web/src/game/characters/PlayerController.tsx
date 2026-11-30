@@ -12,8 +12,10 @@ import { PlaceholderAvatar } from "./PlaceholderAvatar";
 import { GLBAvatarWithFallback } from "./GLBAvatar";
 import {
   GROUND_PROBE_DISTANCE,
+  PLAYER_CAPSULE_HALF_EXTENT,
   PLAYER_CAPSULE_HALF_HEIGHT,
   PLAYER_CAPSULE_RADIUS,
+  resolveMeditationApproachPoint,
   resolveGroundProbeOrigin,
   isWithinWorldBounds,
   resolvePlayableSpawnPosition,
@@ -27,6 +29,8 @@ import { useGame } from "../../stores/game";
 import { CAMERA_MODE_PROFILES, resolveCameraDistance, resolveCameraObstructionDistance, resolveCameraFov } from "../rendering/cameraModes";
 
 const WALK = 3.2, RUN = 6, JUMP_V = 6;
+const MEDITATION_APPROACH_SPEED = 2.1;
+const MEDITATION_STOP_RADIUS = 0.18;
 const _cam = new Vector3(), _look = new Vector3(), _cameraDirection = new Vector3();
 
 export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: number }) {
@@ -39,6 +43,7 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
   const sendAcc = useRef(0);
   const positionAcc = useRef(0);
   const anim = useRef<(typeof ANIMATIONS)[number]>("idle");
+  const meditationApproach = useRef<Vec3 | null>(null);
 
   // A new region spawn remounts this controller; align orbit camera and avatar yaw.
   useEffect(() => {
@@ -96,7 +101,7 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
       Math.abs(t.y - meditationSpot.playerCenterY) <= 2.5;
     const inShallowWater = regionId === "temple_complex" && isPlayerWading(currentPosition);
     if (game.nearbyRitualSpot !== ritualSpotNearby) game.setNearbyRitualSpot(ritualSpotNearby);
-    const controlsBlocked = isGameplayInputBlocked() || Boolean(game.playerAction);
+    const controlsBlocked = isGameplayInputBlocked() || Boolean(game.playerAction) || Boolean(meditationApproach.current);
     const nearbyInteraction = findNearbyWorldInteraction(currentPosition, regionId, game.npcStates);
     if (game.nearbyInteraction?.id !== (nearbyInteraction?.id ?? null)) game.setNearbyInteraction(nearbyInteraction);
     const interactionQueued = input.interactQueued;
@@ -104,7 +109,10 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     if (interactionQueued && !isGameplayInputBlocked()) {
       if (game.playerAction) {
         if (game.playerAction === "meditate") game.finishPlayerAction();
+      } else if (meditationApproach.current) {
+        meditationApproach.current = null;
       } else if (nearbyInteraction && grounded) {
+        meditationApproach.current = null;
         const action = nearbyInteraction.kind === "bell" ? "ringBell"
           : nearbyInteraction.kind === "incense" ? "incense"
           : nearbyInteraction.kind === "buddha" || nearbyInteraction.kind === "altar" ? "prostrate"
@@ -115,14 +123,29 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
           game.startPlayerAction(action);
         }
         sendWorldInteraction(nearbyInteraction.id);
-      } else if (ritualSpotNearby && grounded) {
-        b.setTranslation({
-          x: meditationSpot.position[0],
-          y: meditationSpot.playerCenterY,
-          z: meditationSpot.position[2],
-        }, true);
+      } else if (ritualSpotNearby && grounded && !meditationApproach.current) {
+        meditationApproach.current = resolveMeditationApproachPoint(
+          [meditationSpot.position[0], t.y, meditationSpot.position[2]], Math.PI,
+        );
+      }
+    }
+    const approachTarget = meditationApproach.current;
+    if (approachTarget) {
+      const offsetX = approachTarget[0] - t.x;
+      const offsetZ = approachTarget[2] - t.z;
+      const remaining = Math.hypot(offsetX, offsetZ);
+      if (!grounded || isGameplayInputBlocked() || regionId !== "temple_complex" || !ritualSpotNearby) {
+        meditationApproach.current = null;
+      } else if (remaining <= MEDITATION_STOP_RADIUS) {
+        meditationApproach.current = null;
         facing.current = Math.PI;
+        b.setLinvel({ x: 0, y: 0, z: 0 }, true);
         game.startPlayerAction("meditate");
+      } else {
+        facing.current = Math.atan2(offsetX, offsetZ);
+        const approachSpeed = Math.min(MEDITATION_APPROACH_SPEED, remaining / Math.max(dt, 1e-4));
+        const approachVelocity = resolveHorizontalVelocity([b.linvel().x, b.linvel().z], [offsetX / remaining * approachSpeed, offsetZ / remaining * approachSpeed], dt, true);
+        b.setLinvel({ x: approachVelocity[0], y: 0, z: approachVelocity[1] }, true);
       }
     }
     const activeAction = game.playerAction;
@@ -132,8 +155,8 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     }
 
     const actionNow = useGame.getState().playerAction;
-    const ix = controlsBlocked || actionNow ? 0 : Math.max(-1, Math.min(1, input.keyX + input.joyX));
-    const iz = controlsBlocked || actionNow ? 0 : Math.max(-1, Math.min(1, input.keyZ + input.joyZ));
+    const ix = controlsBlocked || actionNow || meditationApproach.current ? 0 : Math.max(-1, Math.min(1, input.keyX + input.joyX));
+    const iz = controlsBlocked || actionNow || meditationApproach.current ? 0 : Math.max(-1, Math.min(1, input.keyZ + input.joyZ));
     const s = Math.sin(input.yaw), c = Math.cos(input.yaw);
     let dx = -s * iz + c * ix, dz = -c * iz - s * ix;
     const mag = Math.hypot(dx, dz);
@@ -141,14 +164,17 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     if (moving) { dx /= Math.max(mag, 1); dz /= Math.max(mag, 1); }
     const running = !controlsBlocked && (input.keySprint || input.touchSprint) && moving;
     const waterMovementScale = inShallowWater ? (running ? 0.38 : 0.52) : 1;
-    const speed = moving ? (running ? RUN : WALK) * Math.min(mag, 1) * waterMovementScale : 0;
+    let speed = moving ? (running ? RUN : WALK) * Math.min(mag, 1) * waterMovementScale : 0;
+    if (meditationApproach.current) speed = 0;
     const v = b.linvel();
     let vy = v.y;
     if (!controlsBlocked && input.jumpQueued && grounded) vy = JUMP_V;
     input.jumpQueued = false;
     const horizontalVelocity = actionNow ? [0, 0] as [number, number] : resolveHorizontalVelocity([v.x, v.z], [dx * speed, dz * speed], dt, grounded);
-    b.setLinvel({ x: horizontalVelocity[0], y: actionNow ? 0 : vy, z: horizontalVelocity[1] }, true);
-    const actualMoving = Math.hypot(horizontalVelocity[0], horizontalVelocity[1]) > 0.15;
+    if (!meditationApproach.current) {
+      b.setLinvel({ x: horizontalVelocity[0], y: actionNow ? 0 : vy, z: horizontalVelocity[1] }, true);
+    }
+    const actualMoving = meditationApproach.current !== null || Math.hypot(horizontalVelocity[0], horizontalVelocity[1]) > 0.15;
     if (moving) {
       const target = Math.atan2(dx, dz);
       let d = target - facing.current;
@@ -207,6 +233,7 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
       <group ref={visual} rotation-y={startYaw}>
         {PLAYER_MODEL_URL ? (
           <GLBAvatarWithFallback src={PLAYER_MODEL_URL} getMotion={() => anim.current}
+            targetFeetY={-PLAYER_CAPSULE_HALF_EXTENT}
             fallback={<PlaceholderAvatar color="#c9b27c" getMotion={() => anim.current} />} />
         ) : <PlaceholderAvatar color="#c9b27c" getMotion={() => anim.current} />}
       </group>

@@ -8,6 +8,7 @@ import {
   resolvePlayableSpawnPosition,
   PLAYER_CAPSULE_HALF_EXTENT,
   resolveGroundProbeOrigin,
+  resolveMeditationApproachPoint,
   isPlayerWading,
   resolveHorizontalVelocity,
   resolveFrameDelta,
@@ -61,6 +62,14 @@ describe("realistic horizontal locomotion response", () => {
     const spot = TEMPLE_LAYOUT.meditationSpot;
     const platformTop = spot.position[1] + spot.platformThickness / 2;
     expect(spot.playerCenterY - PLAYER_CAPSULE_HALF_EXTENT).toBeCloseTo(platformTop, 6);
+  });
+
+  it("places the meditation approach point in front of the cushion without entering its footprint", () => {
+    const spot = TEMPLE_LAYOUT.meditationSpot.position;
+    const point = resolveMeditationApproachPoint(spot, Math.PI);
+    expect(point[0]).toBeCloseTo(spot[0]);
+    expect(point[2]).toBeGreaterThan(spot[2]);
+    expect(Math.hypot(point[0] - spot[0], point[2] - spot[2])).toBeGreaterThan(TEMPLE_LAYOUT.meditationSpot.platformRadius);
   });
 
   it("does not report grounded at the spawn height", () => {

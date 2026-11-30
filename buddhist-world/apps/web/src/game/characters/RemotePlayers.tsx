@@ -6,6 +6,7 @@ import { useNet } from "../../stores/net";
 import { remoteTargets } from "../multiplayer/socket";
 import { PlaceholderAvatar } from "./PlaceholderAvatar";
 import { GLBAvatarWithFallback } from "./GLBAvatar";
+import { PLAYER_CAPSULE_HALF_EXTENT } from "./locomotion";
 
 const PLAYER_MODEL_URL = import.meta.env.VITE_PLAYER_MODEL_URL?.trim() || "/assets/characters/char_main_monk.glb";
 
@@ -32,6 +33,7 @@ function Remote({ id }: { id: string }) {
     <group ref={ref}>
       {PLAYER_MODEL_URL ? (
         <GLBAvatarWithFallback src={PLAYER_MODEL_URL} getMotion={() => remoteTargets.get(id)?.anim ?? "idle"}
+          targetFeetY={-PLAYER_CAPSULE_HALF_EXTENT}
           fallback={<PlaceholderAvatar color="#8fa68a" getMotion={() => remoteTargets.get(id)?.anim ?? "idle"} />} />
       ) : <PlaceholderAvatar color="#8fa68a" getMotion={() => remoteTargets.get(id)?.anim ?? "idle"} />}
       <Html position={[0, 1.5, 0]} center distanceFactor={10} zIndexRange={[10, 0]} occlude>

@@ -44,6 +44,7 @@ export function isWithinWorldBounds(
 export const PLAYER_CAPSULE_HALF_HEIGHT = 0.45;
 export const PLAYER_CAPSULE_RADIUS = 0.35;
 export const PLAYER_CAPSULE_HALF_EXTENT = PLAYER_CAPSULE_HALF_HEIGHT + PLAYER_CAPSULE_RADIUS;
+export const MEDITATION_APPROACH_DISTANCE = 1.75;
 export const GROUND_PROBE_OFFSET = 0.08;
 export const GROUND_PROBE_DISTANCE = 0.18;
 
@@ -53,6 +54,19 @@ export function resolveGroundProbeOrigin(position: readonly [number, number, num
     position[0],
     position[1] - PLAYER_CAPSULE_HALF_EXTENT + GROUND_PROBE_OFFSET,
     position[2],
+  ];
+}
+
+/** Stable point in front of the cushion where the player can stop before sitting. */
+export function resolveMeditationApproachPoint(
+  spot: readonly [number, number, number],
+  yaw: number,
+  distance = MEDITATION_APPROACH_DISTANCE,
+): [number, number, number] {
+  return [
+    spot[0] - Math.sin(yaw) * distance,
+    spot[1],
+    spot[2] - Math.cos(yaw) * distance,
   ];
 }
 

@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { useGLTFWithLease } from "../world/gltfCache";
 import {
   AnimationMixer,
+  Box3,
   LoopOnce,
   LoopRepeat,
   type AnimationAction,
@@ -66,6 +67,13 @@ export function resolveAnimationDelta(deltaSeconds: number): number {
   return Number.isFinite(deltaSeconds) ? Math.max(0, Math.min(deltaSeconds, 0.05)) : 0;
 }
 
+/** Place a model's measured lowest point on the requested local-space foot plane. */
+export function resolveAvatarGroundOffset(modelBottomY: number, targetFeetY: number): number {
+  return Number.isFinite(modelBottomY) && Number.isFinite(targetFeetY)
+    ? targetFeetY - modelBottomY
+    : 0;
+}
+
 /** Find a clip explicitly authored for one motion, without runtime fallback. */
 export function findDirectMotionClip(
   clips: readonly AnimationClip[],
@@ -99,9 +107,22 @@ export function findMissingCharacterMotions(
  * GLB character renderer using Three.js AnimationMixer.
  * A fresh SkeletonUtils clone is created per player so remote characters never share a skeleton.
  */
-export function GLBAvatar({ src, getMotion }: { src: string; getMotion: () => AvatarMotion }) {
+export function GLBAvatar({
+  src,
+  getMotion,
+  targetFeetY = 0,
+}: {
+  src: string;
+  getMotion: () => AvatarMotion;
+  targetFeetY?: number;
+}) {
   const { scene, animations } = useGLTFWithLease(src);
   const model = useMemo(() => clone(scene), [scene]);
+  const groundOffsetY = useMemo(() => {
+    model.updateMatrixWorld(true);
+    const bounds = new Box3().setFromObject(model, true);
+    return resolveAvatarGroundOffset(bounds.min.y, targetFeetY);
+  }, [model, targetFeetY]);
   const mixer = useMemo(() => new AnimationMixer(model), [model]);
   const activeAction = useRef<AnimationAction | null>(null);
   const activeClip = useRef<AnimationClip | null>(null);
@@ -144,7 +165,11 @@ export function GLBAvatar({ src, getMotion }: { src: string; getMotion: () => Av
     activeLoopOnce.current = false;
   }, [mixer, model]);
 
-  return <primitive object={model} />;
+  return (
+    <group position-y={groundOffsetY}>
+      <primitive object={model} />
+    </group>
+  );
 }
 
 type AvatarBoundaryProps = { fallback: ReactNode; children: ReactNode };
@@ -167,15 +192,17 @@ export function GLBAvatarWithFallback({
   src,
   getMotion,
   fallback,
+  targetFeetY = 0,
 }: {
   src: string;
   getMotion: () => AvatarMotion;
   fallback: ReactNode;
+  targetFeetY?: number;
 }) {
   return (
     <AvatarAssetErrorBoundary fallback={fallback}>
       <Suspense fallback={fallback}>
-        <GLBAvatar src={src} getMotion={getMotion} />
+        <GLBAvatar src={src} getMotion={getMotion} targetFeetY={targetFeetY} />
       </Suspense>
     </AvatarAssetErrorBoundary>
   );
