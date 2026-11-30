@@ -169,7 +169,7 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
     <TempleGuide /><QuestTracker /><OnboardingHint touch={touch} />
     {import.meta.env.DEV && perfVisible && <aside data-ui className="performance-panel" aria-label="Thông số hiệu năng">
       <strong>Performance · DEV</strong><div><span>FPS</span><b>{perf.fps}</b></div><div><span>Frame avg / p95 / p99</span><b>{perf.frameMs.toFixed(1)} / {perf.frameP95Ms.toFixed(1)} / {perf.frameP99Ms.toFixed(1)} ms</b></div><div><span>Max / over 16.7 ms / over 33.3 ms</span><b>{perf.maxFrameMs.toFixed(1)} ms / {perf.overBudgetFrames} / {perf.hitchFrames}</b></div>
-      <div><span>Draw calls</span><b>{perf.drawCalls}</b></div><div><span>Triangles</span><b>{perf.triangles.toLocaleString()}</b></div><div><span>Geometries / Textures / Programs</span><b>{perf.geometries} / {perf.textures} / {perf.programs}</b></div><div><span>Rolling samples</span><b>{perf.sampleCount}</b></div>
+      <div><span>Peak draw calls / 1s</span><b>{perf.drawCalls}</b></div><div><span>Peak triangles / 1s</span><b>{perf.triangles.toLocaleString()}</b></div><div><span>Geometries / Textures / Programs</span><b>{perf.geometries} / {perf.textures} / {perf.programs}</b></div><div><span>Rolling samples</span><b>{perf.sampleCount}</b></div>
     </aside>}
     {notice && <div data-ui className="toast bw-world-toast" role="status">{notice}</div>}
     {interactionMessage && <div data-ui className="checkpoint-status world-interaction-status" role="status">{interactionMessage}</div>} {checkpointMessage && <div data-ui className="checkpoint-status world-interaction-status" role="status">{checkpointMessage}</div>}
