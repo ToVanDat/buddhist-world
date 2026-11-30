@@ -117,7 +117,7 @@ function RegionAsset({ asset, phase, onLoaded }: { asset: RegionAssetDef; phase:
       : <StaticLodAsset asset={withLods} />;
   }
   if (asset.collision === false && asset.instances?.length) {
-    return <InstancedVegetationAsset asset={asset as RegionAssetDef & { instances: NonNullable<RegionAssetDef["instances"]> }} />;
+    return <InstancedVegetationAsset asset={asset as RegionAssetDef & { instances: NonNullable<RegionAssetDef["instances"]> }} onLoaded={onLoaded} />;
   }
   return <StaticRegionAsset asset={asset} phase={phase} onLoaded={onLoaded} />;
 }
@@ -221,6 +221,7 @@ export function RegionContent({ regionId }: { regionId: string }) {
         showMainHallProcedural={!readyAssetIds.has("hero_main_hall")}
         showBodhiProcedural={!readyAssetIds.has("hero_bodhi_tree")}
         showLotusProcedural={!readyAssetIds.has("lotus_ecosystem")}
+        showTreesProcedural={!readyAssetIds.has("robinia_trees")}
       />}
       <WaypointMarker regionId={regionId} />
       <WorldInteractionProps regionId={regionId} readyAssetIds={readyAssetIds} />
