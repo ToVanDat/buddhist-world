@@ -14,7 +14,7 @@ export function MainMenu({ displayName, onEnter, onOpenMap, onOpenPrayer, onLogo
   const statusLabel = status === "in-region" ? "ĐÃ VÀO THẾ GIỚI" : status === "reconnecting" ? "ĐANG KẾT NỐI LẠI" : status === "error" ? "MẤT KẾT NỐI" : status === "connecting" ? "ĐANG KẾT NỐI KHU VỰC" : "ĐANG CHUẨN BỊ";
   const statusTone = status === "in-region" ? "is-online" : status === "error" ? "is-error" : "is-pending";
   return (
-    <motion.main className="bw-main-menu" data-ui aria-label="Main menu"
+    <motion.main className="bw-main-menu" data-ui aria-label="Màn hình giới thiệu Buddhist World"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .38 }}>
       <div className="bw-menu-atmosphere" aria-hidden="true">
         <span className="bw-menu-orbit bw-menu-orbit-one" />
@@ -35,11 +35,11 @@ export function MainMenu({ displayName, onEnter, onOpenMap, onOpenPrayer, onLogo
 
       <section className="bw-menu-content" id="world-menu">
         <div className="bw-menu-intro">
-          <p className="bw-menu-eyebrow"><span /> HÀNH TRÌNH CỦA BẠN <span className="bw-menu-eyebrow-end">· 01 — 01</span></p>
-          <h1>Một chốn an yên<br /><em>đang chờ bước chân.</em></h1>
-          <p>Trở về khuôn viên chùa, khám phá những điểm dừng và dành một khoảng lặng cho chính mình.</p>
+          <p className="bw-menu-eyebrow"><span /> CHÀO MỪNG TRỞ LẠI <span className="bw-menu-eyebrow-end">· HÀNH TRÌNH CỦA BẠN</span></p>
+          <h1>Chạm ngõ<br /><em>miền an nhiên.</em></h1>
+          <p>Rời nhịp sống thường nhật, bước qua cổng chùa Việt, tự do khám phá núi rừng, hồ sen và những không gian tĩnh tâm.</p>
           <button type="button" className="bw-menu-primary" onClick={onEnter}>
-            <span><small>BẮT ĐẦU KHÁM PHÁ</small><strong>TIẾP TỤC HÀNH TRÌNH</strong></span>
+            <span><small>THẾ GIỚI ĐANG CHỜ BẠN</small><strong>VÀO KHÔNG GIAN 3D</strong></span>
             <b aria-hidden="true">↗</b>
           </button>
           <div className="bw-menu-principles" aria-label="Tinh thần thế giới">
