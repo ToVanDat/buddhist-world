@@ -844,12 +844,14 @@ export function TempleRegion({
   showBodhiProcedural = true,
   showLotusProcedural = true,
   showTreesProcedural = true,
+  robiniaTreeCenters = [],
 }: {
   showTamQuanProcedural?: boolean;
   showMainHallProcedural?: boolean;
   showBodhiProcedural?: boolean;
   showLotusProcedural?: boolean;
   showTreesProcedural?: boolean;
+  robiniaTreeCenters?: readonly [number, number][];
 } = {}) {
   const maps = useSurfaceMaps();
 
@@ -865,7 +867,7 @@ export function TempleRegion({
       <MainHall maps={maps} showProceduralVisuals={showMainHallProcedural} />
       <TempleEnvironment maps={maps} showTreesProcedural={showTreesProcedural} />
       <DistrictArchitectureColliders />
-      <CinematicForest />
+      <CinematicForest excludedTreeCenters={showTreesProcedural ? [] : robiniaTreeCenters} />
       {showBodhiProcedural && <BodhiTreeProceduralFallback />}
       <AmbientWildlife />
       {/* Expanded lawn belts frame the stone paths without covering buildings or the lotus pond. */}
