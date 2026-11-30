@@ -99,8 +99,9 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     const controlsBlocked = isGameplayInputBlocked() || Boolean(game.playerAction);
     const nearbyInteraction = findNearbyWorldInteraction(currentPosition, regionId, game.npcStates);
     if (game.nearbyInteraction?.id !== (nearbyInteraction?.id ?? null)) game.setNearbyInteraction(nearbyInteraction);
-    if (input.interactQueued && !isGameplayInputBlocked()) {
-      input.interactQueued = false;
+    const interactionQueued = input.interactQueued;
+    input.interactQueued = false;
+    if (interactionQueued && !isGameplayInputBlocked()) {
       if (game.playerAction) {
         if (game.playerAction === "meditate") game.finishPlayerAction();
       } else if (nearbyInteraction && grounded) {
