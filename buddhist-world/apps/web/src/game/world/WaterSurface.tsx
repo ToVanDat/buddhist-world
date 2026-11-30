@@ -72,6 +72,7 @@ const waterFragment = `
   varying vec3 vWorldPosition;
   varying vec3 vWorldNormal;
   varying float vWave;
+  float rainHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main() {
     vec2 p = vUv * 2.0 - 1.0;
     float radius = length(p);
@@ -81,10 +82,25 @@ const waterFragment = `
     float rippleB = sin(dot(p * 11.0, crossAxis) - uTime * 0.92);
     float rippleC = sin(dot(p * 18.0, windAxis + crossAxis * 0.3) + uTime * 0.55);
     float ripple = rippleA * 0.45 + rippleB * 0.32 + rippleC * 0.23;
+    vec2 rainGrid = p * 7.0;
+    vec2 rainCell = floor(rainGrid);
+    float rainRings = 0.0;
+    for (int ix = -1; ix <= 1; ix++) {
+      for (int iy = -1; iy <= 1; iy++) {
+        vec2 cell = rainCell + vec2(float(ix), float(iy));
+        float seed = rainHash(cell);
+        float phase = fract(uTime * 0.72 + seed);
+        vec2 center = cell + vec2(rainHash(cell + 3.1), rainHash(cell + 8.7));
+        float distanceToImpact = length(rainGrid - center);
+        float ring = exp(-pow((distanceToImpact - phase * 0.78) * 22.0, 2.0));
+        rainRings += ring * (1.0 - phase) * step(0.32, seed);
+      }
+    }
     float shallow = smoothstep(0.12, 0.98, radius);
     float fresnel = pow(1.0 - max(dot(normalize(vWorldNormal), normalize(cameraPosition - vWorldPosition)), 0.0), 3.0);
     vec3 color = mix(uDeepColor, uShallowColor, clamp(shallow * 0.72 + fresnel * 0.24 + vWave * 0.1, 0.0, 1.0));
     color += vec3(0.05, 0.08, 0.07) * ripple * 0.08;
+    color += vec3(0.20, 0.30, 0.29) * rainRings * uRainIntensity * 0.19;
     float caustic = smoothstep(0.55, 0.96, sin(p.x * 34.0 + uTime * 0.8) * sin(p.y * 29.0 - uTime * 0.63));
     color += vec3(0.10, 0.18, 0.16) * caustic * (0.08 + uRainIntensity * 0.08);
     float glint = pow(max(0.0, dot(reflect(normalize(cameraPosition - vWorldPosition), normalize(vWorldNormal)), vec3(0.0, 1.0, 0.0))), 22.0);

@@ -31,6 +31,14 @@ export function LightningWeatherEffect() {
     const current = state.current;
     const rain = THREE.MathUtils.clamp(Number.isFinite(intensity) ? intensity : 0, 0, 1);
     const dt = Math.min(delta, 0.1);
+    if (rain <= 0.01) {
+      current.flash = 0;
+      current.next = 3.5;
+      if (group.current) group.current.visible = false;
+      if (light.current) light.current.intensity = 0;
+      material.opacity = 0;
+      return;
+    }
     current.next -= dt;
     current.flash = Math.max(0, current.flash - dt * 4.4);
     if (rain > 0.68 && current.next <= 0) {
@@ -46,7 +54,7 @@ export function LightningWeatherEffect() {
     }
     if (group.current) group.current.visible = current.flash > 0.03;
     if (light.current) light.current.intensity = current.flash * rain * 6;
-    material.opacity = 0.18 + current.flash * 0.82;
+    material.opacity = current.flash > 0.03 ? 0.18 + current.flash * 0.82 : 0;
   });
   return (
     <group ref={group} name="weather-lightning" visible={false}>

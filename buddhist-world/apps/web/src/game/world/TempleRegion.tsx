@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { CapsuleCollider, CuboidCollider, RigidBody, TrimeshCollider } from "@react-three/rapier";
 import * as THREE from "three";
 import { LotusPondWater, MountainRetreatWaterfall } from "./WaterSurface";
-import { WeatherReactiveMaterial } from "../lighting/WeatherReactiveMaterial";
+import { resolveWetSurfaceParameters, resolveWetnessIntensity } from "../lighting/WeatherReactiveMaterial";
 import { WindSway } from "../lighting/WindSway";
 import { useSettings } from "../../stores/settings";
 import { useWorldEnvironment } from "../../stores/worldEnvironment";
@@ -725,10 +725,12 @@ function DistrictArchitectureColliders() {
 }
 
 function CourtyardPath({ stone }: { stone: THREE.Texture }) {
+  const snapshot = useWorldEnvironment((state) => state.snapshot);
+  const wetness = useRef(0);
   const batch = useMemo(() => {
     const geometry = new THREE.BoxGeometry(1, 1, 1);
-    const material = new THREE.MeshStandardMaterial({
-      color: "#ffffff", map: stone, roughness: 0.95, bumpMap: stone, bumpScale: 0.07,
+    const material = new THREE.MeshPhysicalMaterial({
+      color: "#ffffff", map: stone, roughness: 0.95, metalness: 0, clearcoat: 0.03, clearcoatRoughness: 0.32, bumpMap: stone, bumpScale: 0.07,
     });
     const mesh = new THREE.InstancedMesh(geometry, material, 20);
     const dummy = new THREE.Object3D();
@@ -760,6 +762,15 @@ function CourtyardPath({ stone }: { stone: THREE.Texture }) {
     mesh.computeBoundingSphere();
     return { mesh, geometry, material };
   }, [stone]);
+
+  useFrame((_, delta) => {
+    const material = batch.mesh.material as THREE.MeshPhysicalMaterial;
+    wetness.current = THREE.MathUtils.damp(wetness.current, resolveWetnessIntensity(snapshot?.weather, snapshot?.weatherIntensity ?? 0), 1.6, Math.min(delta, 0.1));
+    const params = resolveWetSurfaceParameters(0.95, 0.03, "rain", wetness.current);
+    material.roughness = params.roughness;
+    material.clearcoat = params.clearcoat;
+    material.clearcoatRoughness = params.clearcoatRoughness;
+  });
 
   useEffect(() => () => {
     batch.geometry.dispose();
