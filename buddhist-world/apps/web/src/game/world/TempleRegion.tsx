@@ -58,9 +58,10 @@ function useSurfaceMaps(): SurfaceMaps {
     wood.repeat.set(2, 5);
     roof.repeat.set(5, 3);
     stone.repeat.set(3, 3);
-    ground.repeat.set(32, 32);
+    ground.repeat.set(2, 2);
     foliage.repeat.set(2, 2);
-    [woodNormal, roofNormal, stoneNormal, groundNormal, foliageNormal].forEach((normal) => normal.repeat.set(3, 3));
+    [woodNormal, roofNormal, stoneNormal, foliageNormal].forEach((normal) => normal.repeat.set(3, 3));
+    groundNormal.repeat.set(2, 2);
     return { wood, roof, stone, ground, foliage, woodNormal, roofNormal, stoneNormal, groundNormal, foliageNormal };
   }, []);
 
@@ -660,13 +661,13 @@ function DistrictArchitectureColliders() {
       position: TEMPLE_LAYOUT.anchors.monkQuarters,
       halfWidth: 7.45, halfDepth: 4.95, wallHalfWidth: 6.725,
       wallHalfHeight: 1.824, wallY: 1.862, wallX: 6.8,
-      backZ: -4.3, frontZ: 4.16, wallHalfDepth: 4.275,
+      backZ: -4.3, frontZ: 4.16, wallHalfDepth: 4.275, frontDoorHalfWidth: 1.45, frontDoorClearHeight: 2.4,
     },
     {
       position: TEMPLE_LAYOUT.anchors.sutraLibrary,
       halfWidth: 6.45, halfDepth: 4.75, wallHalfWidth: 5.725,
       wallHalfHeight: 2.16, wallY: 2.205, wallX: 5.8,
-      backZ: -4.1, frontZ: 3.96, wallHalfDepth: 3.875,
+      backZ: -4.1, frontZ: 3.96, wallHalfDepth: 3.875, frontDoorHalfWidth: 1.35, frontDoorClearHeight: 2.4,
     },
   ];
   return (
@@ -681,9 +682,25 @@ function DistrictArchitectureColliders() {
       ))}
       {residences.map((building, index) => (
         <RigidBody key={`residence-${index}`} type="fixed" colliders={false} position={building.position}>
-          <CuboidCollider args={[building.halfWidth, 0.36, building.halfDepth]} position={[0, 0.36, 0]} />
+          <CuboidCollider
+            args={[building.halfWidth, 0.36, (building.frontZ - building.backZ) / 2]}
+            position={[0, 0.36, (building.frontZ + building.backZ) / 2]}
+          />
+          <CuboidCollider args={[building.frontDoorHalfWidth, 0.12, 0.27]} position={[0, 0.12, building.frontZ + 0.81]} />
+          <CuboidCollider args={[building.frontDoorHalfWidth, 0.12, 0.27]} position={[0, 0.36, building.frontZ + 0.27]} />
           <CuboidCollider args={[building.wallHalfWidth, building.wallHalfHeight, 0.12]} position={[0, building.wallY, building.backZ]} />
-          <CuboidCollider args={[building.wallHalfWidth, building.wallHalfHeight, 0.12]} position={[0, building.wallY, building.frontZ]} />
+          {([-1, 1] as const).map((side) => {
+            const segmentHalfWidth = (building.wallHalfWidth - building.frontDoorHalfWidth) / 2;
+            return <CuboidCollider
+              key={`front-${side}`}
+              args={[segmentHalfWidth, building.wallHalfHeight, 0.12]}
+              position={[side * (building.frontDoorHalfWidth + segmentHalfWidth), building.wallY, building.frontZ]}
+            />;
+          })}
+          <CuboidCollider
+            args={[building.frontDoorHalfWidth, Math.max(0.1, building.wallHalfHeight - building.frontDoorClearHeight / 2), 0.12]}
+            position={[0, building.wallY + building.frontDoorClearHeight / 2, building.frontZ]}
+          />
           <CuboidCollider args={[0.12, building.wallHalfHeight, building.wallHalfDepth]} position={[-building.wallX, building.wallY, 0]} />
           <CuboidCollider args={[0.12, building.wallHalfHeight, building.wallHalfDepth]} position={[building.wallX, building.wallY, 0]} />
         </RigidBody>

@@ -7,6 +7,7 @@ import { useWorldEnvironment } from "../../stores/worldEnvironment";
 import { useSettings } from "../../stores/settings";
 import type { Quality } from "../rendering/quality";
 import { WeatherReactiveMaterial } from "../lighting/WeatherReactiveMaterial";
+import { createSmokeTexture } from "../particles/smokeTexture";
 import {
   createCinematicTerrainGeometry,
   createOrganicCanopyGeometry,
@@ -390,12 +391,10 @@ const mistVertexShader = [
 ].join("\n");
 
 const mistFragmentShader = [
-  "uniform vec3 uColor; varying float vAlpha;",
+  "uniform vec3 uColor; uniform sampler2D uSmokeMap; varying float vAlpha;",
   "void main() {",
-  "  vec2 p = gl_PointCoord - 0.5; float d = length(p);",
-  "  float cloud = 1.0 - smoothstep(0.15, 0.5, d);",
-  "  float wisp = 0.78 + 0.22 * sin((p.x + p.y) * 15.0);",
-  "  gl_FragColor = vec4(uColor, cloud * wisp * vAlpha);",
+  "  vec4 smoke = texture2D(uSmokeMap, gl_PointCoord);",
+  "  gl_FragColor = vec4(uColor * smoke.rgb, smoke.a * vAlpha);",
   "  #include <tonemapping_fragment>",
   "  #include <colorspace_fragment>",
   "}",
@@ -458,22 +457,31 @@ function MountainHaze() {
     const count = ({ ULTRA: 180, HIGH: 136, MEDIUM: 96, LOW: 58, MOBILE: 38 })[quality];
     return createAtmosphereGeometry(count, false);
   }, [quality]);
-  const material = useMemo(() => new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.08 }, uColor: { value: new THREE.Color("#d1d9d4") } },
-    vertexShader: mistVertexShader,
-    fragmentShader: mistFragmentShader,
-    transparent: true,
-    depthWrite: false,
-  }), []);
-  useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
+  const material = useMemo(() => {
+    const smokeTexture = createSmokeTexture();
+    const shader = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uOpacity: { value: 0.08 },
+        uColor: { value: new THREE.Color("#d1d9d4") },
+        uSmokeMap: { value: smokeTexture },
+      },
+      vertexShader: mistVertexShader,
+      fragmentShader: mistFragmentShader,
+      transparent: true,
+      depthWrite: false,
+    });
+    return { shader, smokeTexture };
+  }, []);
+  useEffect(() => () => { geometry.dispose(); material.shader.dispose(); material.smokeTexture.dispose(); }, [geometry, material]);
   useFrame(({ clock }) => {
-    material.uniforms.uTime!.value = clock.elapsedTime;
+    material.shader.uniforms.uTime!.value = clock.elapsedTime;
     const weather = snapshot?.weather ?? "clear";
     const intensity = THREE.MathUtils.clamp(snapshot?.weatherIntensity ?? 0, 0, 1);
     const opacity = weather === "fog" ? 0.09 + intensity * 0.14 : weather === "cloudy" ? 0.105 : weather === "rain" ? 0.09 : 0.07;
-    material.uniforms.uOpacity!.value = opacity;
+    material.shader.uniforms.uOpacity!.value = opacity;
   });
-  return <points name="upland-atmospheric-haze" geometry={geometry} material={material} frustumCulled={false} renderOrder={2} />;
+  return <points name="upland-atmospheric-haze" geometry={geometry} material={material.shader} frustumCulled={false} renderOrder={2} />;
 }
 
 function FireflyField() {

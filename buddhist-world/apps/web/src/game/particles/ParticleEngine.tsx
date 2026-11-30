@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Color, InstancedMesh, MeshBasicMaterial, Object3D, SphereGeometry } from "three";
+import { Color, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry } from "three";
 import { useSettings } from "../../stores/settings";
 import { resolveSmokeParticleCount } from "../world/assetQuality";
 import { useWorldEnvironment } from "../../stores/worldEnvironment";
 import { resolveWindField } from "../lighting/WindField";
+import { createSmokeTexture } from "./smokeTexture";
 
 export interface SmokeEmitterProps {
   /** Local-space position of the ember / incense source. */
@@ -45,20 +46,22 @@ export function SmokeEmitter({
     Number.isFinite(wind[2]) ? wind[2] : 0,
   ];
   const dummy = useMemo(() => new Object3D(), []);
-  const geometry = useMemo(() => new SphereGeometry(1, 7, 5), []);
-  const material = useMemo(() => new MeshBasicMaterial({ color: "#c9c5b9", transparent: true, opacity: 0.17, depthWrite: false, vertexColors: true }), []);
+  const geometry = useMemo(() => new PlaneGeometry(1, 1), []);
+  const texture = useMemo(() => createSmokeTexture(), []);
+  const material = useMemo(() => new MeshBasicMaterial({ color: "#c9c5b9", map: texture, transparent: true, opacity: 0.48, depthWrite: false, vertexColors: true }), [texture]);
   const color = useMemo(() => new Color(), []);
   useEffect(() => () => {
     geometry.dispose();
+    texture.dispose();
     material.dispose();
-  }, [geometry, material]);
+  }, [geometry, texture, material]);
   const phases = useMemo(
     () => Array.from({ length: particleCount }, (_, i) => i / particleCount),
     [particleCount],
   );
   const elapsed = useRef(0);
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, camera }, delta) => {
     const instance = mesh.current;
     if (!instance) return;
     const duration = safeLifetime;
@@ -84,9 +87,10 @@ export function SmokeEmitter({
         position[1] + phase * safeRise,
         position[2] + (safeWind[2] + worldWindZ) * phase * 5 + Math.cos(elapsed.current * 1.1 + index) * 0.025,
       );
-      const scale = (0.035 + phase * 0.115) * (0.55 + envelope * 0.45);
-      dummy.scale.set(scale * (0.85 + (index % 3) * 0.12), scale * 1.45, scale);
-      dummy.rotation.set(0, elapsed.current * 0.12 + index, sway * 0.08);
+      const scale = (0.075 + phase * 0.2) * (0.55 + envelope * 0.45);
+      dummy.scale.set(scale * (0.85 + (index % 3) * 0.12), scale * 1.25, 1);
+      dummy.quaternion.copy(camera.quaternion);
+      dummy.rotateZ(elapsed.current * 0.12 + index * 0.41 + sway * 0.08);
       dummy.updateMatrix();
       instance.setMatrixAt(index, dummy.matrix);
       color.setRGB(0.72 + envelope * 0.12, 0.71 + envelope * 0.12, 0.67 + envelope * 0.13);

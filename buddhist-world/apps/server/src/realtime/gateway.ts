@@ -320,7 +320,7 @@ export async function attachGateway(http: HttpServer) {
       const now = Date.now();
       if (now - p.lastStateAt < 40 || parsed.data.seq <= p.lastSeq) return;
       const dt = (now - p.lastStateAt) / 1000;
-      const v = validateMove(p.region, p.pos, parsed.data.p, dt, getCachedRegionNavmesh(p.region.id));
+      const v = validateMove(p.region, p.pos, parsed.data.p, dt, getCachedRegionNavmesh(p.region.id), parsed.data.anim);
       p.lastStateAt = now;
       p.lastSeq = parsed.data.seq;
       if (!v.ok) {

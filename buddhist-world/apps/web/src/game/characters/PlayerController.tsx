@@ -28,7 +28,7 @@ const PLAYER_MODEL_URL = import.meta.env.VITE_PLAYER_MODEL_URL?.trim() || "/asse
 import { useGame } from "../../stores/game";
 import { CAMERA_MODE_PROFILES, resolveCameraDistance, resolveCameraObstructionDistance, resolveCameraFov } from "../rendering/cameraModes";
 
-const WALK = 3.2, RUN = 6, JUMP_V = 6;
+const WALK = 4.2, RUN = 7.2, JUMP_V = 6;
 const MEDITATION_APPROACH_SPEED = 2.1;
 const MEDITATION_STOP_RADIUS = 0.18;
 const _cam = new Vector3(), _look = new Vector3(), _cameraDirection = new Vector3();

@@ -146,6 +146,18 @@ describe("validateMove with authoritative navigation data", () => {
   it("uses the documented bounds-and-speed fallback when navmesh is unavailable", () => {
     expect(validateMove(region, [0,1,0], [0.5,1,0], 0.1, null).ok).toBe(true);
   });
+
+  it("keeps valid airborne movement over the navmesh instead of correcting a jump to the floor", () => {
+    const flatMesh: RegionNavmesh = {
+      version: 1, regionId: region.id, coordinateSystem: "Y_UP_METERS", maxSlopeDegrees: 55,
+      vertices: [[-2,0,-2],[2,0,-2],[0,0,2]],
+      polygons: [{ id: 0, vertices: [0,1,2], neighbors: [] }],
+    };
+    expect(validateMove(region, [0,0.8,0], [0.1,1.7,0], 0.2, flatMesh, "jump").ok).toBe(true);
+    expect(validateMove(region, [0,0.8,0], [0.1,1.7,0], 0.2, flatMesh, "walk")).toMatchObject({
+      ok: false, reason: "not_walkable", position: [0,0.8,0],
+    });
+  });
 });
 
 describe("playerStatePayload sequence validation", () => {

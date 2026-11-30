@@ -272,15 +272,34 @@ export function createCinematicTerrainGeometry(segments = 80): THREE.BufferGeome
   return geometry;
 }
 
-/** Small deterministic grayscale noise texture usable as both bump and roughness input. */
+function tiledSurfaceNoise(seed: number, x: number, y: number, dimension: number): number {
+  const octave = (cells: number, salt: number) => {
+    const px = x / dimension * cells;
+    const py = y / dimension * cells;
+    const x0 = Math.floor(px), y0 = Math.floor(py);
+    const tx0 = px - x0, ty0 = py - y0;
+    const fade = (value: number) => value * value * (3 - 2 * value);
+    const tx = fade(tx0), ty = fade(ty0);
+    const lattice = (ix: number, iy: number) => {
+      const wx = ((ix % cells) + cells) % cells;
+      const wy = ((iy % cells) + cells) % cells;
+      const value = Math.sin((wx + seed * 17.13 + salt) * 127.1 + (wy - seed * 3.71) * 311.7) * 43758.5453;
+      return (value - Math.floor(value)) * 2 - 1;
+    };
+    const top = THREE.MathUtils.lerp(lattice(x0, y0), lattice(x0 + 1, y0), tx);
+    const bottom = THREE.MathUtils.lerp(lattice(x0, y0 + 1), lattice(x0 + 1, y0 + 1), tx);
+    return THREE.MathUtils.lerp(top, bottom, ty);
+  };
+  return octave(2, 1) * 0.5 + octave(6, 7) * 0.28 + octave(18, 13) * 0.15 + octave(54, 23) * 0.07;
+}
+
+/** Tileable multi-scale soil grain for broad terrain, without obvious tiny repeats. */
 export function createSurfaceNoiseTexture(seed: number, size = 128): THREE.DataTexture {
   const dimension = Math.max(8, Math.floor(size));
   const data = new Uint8Array(dimension * dimension * 4);
   for (let y = 0; y < dimension; y += 1) {
     for (let x = 0; x < dimension; x += 1) {
-      const wave = Math.sin((x + seed * 7) * 0.19) * Math.cos((y - seed * 11) * 0.17);
-      const grain = Math.sin((x * 13.1 + y * 7.7 + seed * 19.3)) * 0.22;
-      const value = Math.max(0, Math.min(255, Math.round(128 + wave * 24 + grain * 32)));
+      const value = Math.max(0, Math.min(255, Math.round(128 + tiledSurfaceNoise(seed, x, y, dimension) * 82)));
       const offset = (y * dimension + x) * 4;
       data[offset] = value;
       data[offset + 1] = value;
@@ -307,11 +326,7 @@ export function createSurfaceNoiseTexture(seed: number, size = 128): THREE.DataT
 export function createSurfaceNormalTexture(seed: number, size = 128, strength = 2.2): THREE.DataTexture {
   const dimension = Math.max(8, Math.floor(size));
   const safeStrength = Number.isFinite(strength) ? Math.max(0, Math.min(8, strength)) : 2.2;
-  const heightAt = (x: number, y: number) => {
-    const wave = Math.sin((x + seed * 7) * 0.19) * Math.cos((y - seed * 11) * 0.17);
-    const grain = Math.sin(x * 13.1 + y * 7.7 + seed * 19.3) * 0.22;
-    return wave * 0.24 + grain * 0.32;
-  };
+  const heightAt = (x: number, y: number) => tiledSurfaceNoise(seed, (x + dimension) % dimension, (y + dimension) % dimension, dimension);
   const data = new Uint8Array(dimension * dimension * 4);
   for (let y = 0; y < dimension; y += 1) {
     for (let x = 0; x < dimension; x += 1) {
@@ -358,9 +373,9 @@ export function createGrassPatchGeometry(
     const x = (random(i, 1) - 0.5) * Math.max(0, width - 0.2);
     const z = (random(i, 2) - 0.5) * Math.max(0, depth - 0.2);
     const baseAngle = random(i, 3) * Math.PI * 2;
-    const bladeWidth = 0.035 + random(i, 4) * 0.055;
-    const bladeHeight = 0.22 + random(i, 5) * 0.48;
-    const lean = (random(i, 6) - 0.5) * 0.18;
+    const bladeWidth = 0.045 + random(i, 4) * 0.045;
+    const bladeHeight = 0.1 + random(i, 5) * 0.22;
+    const lean = (random(i, 6) - 0.5) * 0.12;
     const green = 0.72 + random(i, 7) * 0.24;
 
     // Two crossed, tapered blades per tuft reduce the flat-card appearance.
@@ -370,9 +385,9 @@ export function createGrassPatchGeometry(
       const dz = Math.sin(angle) * bladeWidth;
       const base = positions.length / 3;
       positions.push(
-        x - dx, 0.015, z - dz,
-        x + dx, 0.015, z + dz,
-        x + lean * 0.42 - dx * 0.42, bladeHeight * 0.56, z - lean * 0.18 - dz * 0.42,
+        x - dx, 0.008, z - dz,
+        x + dx, 0.008, z + dz,
+        x + lean * 0.55 - dx * 0.54, bladeHeight * 0.58, z - lean * 0.2 - dz * 0.54,
         x + lean, bladeHeight, z - lean * 0.45,
       );
       colors.push(

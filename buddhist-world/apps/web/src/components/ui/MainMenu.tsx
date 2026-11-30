@@ -39,7 +39,8 @@ export function MainMenu({ displayName, onEnter, onOpenMap, onOpenPrayer, onLogo
           <h1>Một chốn an yên<br /><em>đang chờ bước chân.</em></h1>
           <p>Trở về khuôn viên chùa, khám phá những điểm dừng và dành một khoảng lặng cho chính mình.</p>
           <button type="button" className="bw-menu-primary" onClick={onEnter}>
-            <span><small>BẮT ĐẦU KHÁM PHÁ</small><strong>TIẾP TỤC HÀNH TRÌNH</strong></span><b aria-hidden="true">↗</b>
+            <span><small>BẮT ĐẦU KHÁM PHÁ</small><strong>TIẾP TỤC HÀNH TRÌNH</strong></span>
+            <b aria-hidden="true">↗</b>
           </button>
           <div className="bw-menu-principles" aria-label="Tinh thần thế giới">
             <span><i aria-hidden="true">✧</i> KHÁM PHÁ TỰ DO</span>

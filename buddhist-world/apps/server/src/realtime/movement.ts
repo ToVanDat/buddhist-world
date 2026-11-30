@@ -60,6 +60,7 @@ export function validateMove(
   next: Vec3,
   dtSec: number,
   navmesh: RegionNavmesh | null = null,
+  animation: "idle" | "walk" | "run" | "jump" | "meditate" | "prostrate" | "incense" | "ringBell" = "idle",
 ): MoveVerdict {
   if (!isPositionInBounds(region, last) || !isPositionInBounds(region, next)) {
     return { ok: false, reason: "out_of_bounds", position: last };
@@ -81,7 +82,14 @@ export function validateMove(
   // When authoritative walkable geometry exists, validate every sample along
   // the reported segment. Without it, retain the explicit legacy fallback:
   // region bounds + server-timed speed checks only (not full collision checks).
-  if (navmesh && !isSegmentWalkable(navmesh, last, next)) {
+  // Jumping changes the capsule centre's height while it remains over the
+  // same walkable ground. Keep validating the complete XZ route, but give the
+  // airborne capsule its physically reachable vertical envelope instead of
+  // snapping it to the last grounded point on every server tick.
+  // The capsule centre rests about 0.8 m above the navmesh and the authored
+  // jump reaches about 0.9 m above that; allow a small physics tolerance.
+  const maxNavmeshDistance = animation === "jump" ? 1.8 : 1.5;
+  if (navmesh && !isSegmentWalkable(navmesh, last, next, maxNavmeshDistance)) {
     return { ok: false, reason: "not_walkable", position: last };
   }
   return { ok: true, position: next };
