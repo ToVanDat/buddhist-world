@@ -155,14 +155,22 @@ export function LightingManager({
       sunRef.current.color.copy(dynamicSunColor);
       sunRef.current.intensity = current.sunIntensity * daylight;
       sunRef.current.position.set(sun[0] * 190, sun[1] * 190, sun[2] * 190);
-      sunRef.current.castShadow = useShadows && daylight > 0.02;
+      // Only the dominant celestial light renders a shadow map at a time.
+      // Rendering both directional shadow maps during dawn/dusk doubles shadow-pass work.
+      const sunOwnsShadows = useShadows && daylight >= night && daylight > 0.02;
+      sunRef.current.castShadow = sunOwnsShadows;
       const bounds = current.shadowCameraBounds;
       const camera = sunRef.current.shadow.camera as THREE.OrthographicCamera;
-      camera.left = -bounds;
-      camera.right = bounds;
-      camera.top = bounds;
-      camera.bottom = -bounds;
-      camera.updateProjectionMatrix();
+      if (
+        camera.left !== -bounds || camera.right !== bounds ||
+        camera.top !== bounds || camera.bottom !== -bounds
+      ) {
+        camera.left = -bounds;
+        camera.right = bounds;
+        camera.top = bounds;
+        camera.bottom = -bounds;
+        camera.updateProjectionMatrix();
+      }
     }
     if (moonRef.current) {
       moonRef.current.position.set(moon[0] * 170, moon[1] * 170, moon[2] * 170);
@@ -177,14 +185,22 @@ export function LightingManager({
     if (moonLightRef.current) {
       moonLightRef.current.position.set(moon[0] * 150, moon[1] * 150, moon[2] * 150);
       moonLightRef.current.intensity = Math.max(0, moon[1]) * night * 0.32 * qualityProfile.environmentIntensity;
-      moonLightRef.current.castShadow = useShadows && night > 0.5 && moon[1] > 0.08;
+      // Keep one shadow-casting directional light active; use moon shadows only
+      // after the moon becomes the dominant light source.
+      const sunOwnsShadows = useShadows && daylight >= night && daylight > 0.02;
+      moonLightRef.current.castShadow = useShadows && !sunOwnsShadows && night > 0.5 && moon[1] > 0.08;
       const moonCamera = moonLightRef.current.shadow.camera as THREE.OrthographicCamera;
       const moonBounds = current.shadowCameraBounds;
-      moonCamera.left = -moonBounds;
-      moonCamera.right = moonBounds;
-      moonCamera.top = moonBounds;
-      moonCamera.bottom = -moonBounds;
-      moonCamera.updateProjectionMatrix();
+      if (
+        moonCamera.left !== -moonBounds || moonCamera.right !== moonBounds ||
+        moonCamera.top !== moonBounds || moonCamera.bottom !== -moonBounds
+      ) {
+        moonCamera.left = -moonBounds;
+        moonCamera.right = moonBounds;
+        moonCamera.top = moonBounds;
+        moonCamera.bottom = -moonBounds;
+        moonCamera.updateProjectionMatrix();
+      }
     }
     gl.toneMappingExposure = exposureOverride ?? current.exposure;
   });
