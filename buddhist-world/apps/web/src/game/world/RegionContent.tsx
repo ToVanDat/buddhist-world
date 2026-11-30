@@ -202,6 +202,11 @@ export function RegionContent({ regionId }: { regionId: string }) {
 
   const region = getRegion(regionId);
   const [readyAssetIds, setReadyAssetIds] = useState<ReadonlySet<string>>(() => new Set());
+  const robiniaAsset = region?.assets.find((asset) => asset.id === "robinia_trees");
+  const robiniaTreeCenters = useMemo<readonly [number, number][]>(
+    () => (robiniaAsset?.instances ?? []).map((instance) => [instance.position[0], instance.position[2]] as [number, number]),
+    [robiniaAsset],
+  );
   const updateAssetReadyState = useCallback((assetId: string, ready: boolean) => {
     setReadyAssetIds((current) => {
       if (current.has(assetId) === ready) return current;
@@ -222,6 +227,7 @@ export function RegionContent({ regionId }: { regionId: string }) {
         showBodhiProcedural={!readyAssetIds.has("hero_bodhi_tree")}
         showLotusProcedural={!readyAssetIds.has("lotus_ecosystem")}
         showTreesProcedural={!readyAssetIds.has("robinia_trees")}
+        robiniaTreeCenters={robiniaTreeCenters}
       />}
       <WaypointMarker regionId={regionId} />
       <WorldInteractionProps regionId={regionId} readyAssetIds={readyAssetIds} />
