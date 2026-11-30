@@ -7,7 +7,7 @@ import { useWorldEnvironment } from "../../stores/worldEnvironment";
 import { useSettings } from "../../stores/settings";
 import type { Quality } from "../rendering/quality";
 import { WeatherReactiveMaterial } from "../lighting/WeatherReactiveMaterial";
-import { createSmokeTexture } from "../particles/smokeTexture";
+import { useSmokeTexture } from "../particles/smokeTexture";
 import {
   createCinematicTerrainGeometry,
   createOrganicCanopyGeometry,
@@ -457,31 +457,31 @@ function MountainHaze() {
     const count = ({ ULTRA: 180, HIGH: 136, MEDIUM: 96, LOW: 58, MOBILE: 38 })[quality];
     return createAtmosphereGeometry(count, false);
   }, [quality]);
+  const smokeTexture = useSmokeTexture();
   const material = useMemo(() => {
-    const smokeTexture = createSmokeTexture();
     const shader = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uOpacity: { value: 0.08 },
         uColor: { value: new THREE.Color("#d1d9d4") },
-        uSmokeMap: { value: smokeTexture },
+      uSmokeMap: { value: smokeTexture },
       },
       vertexShader: mistVertexShader,
       fragmentShader: mistFragmentShader,
       transparent: true,
       depthWrite: false,
     });
-    return { shader, smokeTexture };
-  }, []);
-  useEffect(() => () => { geometry.dispose(); material.shader.dispose(); material.smokeTexture.dispose(); }, [geometry, material]);
+    return shader;
+  }, [smokeTexture]);
+  useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
   useFrame(({ clock }) => {
-    material.shader.uniforms.uTime!.value = clock.elapsedTime;
+    material.uniforms.uTime!.value = clock.elapsedTime;
     const weather = snapshot?.weather ?? "clear";
     const intensity = THREE.MathUtils.clamp(snapshot?.weatherIntensity ?? 0, 0, 1);
     const opacity = weather === "fog" ? 0.09 + intensity * 0.14 : weather === "cloudy" ? 0.105 : weather === "rain" ? 0.09 : 0.07;
-    material.shader.uniforms.uOpacity!.value = opacity;
+    material.uniforms.uOpacity!.value = opacity;
   });
-  return <points name="upland-atmospheric-haze" geometry={geometry} material={material.shader} frustumCulled={false} renderOrder={2} />;
+  return <points name="upland-atmospheric-haze" geometry={geometry} material={material} frustumCulled={false} renderOrder={2} />;
 }
 
 function FireflyField() {

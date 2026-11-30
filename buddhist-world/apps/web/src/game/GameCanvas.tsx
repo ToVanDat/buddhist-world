@@ -21,7 +21,7 @@ import { FogWeatherEffect } from "./rendering/FogWeatherEffect";
 import { WorldAudioManager } from "./audio/WorldAudioManager";
 import { WorldIntroVideo } from "./cinematics/WorldIntroVideo";
 
-const WORLD_AMBIENCE_URL = import.meta.env.VITE_WORLD_AMBIENCE_URL?.trim() ?? "";
+const WORLD_AMBIENCE_URL = import.meta.env.VITE_WORLD_AMBIENCE_URL?.trim() || "/assets/audio/Temple%20chanting%20interior.mp3";
 const WORLD_INTRO_VIDEO_URL = import.meta.env.VITE_WORLD_INTRO_VIDEO_URL?.trim() ?? "";
 
 export function GameCanvas() {

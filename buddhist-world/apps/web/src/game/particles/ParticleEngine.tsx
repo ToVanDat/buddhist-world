@@ -5,7 +5,7 @@ import { useSettings } from "../../stores/settings";
 import { resolveSmokeParticleCount } from "../world/assetQuality";
 import { useWorldEnvironment } from "../../stores/worldEnvironment";
 import { resolveWindField } from "../lighting/WindField";
-import { createSmokeTexture } from "./smokeTexture";
+import { useSmokeTexture } from "./smokeTexture";
 
 export interface SmokeEmitterProps {
   /** Local-space position of the ember / incense source. */
@@ -47,7 +47,7 @@ export function SmokeEmitter({
   ];
   const dummy = useMemo(() => new Object3D(), []);
   const geometry = useMemo(() => new PlaneGeometry(1, 1), []);
-  const texture = useMemo(() => createSmokeTexture(), []);
+  const texture = useSmokeTexture();
   const material = useMemo(() => new MeshBasicMaterial({ color: "#c9c5b9", map: texture, transparent: true, opacity: 0.48, depthWrite: false, vertexColors: true }), [texture]);
   const color = useMemo(() => new Color(), []);
   useEffect(() => () => {

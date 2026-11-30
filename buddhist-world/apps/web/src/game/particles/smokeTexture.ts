@@ -1,4 +1,9 @@
-import { DataTexture, RGBAFormat, SRGBColorSpace, UnsignedByteType } from "three";
+import { TextureLoader, DataTexture, RGBAFormat, SRGBColorSpace, UnsignedByteType, type Texture } from "three";
+import { useEffect, useState } from "react";
+
+const smokeTextureUrl = "/assets/textures/vfx/smoke_atmosphere_alpha.png";
+let bundledSmokeTexture: Texture | null = null;
+let textureLoadStarted = false;
 
 /** Small tile-free soft smoke sprite shared by incense and distant mist particles. */
 export function createSmokeTexture(): DataTexture {
@@ -22,5 +27,43 @@ export function createSmokeTexture(): DataTexture {
   const texture = new DataTexture(pixels, size, size, RGBAFormat, UnsignedByteType);
   texture.colorSpace = SRGBColorSpace;
   texture.needsUpdate = true;
+  return texture;
+}
+
+/** Load the artist-authored smoke sprite when available, retaining a procedural fallback. */
+export function loadSmokeTexture(onLoad?: (texture: Texture) => void): Texture {
+  if (bundledSmokeTexture) return bundledSmokeTexture;
+  if (!textureLoadStarted && typeof Image !== "undefined") {
+    textureLoadStarted = true;
+    new TextureLoader().load(smokeTextureUrl, (texture) => {
+      texture.colorSpace = SRGBColorSpace;
+      texture.needsUpdate = true;
+      bundledSmokeTexture = texture;
+      onLoad?.(texture);
+    }, undefined, () => {
+      // Keep procedural texture if the optional image is missing or malformed.
+    });
+  }
+  return createSmokeTexture();
+}
+
+export function useSmokeTexture(): Texture {
+  const [fallback] = useState(() => createSmokeTexture());
+  const [texture, setTexture] = useState<Texture>(() => bundledSmokeTexture ?? fallback);
+  useEffect(() => {
+    if (bundledSmokeTexture) {
+      setTexture(bundledSmokeTexture);
+      return;
+    }
+    if (!textureLoadStarted) {
+      textureLoadStarted = true;
+      new TextureLoader().load(smokeTextureUrl, (loaded) => {
+        loaded.colorSpace = SRGBColorSpace;
+        loaded.needsUpdate = true;
+        bundledSmokeTexture = loaded;
+        setTexture(loaded);
+      });
+    }
+  }, []);
   return texture;
 }
