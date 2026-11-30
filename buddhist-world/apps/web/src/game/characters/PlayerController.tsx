@@ -42,6 +42,11 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
   const facing = useRef(startYaw);
   const sendAcc = useRef(0);
   const positionAcc = useRef(0);
+  // Static world-interaction and checkpoint lookups do not need to scan on every render frame.
+  // Keep the latest valid result for input handling and refresh it at 10 Hz.
+  const interactionProbeAcc = useRef(0.1);
+  const nearbyInteractionRef = useRef<ReturnType<typeof findNearbyWorldInteraction>>(null);
+  const nearbyCheckpointRef = useRef<ReturnType<typeof findNearbyCheckpoint>>(null);
   const anim = useRef<(typeof ANIMATIONS)[number]>("idle");
   const meditationApproach = useRef<Vec3 | null>(null);
 
@@ -87,13 +92,22 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     const grounded = !!world.castRay(ray, GROUND_PROBE_DISTANCE, true, undefined, undefined, undefined, b);
     const currentPosition: Vec3 = [t.x, t.y, t.z];
     const game = useGame.getState();
-    const nearbyCheckpoint = findNearbyCheckpoint(currentPosition, regionId);
-    if (game.nearbyCheckpoint?.id !== (nearbyCheckpoint?.id ?? null)) {
-      game.setNearbyCheckpoint(nearbyCheckpoint ? {
-        id: nearbyCheckpoint.id,
-        name: nearbyCheckpoint.name,
-        description: nearbyCheckpoint.description,
-      } : null);
+    interactionProbeAcc.current += dt;
+    if (interactionProbeAcc.current >= 0.1) {
+      interactionProbeAcc.current %= 0.1;
+      nearbyCheckpointRef.current = findNearbyCheckpoint(currentPosition, regionId);
+      nearbyInteractionRef.current = findNearbyWorldInteraction(currentPosition, regionId, game.npcStates);
+      const nearbyCheckpoint = nearbyCheckpointRef.current;
+      if (game.nearbyCheckpoint?.id !== (nearbyCheckpoint?.id ?? null)) {
+        game.setNearbyCheckpoint(nearbyCheckpoint ? {
+          id: nearbyCheckpoint.id,
+          name: nearbyCheckpoint.name,
+          description: nearbyCheckpoint.description,
+        } : null);
+      }
+      if (game.nearbyInteraction?.id !== (nearbyInteractionRef.current?.id ?? null)) {
+        game.setNearbyInteraction(nearbyInteractionRef.current);
+      }
     }
     const meditationSpot = TEMPLE_LAYOUT.meditationSpot;
     const ritualSpotNearby = regionId === "temple_complex" &&
@@ -102,8 +116,7 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     const inShallowWater = regionId === "temple_complex" && isPlayerWading(currentPosition);
     if (game.nearbyRitualSpot !== ritualSpotNearby) game.setNearbyRitualSpot(ritualSpotNearby);
     const controlsBlocked = isGameplayInputBlocked() || Boolean(game.playerAction) || Boolean(meditationApproach.current);
-    const nearbyInteraction = findNearbyWorldInteraction(currentPosition, regionId, game.npcStates);
-    if (game.nearbyInteraction?.id !== (nearbyInteraction?.id ?? null)) game.setNearbyInteraction(nearbyInteraction);
+    const nearbyInteraction = nearbyInteractionRef.current;
     const interactionQueued = input.interactQueued;
     input.interactQueued = false;
     if (interactionQueued && !isGameplayInputBlocked()) {
