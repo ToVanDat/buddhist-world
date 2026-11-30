@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 const smokeTextureUrl = "/assets/textures/vfx/smoke_atmosphere_alpha.png";
 let bundledSmokeTexture: Texture | null = null;
 let textureLoadStarted = false;
+export const isBundledSmokeTexture = (texture: Texture) => texture === bundledSmokeTexture;
 
 /** Small tile-free soft smoke sprite shared by incense and distant mist particles. */
 export function createSmokeTexture(): DataTexture {

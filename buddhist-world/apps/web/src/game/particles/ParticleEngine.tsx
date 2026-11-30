@@ -5,7 +5,7 @@ import { useSettings } from "../../stores/settings";
 import { resolveSmokeParticleCount } from "../world/assetQuality";
 import { useWorldEnvironment } from "../../stores/worldEnvironment";
 import { resolveWindField } from "../lighting/WindField";
-import { useSmokeTexture } from "./smokeTexture";
+import { isBundledSmokeTexture, useSmokeTexture } from "./smokeTexture";
 
 export interface SmokeEmitterProps {
   /** Local-space position of the ember / incense source. */
@@ -52,7 +52,7 @@ export function SmokeEmitter({
   const color = useMemo(() => new Color(), []);
   useEffect(() => () => {
     geometry.dispose();
-    texture.dispose();
+    if (!isBundledSmokeTexture(texture)) texture.dispose();
     material.dispose();
   }, [geometry, texture, material]);
   const phases = useMemo(

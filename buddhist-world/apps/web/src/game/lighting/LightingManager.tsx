@@ -56,10 +56,44 @@ export function LightingManager({
   const twilightSunColor = useMemo(() => new THREE.Color("#ffad78"), []);
   const hemisphereRef = useRef<THREE.HemisphereLight>(null);
   const moonRef = useRef<THREE.Mesh>(null);
+  const moonHaloRef = useRef<THREE.Mesh>(null);
   const moonLightRef = useRef<THREE.DirectionalLight>(null);
+  const moonMaterial = useMemo(() => new THREE.MeshStandardMaterial({
+    color: "#d7e1f0",
+    roughness: 0.96,
+    metalness: 0,
+    bumpScale: 0.14,
+  }), []);
+  const moonHaloMaterial = useMemo(() => new THREE.SpriteMaterial({
+    color: "#a9c8ff",
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  }), []);
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const sunRef = useRef<THREE.DirectionalLight>(null);
   const smoothedProfile = useRef<EnvironmentLightingProfile>({ ...baseProfile, sunPosition: [...baseProfile.sunPosition] as [number, number, number] });
+
+  useEffect(() => {
+    const loader = new THREE.TextureLoader();
+    const diffuse = loader.load("/assets/textures/moon_surface_2k.jpg");
+    const height = loader.load("/assets/textures/moon_height_2k.jpg");
+    diffuse.colorSpace = THREE.SRGBColorSpace;
+    height.colorSpace = THREE.NoColorSpace;
+    moonMaterial.map = diffuse;
+    moonMaterial.bumpMap = height;
+    moonMaterial.needsUpdate = true;
+    return () => {
+      diffuse.dispose();
+      height.dispose();
+      moonMaterial.map = null;
+      moonMaterial.bumpMap = null;
+      moonMaterial.dispose();
+      moonHaloMaterial.dispose();
+    };
+  }, [moonMaterial, moonHaloMaterial]);
 
   useEffect(() => {
     const previousBackground = scene.background;
@@ -110,10 +144,11 @@ export function LightingManager({
       hemisphereRef.current.color.set(current.background);
       hemisphereRef.current.intensity = current.hemisphereIntensity * qualityProfile.environmentIntensity;
     }
-    if (ambientRef.current) {
-      ambientRef.current.intensity = current.ambientIntensity * qualityProfile.environmentIntensity;
-    }
     const { sun, moon, daylight, night } = celestial;
+    if (ambientRef.current) {
+      const nightAmbient = 0.12 + night * 0.2;
+      ambientRef.current.intensity = current.ambientIntensity * qualityProfile.environmentIntensity * nightAmbient;
+    }
     if (sunRef.current) {
       const twilight = 1 - THREE.MathUtils.smoothstep(Math.abs(sun[1]), 0.015, 0.36);
       dynamicSunColor.set(current.sunColor).lerp(twilightSunColor, twilight * 0.72);
@@ -132,6 +167,12 @@ export function LightingManager({
     if (moonRef.current) {
       moonRef.current.position.set(moon[0] * 170, moon[1] * 170, moon[2] * 170);
       moonRef.current.visible = moon[1] > 0.015 && night > 0.05;
+      moonRef.current.lookAt(0, 0, 0);
+    }
+    if (moonHaloRef.current && moonRef.current) {
+      moonHaloRef.current.position.copy(moonRef.current.position);
+      moonHaloRef.current.visible = moonRef.current.visible;
+      moonHaloMaterial.opacity = night * 0.11;
     }
     if (moonLightRef.current) {
       moonLightRef.current.position.set(moon[0] * 150, moon[1] * 150, moon[2] * 150);
@@ -155,9 +196,10 @@ export function LightingManager({
         snapshot={snapshot}
         receivedAt={receivedAt}
       />
+      <sprite ref={moonHaloRef} visible={false} material={moonHaloMaterial} scale={[24, 24, 1]} />
       <mesh ref={moonRef} visible={false} scale={1}>
-        <sphereGeometry args={[4.2, 24, 16]} />
-        <meshBasicMaterial color="#e7efff" toneMapped={false} />
+        <sphereGeometry args={[4.2, 48, 32]} />
+        <primitive object={moonMaterial} attach="material" />
       </mesh>
       <directionalLight
         ref={moonLightRef}

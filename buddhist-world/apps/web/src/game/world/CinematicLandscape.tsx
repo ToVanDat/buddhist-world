@@ -512,10 +512,115 @@ function FireflyField() {
   return <points name="upland-night-fireflies" geometry={geometry} material={material} frustumCulled={false} renderOrder={3} />;
 }
 
+const volumetricCloudVertex = `
+  varying vec3 vWorldPosition;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorldPosition = world.xyz;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const volumetricCloudFragment = (steps: number) => `
+  precision highp float;
+  varying vec3 vWorldPosition;
+  uniform vec3 uCamera;
+  uniform vec3 uSunDirection;
+  uniform vec3 uMoonDirection;
+  uniform float uTime;
+  uniform float uCoverage;
+  uniform float uNight;
+  float hash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.1)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float noise(vec3 p) {
+    vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  float density(vec3 p) {
+    vec3 drift = vec3(uTime * 0.014, uTime * 0.003, -uTime * 0.009);
+    vec3 q = p * vec3(0.052, 0.105, 0.052) + drift;
+    float base = noise(q) * 0.58 + noise(q * 2.03 + 4.2) * 0.29 + noise(q * 4.17 - 2.7) * 0.13;
+    float vertical = smoothstep(0.0, 0.17, p.y) * (1.0 - smoothstep(0.58, 0.88, p.y));
+    float horizontal = smoothstep(0.10, 0.5, p.x) * (1.0 - smoothstep(0.5, 0.90, p.x)) * smoothstep(0.10, 0.5, p.z) * (1.0 - smoothstep(0.5, 0.90, p.z));
+    return max(0.0, (base - (0.69 - uCoverage * 0.23)) * 2.6) * vertical * horizontal;
+  }
+  void main() {
+    vec3 ray = normalize(vWorldPosition - uCamera);
+    if (abs(ray.y) < 0.0001) discard;
+    float t0 = (92.0 - uCamera.y) / ray.y;
+    float t1 = (112.0 - uCamera.y) / ray.y;
+    float start = max(0.0, min(t0, t1));
+    float finish = max(t0, t1);
+    if (finish <= start || start > 330.0) discard;
+    float stepSize = (finish - start) / ${steps}.0;
+    float transmittance = 1.0;
+    vec3 light = vec3(0.0);
+    for (int i = 0; i < ${steps}; i++) {
+      float t = start + (float(i) + 0.5) * stepSize;
+      vec3 p = uCamera + ray * t;
+      vec3 local = vec3(p.x / 420.0 + 0.5, (p.y - 92.0) / 20.0, p.z / 420.0 + 0.5);
+      float d = density(local);
+      float alpha = 1.0 - exp(-d * stepSize * 0.018);
+      float sunLight = 0.68 + 0.32 * max(dot(normalize(uSunDirection), vec3(0.2, 0.92, 0.28)), 0.0);
+      float moonLight = 0.22 + 0.28 * max(dot(normalize(uMoonDirection), vec3(0.2, 0.92, 0.28)), 0.0);
+      vec3 cloudColor = mix(vec3(0.22, 0.28, 0.40) * moonLight, vec3(0.88, 0.86, 0.80) * sunLight, 1.0 - uNight);
+      float powder = noise(local * 8.0 + vec3(0.0, uTime * 0.002, 0.0));
+      cloudColor *= 0.88 + powder * 0.16;
+      light += transmittance * alpha * cloudColor;
+      transmittance *= 1.0 - alpha;
+      if (transmittance < 0.035) break;
+    }
+    float opacity = 1.0 - transmittance;
+    if (opacity < 0.008) discard;
+    gl_FragColor = vec4(light / max(opacity, 0.001), opacity * 0.82);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+function VolumetricCloudLayer() {
+  const mesh = useRef<THREE.Mesh>(null);
+  const material = useRef<THREE.ShaderMaterial>(null);
+  const snapshot = useWorldEnvironment((state) => state.snapshot);
+  const receivedAt = useWorldEnvironment((state) => state.receivedAt);
+  const quality = useSettings((state) => state.quality);
+  const marchSteps = quality === "LOW" || quality === "MOBILE" ? 12 : 24;
+  useFrame(({ camera, clock }) => {
+    if (!material.current || !mesh.current) return;
+    const time = resolveWorldMinute(snapshot, receivedAt);
+    const celestial = resolveCelestialDirections(time);
+    const weather = snapshot?.weather ?? "clear";
+    const intensity = THREE.MathUtils.clamp(snapshot?.weatherIntensity ?? 0, 0, 1);
+    const coverage = weather === "cloudy" ? 0.86 : weather === "rain" ? 0.96 : weather === "fog" ? 0.28 : 0.34;
+    material.current.uniforms.uCamera!.value.copy(camera.position);
+    material.current.uniforms.uSunDirection!.value.set(...celestial.sun);
+    material.current.uniforms.uMoonDirection!.value.set(...celestial.moon);
+    material.current.uniforms.uNight!.value = celestial.night;
+    material.current.uniforms.uTime!.value = clock.elapsedTime + time * 0.00001;
+    material.current.uniforms.uCoverage!.value = THREE.MathUtils.clamp(coverage + intensity * 0.12, 0.08, 1);
+    mesh.current.position.copy(camera.position);
+    mesh.current.position.y = 102;
+  });
+  const uniforms = useMemo(() => ({
+    uCamera: { value: new THREE.Vector3() },
+    uSunDirection: { value: new THREE.Vector3(0, 1, 0) },
+    uMoonDirection: { value: new THREE.Vector3(0, -1, 0) },
+    uTime: { value: 0 },
+    uCoverage: { value: 0.34 },
+    uNight: { value: 0 },
+  }), []);
+  return (
+    <mesh ref={mesh} name="volumetric-cloud-raymarch" frustumCulled={false} renderOrder={1} userData={{ marchSteps }}>
+      <planeGeometry args={[460, 460, 1, 1]} />
+      <shaderMaterial ref={material} uniforms={uniforms} vertexShader={volumetricCloudVertex} fragmentShader={volumetricCloudFragment(marchSteps)} transparent depthWrite={false} side={THREE.DoubleSide} toneMapped />
+    </mesh>
+  );
+}
+
 /** Atmospheric ridge haze and fireflies complement the weather and waterfall VFX. */
 export function CinematicAtmosphere() {
   return (
     <group name="cinematic-atmospheric-vfx">
+      <VolumetricCloudLayer />
       <MountainHaze />
       <FireflyField />
     </group>
