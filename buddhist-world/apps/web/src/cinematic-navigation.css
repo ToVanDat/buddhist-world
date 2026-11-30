@@ -427,3 +427,134 @@
 @media(prefers-reduced-motion:reduce){
   .bw-utility-menu button,.bw-hud-primary-actions .bw-icon-action{transition:none}
 }
+
+
+/* Post-login welcome v3: keep the live 3D temple visible and make the menu a light cinematic layer. */
+.bw-main-menu{
+  isolation:isolate;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  padding:clamp(1rem,2.5vw,2.4rem) clamp(1rem,5vw,5.2rem);
+  color:var(--bw-text);
+  background:linear-gradient(90deg,rgba(5,10,7,.9) 0%,rgba(5,10,7,.76) 39%,rgba(5,10,7,.28) 72%,rgba(5,10,7,.16) 100%);
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.bw-menu-atmosphere{
+  z-index:-1;
+  background:radial-gradient(ellipse at 20% 48%,rgba(7,13,8,.18),transparent 52%),linear-gradient(0deg,rgba(3,7,4,.38),transparent 36%,rgba(3,7,4,.2));
+}
+.bw-menu-atmosphere::before,.bw-menu-atmosphere::after{display:none}
+.bw-menu-grain{opacity:.12}
+.bw-menu-header{position:relative;z-index:1;min-height:52px}
+.bw-menu-brand{gap:.9rem}
+.bw-menu-seal{width:44px;height:44px}
+.bw-menu-brand small{font-size:.52rem;letter-spacing:.2em}
+.bw-menu-brand strong{font-size:.82rem;letter-spacing:.23em}
+.bw-menu-account{padding:.4rem .5rem .4rem .85rem;border:1px solid rgba(226,225,210,.13);border-radius:999px;background:rgba(7,12,8,.48)}
+.bw-menu-presence{font-size:.52rem}
+.bw-menu-player{max-width:160px;font-size:.72rem}
+.bw-menu-logout{min-height:34px;border-color:rgba(226,225,210,.14);background:rgba(255,255,255,.045)}
+.bw-menu-content{
+  position:relative;
+  z-index:1;
+  grid-template-columns:minmax(0,1.08fr) minmax(280px,.62fr);
+  align-items:center;
+  gap:clamp(2rem,8vw,8rem);
+  width:min(1320px,100%);
+  padding:clamp(2rem,6vh,5rem) 0;
+}
+.bw-menu-intro{max-width:690px}
+.bw-menu-eyebrow{font-size:.58rem;letter-spacing:.2em}
+.bw-menu-intro h1{
+  margin:1.35rem 0 1.2rem;
+  font:500 clamp(3.4rem,7vw,7.2rem)/.98 var(--serif);
+  letter-spacing:-.055em;
+  text-shadow:0 8px 42px rgba(0,0,0,.24);
+}
+.bw-menu-intro h1 em{color:#e7d3a7}
+.bw-menu-intro>p:not(.bw-menu-eyebrow){
+  max-width:470px;
+  color:rgba(245,241,228,.8);
+  font-size:clamp(.86rem,1.15vw,1rem);
+  line-height:1.85;
+  text-shadow:0 2px 18px rgba(0,0,0,.4);
+}
+.bw-menu-primary{
+  width:min(360px,100%);
+  min-height:64px;
+  margin-top:2.2rem;
+  padding:.72rem .9rem .72rem 1.35rem;
+  border:1px solid rgba(245,224,175,.78);
+  border-radius:7px;
+  background:linear-gradient(110deg,rgba(225,204,151,.97),rgba(177,145,83,.97));
+  box-shadow:0 16px 42px rgba(0,0,0,.28);
+  transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;
+}
+.bw-menu-primary:hover{transform:translateY(-2px);box-shadow:0 20px 48px rgba(0,0,0,.34);filter:brightness(1.04)}
+.bw-menu-primary span{display:grid;gap:.28rem;text-align:left}
+.bw-menu-primary span small{font-size:.49rem;letter-spacing:.17em;opacity:.72}
+.bw-menu-primary span strong{font-size:.68rem;letter-spacing:.16em}
+.bw-menu-primary b{width:38px;height:38px}
+.bw-menu-principles{display:flex;flex-wrap:wrap;gap:.7rem 1.3rem;margin-top:2rem;color:rgba(238,232,217,.68);font-size:.52rem;letter-spacing:.14em}
+.bw-menu-principles span{display:flex;align-items:center;gap:.45rem}
+.bw-menu-principles i{color:var(--bw-gold-bright);font-size:.85rem;font-style:normal}
+.bw-menu-destinations{gap:.7rem;max-width:440px;margin-left:auto}
+.bw-menu-destination{
+  grid-template-columns:44px minmax(0,1fr) 24px;
+  min-height:118px;
+  padding:1.05rem 1.15rem;
+  border:1px solid rgba(231,218,185,.22);
+  border-radius:9px;
+  background:linear-gradient(110deg,rgba(12,20,13,.78),rgba(12,18,13,.48));
+  box-shadow:0 16px 44px rgba(0,0,0,.2);
+  backdrop-filter:none;
+  transition:transform .22s ease,border-color .22s ease,background .22s ease;
+}
+.bw-menu-destination:hover{
+  transform:translateX(4px);
+  border-color:rgba(231,210,157,.58);
+  background:linear-gradient(110deg,rgba(25,34,22,.9),rgba(12,18,13,.68));
+}
+.bw-destination-index{color:#ddc58f;font-size:.49rem}
+.bw-destination-symbol{width:38px;height:38px;background:rgba(226,201,142,.07)}
+.bw-menu-destination strong{font-size:1.18rem}
+.bw-menu-destination small{max-width:250px;line-height:1.6}
+.bw-menu-footer{position:relative;z-index:1;color:rgba(238,232,217,.62);font-size:.49rem;letter-spacing:.13em}
+.bw-menu-footer kbd{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:3px;border:1px solid rgba(238,232,217,.24);border-radius:4px;background:rgba(4,8,5,.35);color:rgba(238,232,217,.8);font:inherit}
+@media(max-width:900px){
+  .bw-main-menu{background:linear-gradient(180deg,rgba(5,10,7,.82),rgba(5,10,7,.58) 48%,rgba(5,10,7,.82))}
+  .bw-menu-content{grid-template-columns:1fr;gap:1.8rem;width:min(640px,100%);padding:2.2rem 0}
+  .bw-menu-intro{text-align:center;margin-inline:auto}
+  .bw-menu-eyebrow{justify-content:center}
+  .bw-menu-intro>p:not(.bw-menu-eyebrow){margin-inline:auto}
+  .bw-menu-primary{margin-inline:auto}
+  .bw-menu-principles{justify-content:center}
+  .bw-menu-destinations{width:100%;max-width:none;margin:0}
+}
+@media(max-width:560px){
+  .bw-main-menu{padding:max(.8rem,env(safe-area-inset-top)) .8rem max(.8rem,env(safe-area-inset-bottom))}
+  .bw-menu-header{align-items:center}
+  .bw-menu-account{gap:.35rem;padding:.25rem .35rem .25rem .55rem}
+  .bw-menu-presence{display:none}
+  .bw-menu-player{max-width:94px;font-size:.62rem}
+  .bw-menu-logout{min-height:31px;padding:.3rem .55rem;font-size:.58rem}
+  .bw-menu-seal{width:36px;height:36px}
+  .bw-menu-brand{gap:.5rem}
+  .bw-menu-brand small{font-size:.39rem}
+  .bw-menu-brand strong{font-size:.58rem;letter-spacing:.16em}
+  .bw-menu-content{gap:1.25rem;padding:1.3rem 0}
+  .bw-menu-intro h1{margin:.9rem 0 .7rem;font-size:clamp(2.8rem,12vw,4.1rem)}
+  .bw-menu-intro>p:not(.bw-menu-eyebrow){font-size:.76rem;line-height:1.65}
+  .bw-menu-primary{min-height:56px;margin-top:1.15rem}
+  .bw-menu-principles{gap:.45rem .8rem;margin-top:1.15rem;font-size:.43rem}
+  .bw-menu-destination{min-height:98px;padding:.75rem .85rem;grid-template-columns:36px minmax(0,1fr) 18px}
+  .bw-destination-symbol{width:32px;height:32px;font-size:1rem}
+  .bw-menu-destination strong{font-size:1.02rem}
+  .bw-menu-destination small{font-size:.6rem}
+  .bw-menu-footer{font-size:.38rem;letter-spacing:.08em}
+  .bw-menu-footer>span:last-child{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .bw-menu-primary,.bw-menu-destination{transition:none}
+  .bw-menu-primary:hover,.bw-menu-destination:hover{transform:none}
+}
