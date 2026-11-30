@@ -18,7 +18,7 @@ interface WindInstanceData {
 }
 
 /** Builds one GPU InstancedMesh per source GLB mesh/material, with per-instance and per-vertex wind. */
-export function InstancedVegetationAsset({ asset }: { asset: RegionAssetDef & { instances: InstanceTransform[] } }) {
+export function InstancedVegetationAsset({ asset, onLoaded }: { asset: RegionAssetDef & { instances: InstanceTransform[] }; onLoaded?: () => void }) {
   const { scene } = useGLTFWithLease(asset.src);
   const rootRef = useRef<Group>(null);
   const snapshot = useWorldEnvironment((state) => state.snapshot);
@@ -78,6 +78,8 @@ export function InstancedVegetationAsset({ asset }: { asset: RegionAssetDef & { 
 
     return root;
   }, [asset.id, asset.instances, scene]);
+
+  useEffect(() => { onLoaded?.(); }, [onLoaded, scene]);
 
   useEffect(() => () => {
     batch.traverse((object) => {
