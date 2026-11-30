@@ -632,7 +632,7 @@ function EnvironmentRockCollider({ position, scale, index }: {
   );
 }
 
-function TempleEnvironment({ maps }: { maps: SurfaceMaps }) {
+function TempleEnvironment({ maps, showTreesProcedural = true }: { maps: SurfaceMaps; showTreesProcedural?: boolean }) {
   const { trees, grassPatches, rocks, mountains } = TEMPLE_LAYOUT.environment;
   const terrainRocks = rocks.map((rock) => ({
     ...rock,
@@ -645,7 +645,7 @@ function TempleEnvironment({ maps }: { maps: SurfaceMaps }) {
         const position: [number, number, number] = [tree.position[0], resolveCinematicTerrainHeight(tree.position[0], tree.position[2]), tree.position[2]];
         return (
           <group key={index}>
-            <ProceduralTree {...tree} position={position} wood={maps.wood} foliage={maps.foliage} />
+            {showTreesProcedural && <ProceduralTree {...tree} position={position} wood={maps.wood} foliage={maps.foliage} />}
             <TreeTrunkCollider position={position} scale={tree.scale} />
           </group>
         );
@@ -843,11 +843,13 @@ export function TempleRegion({
   showMainHallProcedural = true,
   showBodhiProcedural = true,
   showLotusProcedural = true,
+  showTreesProcedural = true,
 }: {
   showTamQuanProcedural?: boolean;
   showMainHallProcedural?: boolean;
   showBodhiProcedural?: boolean;
   showLotusProcedural?: boolean;
+  showTreesProcedural?: boolean;
 } = {}) {
   const maps = useSurfaceMaps();
 
@@ -861,7 +863,7 @@ export function TempleRegion({
       <WaterWadingEffects />
       <Gate maps={maps} showProceduralVisuals={showTamQuanProcedural} />
       <MainHall maps={maps} showProceduralVisuals={showMainHallProcedural} />
-      <TempleEnvironment maps={maps} />
+      <TempleEnvironment maps={maps} showTreesProcedural={showTreesProcedural} />
       <DistrictArchitectureColliders />
       <CinematicForest />
       {showBodhiProcedural && <BodhiTreeProceduralFallback />}
