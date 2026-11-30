@@ -35,6 +35,9 @@ export function RainWeatherEffect() {
   const probeElapsed = useRef(0);
   const probes = useRef(PROBES.map(() => ({ ceiling: 18, groundY: 0, sheltered: false })));
   const blockers = useRef<THREE.Object3D[]>([]);
+  // Reuse broad-phase bounds and ray-hit storage to avoid periodic allocation/GC spikes.
+  const blockerBounds = useMemo(() => new THREE.Box3(), []);
+  const rayHits = useRef<THREE.Intersection[]>([]);
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const random = (index: number, salt: number) => { const v = Math.sin((index + 1) * 127.1 + salt * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -86,14 +89,16 @@ export function RainWeatherEffect() {
       scene.traverse((object) => {
         if (!(object instanceof THREE.Mesh) || !object.visible || object === rainMesh.current || object === splashMesh.current) return;
         object.updateWorldMatrix(true, false);
-        const box = new THREE.Box3().setFromObject(object);
+        const box = blockerBounds.setFromObject(object);
         if (box.max.x < player[0] - 18 || box.min.x > player[0] + 18 || box.max.z < player[2] - 18 || box.min.z > player[2] + 18 || box.max.y < player[1] - 1 || box.min.y > player[1] + 22) return;
         blockers.current.push(object);
       });
       PROBES.forEach(([x, z], index) => {
         raycaster.set(new THREE.Vector3(player[0] + x, player[1] + 20, player[2] + z), new THREE.Vector3(0, -1, 0));
         raycaster.far = 42;
-        const hits = raycaster.intersectObjects(blockers.current, false);
+        const hits = rayHits.current;
+        hits.length = 0;
+        raycaster.intersectObjects(blockers.current, false, hits);
         const roof = hits.find((hit) => hit.point.y > player[1] + 1.8);
         const ground = hits.find((hit) => hit.point.y <= player[1] + 1.8);
         const sheltered = roof !== undefined;
