@@ -71,7 +71,7 @@ function forestCount(quality: Quality): number {
   return ({ ULTRA: 180, HIGH: 140, MEDIUM: 100, LOW: 64, MOBILE: 40 })[quality];
 }
 
-function createForestTrees(count: number): ForestTree[] {
+function createForestTrees(count: number, excludedTreeCenters: readonly [number, number][] = []): ForestTree[] {
   let seed = 80421;
   const random = () => {
     seed = (seed * 48271) % 2147483647;
@@ -89,7 +89,8 @@ function createForestTrees(count: number): ForestTree[] {
     const nearWaterfall = Math.hypot(x + 24, z + 105) < 16;
     const templeApproach = Math.abs(x) < 12 && z > -70;
     const retreatPath = Math.abs(x) < 9 && z <= -70;
-    if (nearPond || nearWaterfall || templeApproach || retreatPath) continue;
+    const overlapsAuthoredTree = excludedTreeCenters.some(([treeX, treeZ]) => (x - treeX) ** 2 + (z - treeZ) ** 2 < 9 ** 2);
+    if (nearPond || nearWaterfall || templeApproach || retreatPath || overlapsAuthoredTree) continue;
     const pine = random() < 0.32;
     const palette = pine ? PINE_PALETTE : LEAF_PALETTE;
     trees.push({
@@ -104,8 +105,8 @@ function createForestTrees(count: number): ForestTree[] {
   return trees;
 }
 
-function createForestBatch(quality: Quality) {
-  const trees = createForestTrees(forestCount(quality));
+function createForestBatch(quality: Quality, excludedTreeCenters: readonly [number, number][] = []) {
+  const trees = createForestTrees(forestCount(quality), excludedTreeCenters);
   const trunkGeometry = createOrganicTrunkGeometry(7, 0.17, 0.42, 119, 9, 6);
   const crownGeometry = createOrganicCanopyGeometry(1, 1, 73);
   const pineGeometry = new THREE.ConeGeometry(1, 1.35, 9, 3);
@@ -177,9 +178,9 @@ function createForestBatch(quality: Quality) {
 }
 
 /** Batched broadleaf and pine forest on the upland slopes beyond the courtyard. */
-export function CinematicForest() {
+export function CinematicForest({ excludedTreeCenters = [] }: { excludedTreeCenters?: readonly [number, number][] }) {
   const quality = useSettings((state) => state.quality);
-  const forest = useMemo(() => createForestBatch(quality), [quality]);
+  const forest = useMemo(() => createForestBatch(quality, excludedTreeCenters), [quality, excludedTreeCenters]);
   useEffect(() => () => {
     forest.trunkGeometry.dispose();
     forest.crownGeometry.dispose();
