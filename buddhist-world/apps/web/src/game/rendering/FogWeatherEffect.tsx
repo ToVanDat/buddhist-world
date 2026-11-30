@@ -42,12 +42,19 @@ const vertexShader = `
 `;
 const fragmentShader = `
   uniform vec3 uColor;
+  uniform float uTime;
+  uniform sampler2D uNoise;
   varying float vAlpha;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) { vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y); }
   void main() {
-    vec2 p = gl_PointCoord - 0.5;
-    float d = length(p);
-    float soft = 1.0 - smoothstep(0.08, 0.5, d);
-    gl_FragColor = vec4(uColor, soft * vAlpha);
+    vec2 p = gl_PointCoord;
+    float d = length((p - 0.5) * vec2(1.0, 0.72));
+    float shape = 1.0 - smoothstep(0.14, 0.5, d);
+    float grain = texture2D(uNoise, p * 3.0 + vec2(uTime * 0.008, -uTime * 0.006)).r;
+    float wisps = (noise(p * 9.0 + vec2(uTime * 0.035, uTime * -0.018)) * 0.56 + noise(p * 18.0 - uTime * 0.02) * 0.44) * 0.72 + grain * 0.28;
+    float alpha = shape * smoothstep(0.18, 0.58, wisps) * vAlpha;
+    gl_FragColor = vec4(uColor * (0.88 + wisps * 0.2), alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -59,6 +66,19 @@ export function FogWeatherEffect() {
   const snapshot = useWorldEnvironment((state) => state.snapshot);
   const group = useRef<THREE.Group>(null);
   const intensity = useRef(0);
+  const noiseTexture = useMemo(() => {
+    const size = 64;
+    const data = new Uint8Array(size * size * 4);
+    for (let i = 0; i < size * size; i += 1) {
+      const value = Math.floor(Math.random() * 256);
+      data.set([value, value, value, 255], i * 4);
+    }
+    const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.minFilter = THREE.LinearFilter;
+    texture.needsUpdate = true;
+    return texture;
+  }, []);
   const geometry = useMemo(() => {
     const count = getFogParticleBudget(quality);
     const positions = new Float32Array(count * 3);
@@ -82,18 +102,20 @@ export function FogWeatherEffect() {
       uTime: { value: 0 },
       uOpacity: { value: 0 },
       uColor: { value: new THREE.Color("#c7d5d8") },
+      uNoise: { value: noiseTexture },
     },
     vertexShader,
     fragmentShader,
     transparent: true,
     depthWrite: false,
     blending: THREE.NormalBlending,
-  }), []);
+  }), [noiseTexture]);
 
   useEffect(() => () => {
     geometry.dispose();
+    noiseTexture.dispose();
     material.dispose();
-  }, [geometry, material]);
+  }, [geometry, noiseTexture, material]);
 
   useFrame(({ clock }, delta) => {
     const target = resolveFogIntensity(snapshot?.weather, snapshot?.weatherIntensity ?? 0);

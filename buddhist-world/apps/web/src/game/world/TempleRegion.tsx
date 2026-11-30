@@ -6,6 +6,7 @@ import { LotusPondWater, MountainRetreatWaterfall } from "./WaterSurface";
 import { WeatherReactiveMaterial } from "../lighting/WeatherReactiveMaterial";
 import { WindSway } from "../lighting/WindSway";
 import { useSettings } from "../../stores/settings";
+import { useWorldEnvironment } from "../../stores/worldEnvironment";
 import { TEMPLE_LAYOUT } from "@bw/shared";
 import { TREE_LOD_DISTANCES, resolveGrassDensity, resolveGrassVisibleDistance } from "./vegetationQuality";
 import { resolveArchitectureSegments, resolveMountainColliderSegments, resolveMountainLodDistances, resolveMountainSegments } from "./assetQuality";
@@ -465,6 +466,9 @@ function GrassPatch({
 }: { position: [number, number, number]; seed: number; width?: number; depth?: number; count?: number }) {
   const quality = useSettings((state) => state.quality);
   const mesh = useRef<THREE.Mesh>(null);
+  const weather = useWorldEnvironment((state) => state.snapshot?.weather ?? "clear");
+  const weatherIntensity = useWorldEnvironment((state) => state.snapshot?.weatherIntensity ?? 0);
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uWind: { value: 0 } }), []);
   const worldPosition = useRef(new THREE.Vector3(...position));
   const density = resolveGrassDensity(quality);
   const visibleDistance = resolveGrassVisibleDistance(quality);
@@ -474,14 +478,21 @@ function GrassPatch({
   );
   useEffect(() => () => geometry.dispose(), [geometry]);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, clock }) => {
     if (!mesh.current) return;
     mesh.current.visible = camera.position.distanceToSquared(worldPosition.current) <= visibleDistance * visibleDistance;
+    uniforms.uTime.value = clock.elapsedTime;
+    uniforms.uWind.value = Math.min(1, Number.isFinite(weatherIntensity) ? weatherIntensity : 0) * (weather === "clear" ? 0.45 : 1);
   });
 
   return (
     <mesh ref={mesh} geometry={geometry} position={position} frustumCulled>
-      <meshStandardMaterial color="#ffffff" vertexColors side={THREE.DoubleSide} roughness={1} />
+      <meshStandardMaterial color="#ffffff" vertexColors side={THREE.DoubleSide} roughness={1} onBeforeCompile={(shader) => {
+        shader.uniforms.uGrassTime = uniforms.uTime;
+        shader.uniforms.uGrassWind = uniforms.uWind;
+        shader.vertexShader = `uniform float uGrassTime; uniform float uGrassWind;\n${shader.vertexShader}`;
+        shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nfloat grassWeight = clamp(transformed.y * 2.0, 0.0, 1.0); transformed.x += sin(uGrassTime * 1.2 + position.x * 0.8 + position.z * 0.34) * uGrassWind * grassWeight * 0.16; transformed.z += cos(uGrassTime * 0.8 + position.x * 0.28) * uGrassWind * grassWeight * 0.12;");
+      }} />
     </mesh>
   );
 }
@@ -759,6 +770,11 @@ function CourtyardPath({ stone }: { stone: THREE.Texture }) {
 }
 
 function BodhiTreeProceduralFallback() {
+  const foliage = useRef<THREE.Group>(null);
+  const moss = useWorldEnvironment((state) => state.snapshot?.weather === "fog" || state.snapshot?.weather === "rain");
+  useFrame(({ clock }) => {
+    if (foliage.current) foliage.current.rotation.z = Math.sin(clock.elapsedTime * 0.32) * 0.009;
+  });
   return (
     <group position={TEMPLE_LAYOUT.anchors.bodhiTree} name="procedural-bodhi-tree-fallback">
       <mesh position={[0, 4.1, 0]} castShadow receiveShadow>
@@ -779,6 +795,7 @@ function BodhiTreeProceduralFallback() {
           </mesh>
         );
       })}
+      <group ref={foliage}>
       {[
         [0, 8.0, 0, 3.7, 2.2, 3.2],
         [-2.1, 7.5, 0.7, 2.45, 1.8, 2.4],
@@ -790,6 +807,22 @@ function BodhiTreeProceduralFallback() {
           <meshStandardMaterial color={index % 2 ? "#496b42" : "#3f6040"} roughness={0.96} />
         </mesh>
       ))}
+      {Array.from({ length: 18 }, (_, index) => {
+        const angle = index * 2.399963;
+        const radius = 1.8 + (index % 5) * 0.34;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const y = 6.7 + (index % 4) * 0.42;
+        return <mesh key={`leaf-${index}`} position={[x, y, z]} rotation={[0.2 + (index % 3) * 0.1, angle, 0.4]} scale={[0.36, 0.54, 0.07]} castShadow>
+          <sphereGeometry args={[1, 8, 6]} />
+          <meshStandardMaterial color={index % 3 === 0 ? "#527b49" : "#3f6840"} roughness={0.88} side={THREE.DoubleSide} />
+        </mesh>;
+      })}
+      {moss && Array.from({ length: 10 }, (_, index) => <mesh key={`moss-${index}`} position={[Math.sin(index * 5.1) * 0.72, 1.1 + index * 0.58, Math.cos(index * 4.7) * 0.7]} rotation={[0.1, index * 0.7, 0.4]} scale={[0.32, 0.18, 0.16]}>
+        <sphereGeometry args={[1, 7, 5]} />
+        <meshStandardMaterial color="#637a46" roughness={1} />
+      </mesh>)}
+      </group>
     </group>
   );
 }

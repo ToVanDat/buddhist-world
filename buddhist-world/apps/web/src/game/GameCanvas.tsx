@@ -18,6 +18,7 @@ import { resolvePlayableSpawn } from "./characters/playableSpawn";
 import { RemotePlayers } from "./characters/RemotePlayers";
 import { RainWeatherEffect } from "./rendering/RainWeatherEffect";
 import { FogWeatherEffect } from "./rendering/FogWeatherEffect";
+import { LightningWeatherEffect } from "./rendering/LightningWeatherEffect";
 import { WorldAudioManager } from "./audio/WorldAudioManager";
 import { WorldIntroVideo } from "./cinematics/WorldIntroVideo";
 
@@ -71,6 +72,7 @@ export function GameCanvas() {
         <LightingManager preset="day" quality={quality} />
         <RainWeatherEffect />
         <FogWeatherEffect />
+        <LightningWeatherEffect />
         {resolveLightingQuality(quality).cinematicEffects && <CinematicPostProcessing quality={quality} />}
         <Suspense fallback={<WorldLoading />}>
           <Physics gravity={[0, -20, 0]} timeStep="vary">
