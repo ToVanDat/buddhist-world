@@ -159,7 +159,6 @@ export const REGIONS: Record<string, RegionDef> = {
       {
         id: "robinia_trees",
         src: "/assets/vegetation/tree_robinia.glb",
-        registryId: "robinia_trees",
         collision: false,
         instances: [
           { position: [-34, 0, 13], rotation: [0, 0.4, 0], scale: [1.15, 1.15, 1.15] },
@@ -189,7 +188,6 @@ export const REGIONS: Record<string, RegionDef> = {
       {
         id: "bilberry_bushes",
         src: "/assets/vegetation/bilberry-bush.glb",
-        registryId: "bilberry_bushes",
         collision: false,
         instances: [
           { position: [-30, 0, 18], scale: [0.8, 0.8, 0.8] },
