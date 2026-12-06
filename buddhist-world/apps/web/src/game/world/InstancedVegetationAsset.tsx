@@ -79,7 +79,16 @@ export function InstancedVegetationAsset({ asset, onLoaded }: { asset: RegionAss
     return root;
   }, [asset.id, asset.instances, scene]);
 
-  useEffect(() => { onLoaded?.(); }, [onLoaded, scene]);
+  useEffect(() => {
+    const hasRenderableInstances = batch.children.some((child) => {
+      const mesh = child as InstancedMesh;
+      return mesh.isInstancedMesh &&
+        mesh.count > 0 &&
+        (mesh.geometry.getAttribute("position")?.count ?? 0) > 0;
+    });
+    // Never report readiness for an empty/invalid scene: blockout fallback must remain.
+    if (hasRenderableInstances) onLoaded?.();
+  }, [onLoaded, batch]);
 
   useEffect(() => () => {
     batch.traverse((object) => {
