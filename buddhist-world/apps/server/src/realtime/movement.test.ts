@@ -122,8 +122,9 @@ describe("validateMove with authoritative navigation data", () => {
     version: 1, regionId: "test", coordinateSystem: "Y_UP_METERS",
     vertices: [[-1,0,-1],[1,0,-1],[0,0,1],[4,0,-1],[6,0,-1],[5,0,1]],
     polygons: [
-      { id: 0, vertices: [0,1,2], neighbors: [] },
-      { id: 1, vertices: [3,4,5], neighbors: [] },
+      // Upward-facing winding is required by the Y_UP_METERS navmesh contract.
+      { id: 0, vertices: [0,2,1], neighbors: [] },
+      { id: 1, vertices: [3,5,4], neighbors: [] },
     ],
   };
   it("rejects a segment crossing non-walkable space and preserves the last valid position", () => {
@@ -151,7 +152,9 @@ describe("validateMove with authoritative navigation data", () => {
     const flatMesh: RegionNavmesh = {
       version: 1, regionId: region.id, coordinateSystem: "Y_UP_METERS", maxSlopeDegrees: 55,
       vertices: [[-2,0,-2],[2,0,-2],[0,0,2]],
-      polygons: [{ id: 0, vertices: [0,1,2], neighbors: [] }],
+      // Keep the test surface upward-facing so it exercises airborne clearance,
+      // not the invalid-winding rejection path.
+      polygons: [{ id: 0, vertices: [0,2,1], neighbors: [] }],
     };
     expect(validateMove(region, [0,0.8,0], [0.1,1.7,0], 0.2, flatMesh, "jump").ok).toBe(true);
     expect(validateMove(region, [0,0.8,0], [0.1,1.7,0], 0.2, flatMesh, "walk")).toMatchObject({
