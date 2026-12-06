@@ -108,7 +108,8 @@ if (files.length === 0) {
 }
 
 const io = new NodeIO();
-let failed = 0;\nlet deferred = 0;
+let failed = 0;
+let deferred = 0;
 for (const file of files) {
   const errors = [];
   const warnings = [];
