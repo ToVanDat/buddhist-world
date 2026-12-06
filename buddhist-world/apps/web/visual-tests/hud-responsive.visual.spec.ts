@@ -84,12 +84,12 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   });
   await mockApi(page);
   await page.goto("/");
-  await expect(page.getByRole("main", { name: "Main menu" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Một chốn an yên/ })).toBeVisible();
+  await expect(page.getByRole("main", { name: "Màn hình giới thiệu Buddhist World" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Chạm ngõ/ })).toBeVisible();
   await assertNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("00-main-menu.png"), fullPage: true });
-  await page.getByRole("button", { name: /TIẾP TỤC HÀNH TRÌNH/ }).click();
-  await expect(page.getByRole("main", { name: "Main menu" })).toBeHidden();
+  await page.getByRole("button", { name: /VÀO KHÔNG GIAN 3D/ }).click();
+  await expect(page.getByRole("main", { name: "Màn hình giới thiệu Buddhist World" })).toBeHidden();
   await expect(page.locator(".bw-hud-top")).toBeVisible();
   await expect(page.locator(".stage canvas")).toBeVisible({ timeout: 45_000 });
   await expect(page.getByRole("complementary", { name: "Hướng dẫn điều khiển nhanh" })).toBeVisible();
@@ -217,7 +217,7 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   await assertNoHorizontalOverflow(page);
 
   await page.getByRole("button", { name: "Mở menu chính" }).click();
-  await expect(page.getByRole("main", { name: "Main menu" })).toBeVisible();
+  await expect(page.getByRole("main", { name: "Màn hình giới thiệu Buddhist World" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("09-main-menu-return.png"), fullPage: true });
   await page.getByRole("button", { name: /Bản đồ khuôn viên/ }).click();
   const map = page.getByRole("dialog", { name: "Bản đồ khuôn viên" });
@@ -245,7 +245,7 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   await expect(restoredMeditation.getByRole("timer")).toHaveAttribute("aria-label", "Thời gian còn lại 01:00");
   await expect(restoredMeditation.getByRole("button", { name: "1 phút" })).toHaveAttribute("aria-pressed", "true");
   await restoredMeditation.getByRole("button", { name: "Đóng thiền định" }).click();
-  await page.getByRole("button", { name: /TIẾP TỤC HÀNH TRÌNH/ }).click();
+  await page.getByRole("button", { name: /VÀO KHÔNG GIAN 3D/ }).click();
   await expect(page.locator(".bw-hud-top")).toBeVisible();
 
   await page.locator(".bw-hud-actions").getByRole("button", { name: "Mở niệm Phật" }).click();
@@ -298,8 +298,8 @@ test("meditation dialog traps keyboard focus and restores it on close", async ({
   });
   await mockApi(page);
   await page.goto("/");
-  await expect(page.getByRole("main", { name: "Main menu" })).toBeVisible();
-  await page.getByRole("button", { name: /TIẾP TỤC HÀNH TRÌNH/ }).click();
+  await expect(page.getByRole("main", { name: "Màn hình giới thiệu Buddhist World" })).toBeVisible();
+  await page.getByRole("button", { name: /VÀO KHÔNG GIAN 3D/ }).click();
   await expect(page.locator(".stage canvas")).toBeVisible({ timeout: 45_000 });
 
   const trigger = page.getByRole("button", { name: /Thiền định/ });
