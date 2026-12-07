@@ -697,8 +697,7 @@ function DistrictArchitectureColliders() {
             args={[building.halfWidth, 0.36, (building.frontZ - building.backZ) / 2]}
             position={[0, 0.36, (building.frontZ + building.backZ) / 2]}
           />
-          <CuboidCollider args={[building.frontDoorHalfWidth, 0.12, 0.27]} position={[0, 0.12, building.frontZ + 0.81]} />
-          <CuboidCollider args={[building.frontDoorHalfWidth, 0.12, 0.27]} position={[0, 0.36, building.frontZ + 0.27]} />
+          {/* Keep the doorway floor continuous, but do not place raised collision bars across the opening. */}
           <CuboidCollider args={[building.wallHalfWidth, building.wallHalfHeight, 0.12]} position={[0, building.wallY, building.backZ]} />
           {([-1, 1] as const).map((side) => {
             const segmentHalfWidth = (building.wallHalfWidth - building.frontDoorHalfWidth) / 2;
