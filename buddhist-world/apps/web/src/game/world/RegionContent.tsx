@@ -113,8 +113,8 @@ function RegionAsset({ asset, phase, onLoaded }: { asset: RegionAssetDef; phase:
     const withLods = asset as RegionAssetDef & { lods: [NonNullable<RegionAssetDef["lods"]>[number], NonNullable<RegionAssetDef["lods"]>[number], NonNullable<RegionAssetDef["lods"]>[number]] };
     const isFoliage = /vegetation|tree|bodhi|bamboo|shrub|foliage/i.test(asset.id);
     return isFoliage
-      ? <VegetationLodAsset asset={withLods} />
-      : <StaticLodAsset asset={withLods} />;
+      ? <VegetationLodAsset asset={withLods} onReady={onLoaded} />
+      : <StaticLodAsset asset={withLods} onReady={onLoaded} />;
   }
   if (asset.collision === false && asset.instances?.length) {
     return <InstancedVegetationAsset asset={asset as RegionAssetDef & { instances: NonNullable<RegionAssetDef["instances"]> }} onLoaded={onLoaded} />;
