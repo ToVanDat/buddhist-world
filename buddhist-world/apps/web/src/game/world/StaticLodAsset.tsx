@@ -18,7 +18,10 @@ function StaticLodModel({ src, onLoaded }: { src: string; onLoaded?: () => void 
  * Loads only the currently selected GLB level. The previous level stays visible
  * while the next level is fetched, instead of downloading all three on mount.
  */
-export function StaticLodAsset({ asset }: { asset: RegionAssetDef & { lods: [LodAssetDef, LodAssetDef, LodAssetDef] } }) {
+export function StaticLodAsset({ asset, onReady }: {
+  asset: RegionAssetDef & { lods: [LodAssetDef, LodAssetDef, LodAssetDef] };
+  onReady?: () => void;
+}) {
   const rootRef = useRef<Group>(null);
   const camera = useThree((state) => state.camera);
   const assetPosition = useMemo(() => new Vector3(), []);
@@ -38,7 +41,8 @@ export function StaticLodAsset({ asset }: { asset: RegionAssetDef & { lods: [Lod
   const [displayedLevel, setDisplayedLevel] = useState(initialLevel < 0 ? 2 : initialLevel);
   const onLoaded = useCallback(() => {
     if (requestedRef.current === requestedLevel) setDisplayedLevel(requestedLevel);
-  }, [requestedLevel]);
+    onReady?.();
+  }, [requestedLevel, onReady]);
 
   useFrame(({ camera }) => {
     if (!rootRef.current) return;
@@ -63,9 +67,9 @@ export function StaticLodAsset({ asset }: { asset: RegionAssetDef & { lods: [Lod
   return (
     <group ref={rootRef} visible={asset.render !== false} position={transform.position} rotation={transform.rotation} scale={transform.scale}>
       {requested && requestedLevel === displayedLevel ? (
-        <StaticLodModel src={requested.src} />
+        <StaticLodModel src={requested.src} onLoaded={onLoaded} />
       ) : requested ? (
-        <Suspense fallback={<StaticLodModel src={displayed.src} />}>
+        <Suspense fallback={<StaticLodModel src={displayed.src} onLoaded={onLoaded} />}>
           <StaticLodModel key={requestedLevel} src={requested.src} onLoaded={onLoaded} />
         </Suspense>
       ) : null}
