@@ -21,7 +21,10 @@ function VegetationLodModel({ src, phase, onLoaded }: { src: string; phase: numb
 }
 
 /** Progressive vegetation LOD loading; wind is applied only to the active level. */
-export function VegetationLodAsset({ asset }: { asset: RegionAssetDef & { lods: [LodAssetDef, LodAssetDef, LodAssetDef] } }) {
+export function VegetationLodAsset({ asset, onReady }: {
+  asset: RegionAssetDef & { lods: [LodAssetDef, LodAssetDef, LodAssetDef] };
+  onReady?: () => void;
+}) {
   const rootRef = useRef<Group>(null);
   const camera = useThree((state) => state.camera);
   const assetPosition = useMemo(() => new Vector3(), []);
@@ -42,7 +45,8 @@ export function VegetationLodAsset({ asset }: { asset: RegionAssetDef & { lods: 
   const phase = asset.id.length * 0.37;
   const onLoaded = useCallback(() => {
     if (requestedRef.current === requestedLevel) setDisplayedLevel(requestedLevel);
-  }, [requestedLevel]);
+    onReady?.();
+  }, [requestedLevel, onReady]);
 
   useFrame(({ camera }) => {
     if (!rootRef.current) return;
@@ -67,9 +71,9 @@ export function VegetationLodAsset({ asset }: { asset: RegionAssetDef & { lods: 
   return (
     <group ref={rootRef} visible={asset.render !== false} position={transform.position} rotation={transform.rotation} scale={transform.scale}>
       {requested && requestedLevel === displayedLevel ? (
-        <VegetationLodModel src={requested.src} phase={phase} />
+        <VegetationLodModel src={requested.src} phase={phase} onLoaded={onLoaded} />
       ) : requested ? (
-        <Suspense fallback={<VegetationLodModel src={displayed.src} phase={phase} />}>
+        <Suspense fallback={<VegetationLodModel src={displayed.src} phase={phase} onLoaded={onLoaded} />}>
           <VegetationLodModel key={requestedLevel} src={requested.src} phase={phase} onLoaded={onLoaded} />
         </Suspense>
       ) : null}
