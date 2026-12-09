@@ -23,6 +23,15 @@ describe("region chunk streaming planner", () => {
     }));
     expect(resolveActiveChunkIds([0, 1, 0], many, new Set(), 2)).toEqual(["chunk-5", "chunk-4"]);
   });
+  it("retains already-active chunks inside unload radius before admitting higher-priority new chunks", () => {
+    const many: RegionChunkDef[] = [
+      { id: "retained-a", bounds: { min: [-5, 0, -5], max: [5, 10, 5] }, loadRadius: 10, unloadRadius: 30, priority: 0 },
+      { id: "retained-b", bounds: { min: [-5, 0, -5], max: [5, 10, 5] }, loadRadius: 10, unloadRadius: 30, priority: 1 },
+      { id: "new-high-priority", bounds: { min: [-5, 0, -5], max: [5, 10, 5] }, loadRadius: 10, unloadRadius: 30, priority: 100 },
+    ];
+    expect(resolveActiveChunkIds([0, 1, 0], many, new Set(["retained-a", "retained-b"]), 2))
+      .toEqual(["retained-b", "retained-a"]);
+  });
   it("allows a zero active-chunk budget to disable optional chunks", () => {
     expect(resolveActiveChunkIds([0, 1, 0], chunks, new Set(), 0)).toEqual([]);
     expect(resolveActiveChunkIds([0, 1, 0], chunks, new Set(), -2)).toEqual([]);
