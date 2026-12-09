@@ -108,7 +108,6 @@ export function connect(regionId: string) {
     useGame.getState().setInteractionMessage(null);
     useGame.getState().setNpcDialogue(null);
     useGame.getState().setNearbyInteraction(null);
-    useGame.getState().setNearbyCheckpoint(null);
     // Region switches must not leave NPCs from the previous region rendered.
     useGame.getState().setNpcRegionSnapshot({ regionId: "__reset__", worldMinute: 0, timeZone: "Asia/Ho_Chi_Minh", npcs: [] });
     correction.position = null;
