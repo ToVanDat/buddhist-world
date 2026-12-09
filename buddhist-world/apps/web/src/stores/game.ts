@@ -10,16 +10,7 @@ export interface NpcDialogueLine { id: string; text: string }
 export interface NpcDialogueChoice { id: string; label: string }
 export interface NpcDialogueState { name: string; response: string; npcId?: string; nodeId?: string; choices?: NpcDialogueChoice[]; dialogue?: NpcDialogueLine[]; completionNotice?: string; questOffers?: NpcQuestOffer[] }
 
-export interface CheckpointPrompt {
-  id: string;
-  name: string;
-  description: string;
-}
-
 interface GameState {
-  nearbyCheckpoint: CheckpointPrompt | null;
-  checkpointMessage: string | null;
-  checkpointBusy: boolean;
   playerPosition: Vec3 | null;
   playerYaw: number;
   waypointId: string | null;
@@ -33,9 +24,6 @@ interface GameState {
   lastWorldInteraction: { targetId: string; at: number } | null;
   questRevision: number;
   cameraMode: CameraMode;
-  setNearbyCheckpoint: (checkpoint: CheckpointPrompt | null) => void;
-  setCheckpointBusy: (busy: boolean) => void;
-  setCheckpointMessage: (message: string | null) => void;
   setPlayerPosition: (position: Vec3 | null) => void;
   setPlayerYaw: (yaw: number) => void;
   setWaypoint: (waypointId: string | null) => void;
@@ -53,9 +41,6 @@ interface GameState {
 }
 
 export const useGame = create<GameState>()((set) => ({
-  nearbyCheckpoint: null,
-  checkpointMessage: null,
-  checkpointBusy: false,
   playerPosition: null,
   playerYaw: 0,
   waypointId: null,
@@ -69,9 +54,6 @@ export const useGame = create<GameState>()((set) => ({
   lastWorldInteraction: null,
   questRevision: 0,
   cameraMode: (() => { try { const saved = window.localStorage.getItem("bw.player.camera-mode.v1"); return saved === "cinematic" || saved === "photo" ? saved : "gameplay"; } catch { return "gameplay"; } })(),
-  setNearbyCheckpoint: (nearbyCheckpoint) => set({ nearbyCheckpoint }),
-  setCheckpointBusy: (checkpointBusy) => set({ checkpointBusy }),
-  setCheckpointMessage: (checkpointMessage) => set({ checkpointMessage }),
   setPlayerPosition: (playerPosition) => set({ playerPosition }),
   setPlayerYaw: (playerYaw) => set({ playerYaw }),
   setWaypoint: (waypointId) => {
