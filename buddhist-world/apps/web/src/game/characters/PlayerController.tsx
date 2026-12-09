@@ -7,7 +7,6 @@ import { input, isGameplayInputBlocked } from "../core/input";
 import { correction, sendState, sendWorldInteraction } from "../multiplayer/socket";
 import { useNet } from "../../stores/net";
 import { findNearbyWorldInteraction } from "../interactions/worldInteractions";
-import { findNearbyCheckpoint } from "../interactions/checkpoints";
 import { PlaceholderAvatar } from "./PlaceholderAvatar";
 import { GLBAvatarWithFallback } from "./GLBAvatar";
 import {
@@ -42,11 +41,10 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
   const facing = useRef(startYaw);
   const sendAcc = useRef(0);
   const positionAcc = useRef(0);
-  // Static world-interaction and checkpoint lookups do not need to scan on every render frame.
+  // Static world-interaction lookups do not need to scan on every render frame.
   // Keep the latest valid result for input handling and refresh it at 10 Hz.
   const interactionProbeAcc = useRef(0.1);
   const nearbyInteractionRef = useRef<ReturnType<typeof findNearbyWorldInteraction>>(null);
-  const nearbyCheckpointRef = useRef<ReturnType<typeof findNearbyCheckpoint>>(null);
   const anim = useRef<(typeof ANIMATIONS)[number]>("idle");
   const meditationApproach = useRef<Vec3 | null>(null);
 
@@ -95,16 +93,7 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     interactionProbeAcc.current += dt;
     if (interactionProbeAcc.current >= 0.1) {
       interactionProbeAcc.current %= 0.1;
-      nearbyCheckpointRef.current = findNearbyCheckpoint(currentPosition, regionId);
       nearbyInteractionRef.current = findNearbyWorldInteraction(currentPosition, regionId, game.npcStates);
-      const nearbyCheckpoint = nearbyCheckpointRef.current;
-      if (game.nearbyCheckpoint?.id !== (nearbyCheckpoint?.id ?? null)) {
-        game.setNearbyCheckpoint(nearbyCheckpoint ? {
-          id: nearbyCheckpoint.id,
-          name: nearbyCheckpoint.name,
-          description: nearbyCheckpoint.description,
-        } : null);
-      }
       if (game.nearbyInteraction?.id !== (nearbyInteractionRef.current?.id ?? null)) {
         game.setNearbyInteraction(nearbyInteractionRef.current);
       }
