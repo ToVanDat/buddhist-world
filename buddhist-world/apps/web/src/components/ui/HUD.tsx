@@ -3,7 +3,7 @@ import { AnimatePresence } from "framer-motion";
 import { DEFAULT_REGION_ID, REGIONS } from "@bw/shared";
 import { useNet } from "../../stores/net";
 import { useAuth } from "../../stores/auth";
-import { useGame } from "../../stores/game"; import { activateCheckpoint } from "../../game/interactions/checkpoints";
+import { useGame } from "../../stores/game";
 import { useWorldEnvironment } from "../../stores/worldEnvironment";
 import { resolveCelestialDirections, resolveWorldMinute } from "../../game/lighting/CelestialCycle";
 import { usePerformance } from "../../stores/performance";
@@ -70,7 +70,7 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
   const { status, regionId, notice, remoteIds, spawn } = useNet();
   const user = useAuth((s) => s.user);
   const logout = useAuth((s) => s.logout);
-  const { nearbyCheckpoint, checkpointBusy, checkpointMessage, nearbyInteraction, nearbyRitualSpot, playerAction, interactionMessage, npcDialogue, cameraMode } = useGame();
+  const { nearbyInteraction, nearbyRitualSpot, playerAction, interactionMessage, npcDialogue, cameraMode } = useGame();
   const touch = typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window);
   const [profileOpen, setProfileOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
@@ -84,7 +84,7 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   const perfVisible = usePerformance((s) => s.visible);
   const perf = usePerformance((s) => s.snapshot);
-  const togglePerf = usePerformance((s) => s.toggle); const checkpointSaveButton = nearbyCheckpoint ? <button type="button" disabled={checkpointBusy || !user || status !== "in-region"} onClick={() => { void activateCheckpoint(nearbyCheckpoint.id, regionId ?? DEFAULT_REGION_ID); }}>{checkpointBusy ? "Đang lưu…" : !user ? "Đăng nhập để lưu" : status !== "in-region" ? "Kết nối để lưu" : "Lưu điểm dừng"} <span aria-hidden="true">↗</span></button> : null;
+  const togglePerf = usePerformance((s) => s.toggle);
 
   function closeHudPanels() {
     setProfileOpen(false);
@@ -172,15 +172,15 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
       <div><span>Peak draw calls / 1s</span><b>{perf.drawCalls}</b></div><div><span>Peak triangles / 1s</span><b>{perf.triangles.toLocaleString()}</b></div><div><span>Geometries / Textures / Programs</span><b>{perf.geometries} / {perf.textures} / {perf.programs}</b></div><div><span>Rolling samples</span><b>{perf.sampleCount}</b></div>
     </aside>}
     {notice && <div data-ui className="toast bw-world-toast" role="status">{notice}</div>}
-    {interactionMessage && <div data-ui className="checkpoint-status world-interaction-status" role="status">{interactionMessage}</div>} {checkpointMessage && <div data-ui className="checkpoint-status world-interaction-status" role="status">{checkpointMessage}</div>}
+    {interactionMessage && <div data-ui className="checkpoint-status world-interaction-status" role="status">{interactionMessage}</div>}
     {playerAction === "meditate" ? <MeditationSession /> : playerAction ? <section data-ui className="checkpoint-status world-interaction-status" role="status">{playerAction === "prostrate" ? "Đang thực hiện nghi thức lạy Phật…" : playerAction === "incense" ? "Đang dâng hương…" : "Đang thỉnh chuông…"}</section> : null}
     {!playerAction && nearbyInteraction ? <section data-ui className="checkpoint-panel world-interaction-panel bw-context-prompt" aria-live="polite">
       <span className="bw-prompt-kicker">TƯƠNG TÁC GẦN ĐÂY</span><strong>{nearbyInteraction.name}</strong><span>{nearbyInteraction.prompt}</span>
-      <button type="button" onClick={() => { input.interactQueued = true; }}>{nearbyInteraction.kind === "bell" ? "E · Thỉnh chuông" : nearbyInteraction.kind === "incense" ? "E · Dâng hương" : nearbyInteraction.kind === "buddha" || nearbyInteraction.kind === "altar" ? "E · Lạy Phật" : "E · Trò chuyện"} <span aria-hidden="true">↗</span></button> {checkpointSaveButton}
+      <button type="button" onClick={() => { input.interactQueued = true; }}>{nearbyInteraction.kind === "bell" ? "E · Thỉnh chuông" : nearbyInteraction.kind === "incense" ? "E · Dâng hương" : nearbyInteraction.kind === "buddha" || nearbyInteraction.kind === "altar" ? "E · Lạy Phật" : "E · Trò chuyện"} <span aria-hidden="true">↗</span></button>
     </section> : !playerAction && nearbyRitualSpot ? <section data-ui className="checkpoint-panel bw-context-prompt" aria-live="polite">
       <span className="bw-prompt-kicker">KHÔNG GIAN TĨNH TÂM</span><strong>Chỗ ngồi thiền</strong><span>Ngồi xuống đệm, thả lỏng và giữ sự chú tâm.</span>
-      <button type="button" onClick={() => { input.interactQueued = true; }}>E · Ngồi thiền</button> {checkpointSaveButton}
-    </section> : !playerAction && nearbyCheckpoint ? <section data-ui className="checkpoint-panel bw-context-prompt" aria-live="polite"><span className="bw-prompt-kicker">ĐIỂM DỪNG</span><strong>{nearbyCheckpoint.name}</strong><span>{nearbyCheckpoint.description}</span>{checkpointSaveButton}</section> : null}
+      <button type="button" onClick={() => { input.interactQueued = true; }}>E · Ngồi thiền</button>
+    </section> : null}
     <AnimatePresence>
       {!npcDialogue && settingsOpen && <MobileSettingsPanel onClose={closeSettings} />}
       {!npcDialogue && prayerOpen && <PrayerPanel onClose={() => setPrayerOpen(false)} userId={user?.id ?? "guest"} />}
