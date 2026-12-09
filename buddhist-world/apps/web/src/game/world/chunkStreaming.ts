@@ -21,13 +21,25 @@ export function resolveActiveChunkIds(
   if (limit === 0) return [];
 
   return chunks.map((chunk) => {
+    const wasActive = current.has(chunk.id);
     const distance = distanceToBounds(position, chunk.bounds);
     return {
-      id: chunk.id, priority: chunk.priority ?? 0, distance,
-      active: distance <= (current.has(chunk.id) ? chunk.unloadRadius : chunk.loadRadius),
+      id: chunk.id,
+      priority: chunk.priority ?? 0,
+      distance,
+      wasActive,
+      active: distance <= (wasActive ? chunk.unloadRadius : chunk.loadRadius),
     };
   }).filter((chunk) => chunk.active)
-    .sort((a, b) => b.priority - a.priority || a.distance - b.distance || a.id.localeCompare(b.id))
+    // Preserve already-streamed chunks inside their unload radius before admitting
+    // new chunks. Otherwise a nearby high-priority chunk can evict the current one
+    // at every frame near a boundary and cause repeated GLB mount/unmount cycles.
+    .sort((a, b) =>
+      Number(b.wasActive) - Number(a.wasActive) ||
+      b.priority - a.priority ||
+      a.distance - b.distance ||
+      a.id.localeCompare(b.id),
+    )
     .slice(0, limit)
     .map((chunk) => chunk.id);
 }
