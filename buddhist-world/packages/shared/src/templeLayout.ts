@@ -31,7 +31,7 @@ export const TEMPLE_LAYOUT = {
     platformThickness: 0.08,
     playerCenterY: 0.9,
   },
-  npcGuideFallback: { position: point(8, 1.2, -17) },
+  npcGuideFallback: { position: point(8, 2.0, -17) },
   environment: {
     trees: [
       { position: point(-34, 0, 13), scale: 1.15 },
