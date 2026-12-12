@@ -21,6 +21,10 @@ function waypointDistance(a: readonly number[], b: readonly number[]): number {
   return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 }
 
+// Navmesh points describe the ground surface; NPC schedule coordinates describe
+// the avatar origin 1.2 m above that surface (NpcActors subtracts this offset).
+const NPC_GROUND_OFFSET = 1.2;
+
 export interface NpcScheduleRow {
   id: string;
   region_id: string;
@@ -60,15 +64,20 @@ export function routeNpcScheduleRows(
             !segment.every(isFiniteWaypoint)) {
           return { ...entry, activity: "idle" as const, path: undefined, speedMps: undefined };
         }
+        // Convert navmesh surface coordinates into the NPC schedule's avatar-origin
+        // coordinates before comparing or publishing waypoints. Without this lift,
+        // a route over raised terrain pulls the NPC root down into the floor.
+        const elevatedSegment = segment.map(([x, y, z]) =>
+          [x, y + NPC_GROUND_OFFSET, z] as [number, number, number]);
         const previous = routed[routed.length - 1]!;
         // Pathfinding may project endpoints onto the mesh. Reject large snaps
         // or discontinuities instead of teleporting an NPC onto another surface.
-        if (waypointDistance(segment[0]!, entry.path[index - 1]!) > 1.5 ||
-            waypointDistance(segment[0]!, previous) > 1.5 ||
-            waypointDistance(segment[segment.length - 1]!, entry.path[index]!) > 1.5) {
+        if (waypointDistance(elevatedSegment[0]!, entry.path[index - 1]!) > 1.5 ||
+            waypointDistance(elevatedSegment[0]!, previous) > 1.5 ||
+            waypointDistance(elevatedSegment[elevatedSegment.length - 1]!, entry.path[index]!) > 1.5) {
           return { ...entry, activity: "idle" as const, path: undefined, speedMps: undefined };
         }
-        for (const point of segment.slice(1)) {
+        for (const point of elevatedSegment.slice(1)) {
           const last = routed[routed.length - 1]!;
           if (waypointDistance(point, last) > 0.01) routed.push([...point]);
         }
