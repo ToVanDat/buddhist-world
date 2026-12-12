@@ -74,10 +74,31 @@ describe("routeNpcScheduleRows", () => {
   }];
   const rows = [{ id: "guide", region_id: "temple_complex", name: "Guide", title: "Monk", schedule: walking }];
 
-  it("replaces authored segments with server pathfinder output", () => {
-    const routed = routeNpcScheduleRows(rows, (_region, start, end) => [start, [2, 1.2, 2], end]);
+  it("lifts navmesh surface waypoints to the NPC avatar origin", () => {
+    // The server pathfinder returns points on the walkable surface (Y=0),
+    // while NPC snapshots use the avatar origin 1.2 m above the surface.
+    const routed = routeNpcScheduleRows(rows, (_region, start, end) => [
+      [start[0], 0, start[2]], [2, 0, 2], [end[0], 0, end[2]],
+    ]);
     expect((routed[0]!.schedule as typeof walking)[0]!.path).toEqual([
       [0, 1.2, 0], [2, 1.2, 2], [4, 1.2, 0],
+    ]);
+  });
+
+  it("preserves changing ground elevation while keeping the NPC ground offset", () => {
+    const raisedRows = [{
+      ...rows[0]!,
+      schedule: [{
+        ...walking[0]!,
+        position: [0, 2.0, 0],
+        path: [[0, 2.0, 0], [4, 2.0, 0]],
+      }],
+    }];
+    const routed = routeNpcScheduleRows(raisedRows, (_region, start, end) => [
+      [start[0], 0.8, start[2]], [end[0], 0.8, end[2]],
+    ]);
+    expect((routed[0]!.schedule as Array<{path: number[][]}>)[0]!.path).toEqual([
+      [0, 2.0, 0], [4, 2.0, 0],
     ]);
   });
 
