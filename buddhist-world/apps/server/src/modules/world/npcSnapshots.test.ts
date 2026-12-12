@@ -145,7 +145,8 @@ describe("routeNpcScheduleRows", () => {
         failFirstRoute = false;
         throw new Error("pathfinder unavailable for this route");
       }
-      return [start, end];
+      // Pathfinders return navmesh-surface coordinates, not avatar-origin coordinates.
+      return [[start[0], 0, start[2]], [end[0], 0, end[2]]];
     });
     expect((routed[0]!.schedule as Array<{activity:string;path?:unknown}>)[0]).toMatchObject({
       activity: "idle", path: undefined,
