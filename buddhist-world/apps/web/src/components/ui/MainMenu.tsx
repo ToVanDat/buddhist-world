@@ -14,6 +14,15 @@ export function MainMenu({ displayName, onEnter, onOpenMap, onOpenPrayer, onOpen
   const { status, remoteIds } = useNet();
   const statusLabel = status === "in-region" ? "ĐÃ VÀO THẾ GIỚI" : status === "reconnecting" ? "ĐANG KẾT NỐI LẠI" : status === "error" ? "MẤT KẾT NỐI" : status === "connecting" ? "ĐANG KẾT NỐI KHU VỰC" : "ĐANG CHUẨN BỊ";
   const statusTone = status === "in-region" ? "is-online" : status === "error" ? "is-error" : "is-pending";
+  const statusDetail = status === "in-region"
+    ? "Kết nối thế giới đã sẵn sàng để bạn khám phá cùng mọi người."
+    : status === "error"
+      ? "Bạn vẫn có thể vào khám phá; tính năng trực tuyến sẽ hoạt động lại khi máy chủ kết nối."
+      : status === "reconnecting"
+        ? "Đang khôi phục kết nối. Bạn có thể tiếp tục chuẩn bị hành trình."
+        : status === "connecting"
+          ? "Đang đồng bộ khu vực và người tham quan."
+          : "Đang khởi tạo không gian tham quan.";
   return (
     <motion.main className="bw-main-menu" data-ui aria-label="Màn hình giới thiệu Buddhist World"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .38 }}>
@@ -28,7 +37,7 @@ export function MainMenu({ displayName, onEnter, onOpenMap, onOpenPrayer, onOpen
           <span><small>A LIVING WORLD OF STILLNESS</small><strong>BUDDHIST WORLD</strong></span>
         </a>
         <div className="bw-menu-account">
-          <span className={`bw-menu-presence ${statusTone}`}><i className={`is-${status}`} /> {statusLabel} <span className="bw-menu-presence-count">· {remoteIds.length} KHÁCH ĐANG THAM QUAN</span></span>
+          <span className={`bw-menu-presence ${statusTone}`} role="status" aria-live="polite"><i className={`is-${status}`} /> {statusLabel} <span className="bw-menu-presence-count">· {remoteIds.length} {remoteIds.length === 1 ? "KHÁCH" : "KHÁCH"} ĐANG THAM QUAN</span></span>
           <span className="bw-menu-player" title={displayName}>{displayName}</span>
           <button type="button" className="bw-menu-logout" onClick={onLogout}>Đăng xuất <span aria-hidden="true">↗</span></button>
         </div>
@@ -43,6 +52,10 @@ export function MainMenu({ displayName, onEnter, onOpenMap, onOpenPrayer, onOpen
             <span><small>THẾ GIỚI ĐANG CHỜ BẠN</small><strong>VÀO KHÔNG GIAN 3D</strong></span>
             <b aria-hidden="true">↗</b>
           </button>
+          <div className={`bw-menu-session-note ${statusTone}`} role="status" aria-live="polite">
+            <span className="bw-menu-session-indicator" aria-hidden="true" />
+            <span><strong>{statusLabel}</strong><small>{statusDetail}</small></span>
+          </div>
           <div className="bw-menu-principles" aria-label="Tinh thần thế giới">
             <span><i aria-hidden="true">✧</i> KHÁM PHÁ TỰ DO</span>
             <span><i aria-hidden="true">◌</i> TÔN NGHIÊM</span>
