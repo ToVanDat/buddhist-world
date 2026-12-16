@@ -8,6 +8,18 @@ export interface WorldAudioSpatial {
 }
 
 let audioContext: AudioContext | null = null;
+let bellBufferPromise: Promise<AudioBuffer | null> | null = null;
+
+function loadTempleBell(context: AudioContext): Promise<AudioBuffer | null> {
+  bellBufferPromise ??= fetch("/assets/audio/Temple%20chanting%20interior.mp3")
+    .then((response) => {
+      if (!response.ok) throw new Error("Temple bell audio could not be loaded.");
+      return response.arrayBuffer();
+    })
+    .then((bytes) => context.decodeAudioData(bytes))
+    .catch(() => null);
+  return bellBufferPromise;
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined" || typeof AudioContext === "undefined") return null;
@@ -46,31 +58,47 @@ export function playWorldCue(kind: string, spatial?: WorldAudioSpatial): void {
   if (!context || context.state !== "running") return;
   const now = context.currentTime;
   if (kind === "bell") {
-    const output = makeSpatialOutput(context, spatial);
-    // Inharmonic partials and different decay times approximate a cast bronze bell.
-    const partials = [
-      { ratio: 1.0, gain: 0.052, decay: 7.8 },
-      { ratio: 2.01, gain: 0.026, decay: 6.2 },
-      { ratio: 2.74, gain: 0.016, decay: 5.3 },
-      { ratio: 3.98, gain: 0.010, decay: 4.4 },
-      { ratio: 5.42, gain: 0.006, decay: 3.6 },
-      { ratio: 6.83, gain: 0.0035, decay: 2.9 },
-    ];
-    const releaseOutput = spatial ? createAudioNodeRelease(output, partials.length) : null;
-    for (const partial of partials) {
-      const oscillator = context.createOscillator();
-      if (releaseOutput) oscillator.onended = () => releaseOutput();
+    void loadTempleBell(context).then((buffer) => {
+      if (context.state !== "running") return;
+      if (!buffer) {
+        // Keep the synthesized cue as a fallback if the bundled recording cannot load.
+        const output = makeSpatialOutput(context, spatial);
+        const partials = [
+          { ratio: 1.0, gain: 0.052, decay: 7.8 },
+          { ratio: 2.01, gain: 0.026, decay: 6.2 },
+          { ratio: 2.74, gain: 0.016, decay: 5.3 },
+          { ratio: 3.98, gain: 0.010, decay: 4.4 },
+          { ratio: 5.42, gain: 0.006, decay: 3.6 },
+          { ratio: 6.83, gain: 0.0035, decay: 2.9 },
+        ];
+        const releaseOutput = spatial ? createAudioNodeRelease(output, partials.length) : null;
+        for (const partial of partials) {
+          const oscillator = context.createOscillator();
+          if (releaseOutput) oscillator.onended = () => releaseOutput();
+          const gain = context.createGain();
+          oscillator.type = "sine";
+          gain.gain.setValueAtTime(0.0001, context.currentTime);
+          oscillator.frequency.setValueAtTime(108 * partial.ratio, context.currentTime);
+          gain.gain.exponentialRampToValueAtTime(partial.gain, context.currentTime + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + partial.decay);
+          oscillator.connect(gain);
+          gain.connect(output);
+          oscillator.start(context.currentTime);
+          oscillator.stop(context.currentTime + partial.decay + 0.04);
+        }
+        return;
+      }
+      const source = context.createBufferSource();
       const gain = context.createGain();
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(108 * partial.ratio, now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(partial.gain, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + partial.decay);
-      oscillator.connect(gain);
+      const output = makeSpatialOutput(context, spatial);
+      const releaseOutput = spatial ? createAudioNodeRelease(output, 1) : null;
+      source.buffer = buffer;
+      gain.gain.setValueAtTime(0.72, context.currentTime);
+      if (releaseOutput) source.onended = () => releaseOutput();
+      source.connect(gain);
       gain.connect(output);
-      oscillator.start(now);
-      oscillator.stop(now + partial.decay + 0.04);
-    }
+      source.start();
+    });
     return;
   }
 
