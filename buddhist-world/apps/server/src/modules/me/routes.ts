@@ -5,6 +5,7 @@ import { redis } from "../../lib/redis.js";
 import { requireAuth } from "../auth/requireAuth.js";
 import { isNearCheckpoint } from "./checkpoints.js";
 import { prayerProgressBody } from "./prayerProgress.js";
+import { meditationProgressBody } from "./meditationProgress.js";
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -110,6 +111,47 @@ meRouter.get("/prayer-progress", async (req, res) => {
   });
 });
 
+meRouter.get("/meditation-progress", async (req, res) => {
+  const result = await pool.query<{
+    minutes: number; remaining_ms: number; end_at: Date | null; completed: boolean;
+    completed_sessions: number; last_completed_at: Date | null;
+  }>(
+    `SELECT minutes, remaining_ms, end_at, completed, completed_sessions, last_completed_at
+       FROM player_meditation_progress WHERE user_id = $1`,
+    [req.auth!.sub],
+  );
+  const row = result.rows[0];
+  if (!row) { res.json({ progress: null }); return; }
+  res.json({ progress: {
+    minutes: Number(row.minutes), remainingMs: Number(row.remaining_ms),
+    endAt: row.end_at?.getTime() ?? null, completed: row.completed,
+    completedSessions: Number(row.completed_sessions),
+    lastCompletedAt: row.last_completed_at?.toISOString() ?? null,
+  } });
+});
+
+meRouter.put("/meditation-progress", async (req, res) => {
+  const parsed = meditationProgressBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Tiến độ thiền định không hợp lệ.", fields: parsed.error.flatten().fieldErrors });
+    return;
+  }
+  const value = parsed.data;
+  await pool.query(
+    `INSERT INTO player_meditation_progress
+       (user_id, minutes, remaining_ms, end_at, completed, completed_sessions, last_completed_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+     ON CONFLICT (user_id) DO UPDATE SET
+       minutes = EXCLUDED.minutes, remaining_ms = EXCLUDED.remaining_ms,
+       end_at = EXCLUDED.end_at, completed = EXCLUDED.completed,
+       completed_sessions = EXCLUDED.completed_sessions,
+       last_completed_at = EXCLUDED.last_completed_at, updated_at = now()`,
+    [req.auth!.sub, value.minutes, value.remainingMs,
+      value.endAt === null ? null : new Date(value.endAt), value.completed,
+      value.completedSessions, value.lastCompletedAt],
+  );
+  res.status(204).end();
+});
 meRouter.put("/prayer-progress", async (req, res) => {
   const parsed = prayerProgressBody.safeParse(req.body);
   if (!parsed.success) {
