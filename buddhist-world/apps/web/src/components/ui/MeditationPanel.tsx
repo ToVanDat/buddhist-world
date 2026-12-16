@@ -4,7 +4,7 @@ import { api } from "../../services/api";
 
 interface MeditationPanelProps { onClose: () => void; userId: string }
 interface MeditationSnapshot {
-  version: 1;
+  version?: 1;
   minutes: number;
   remainingMs: number;
   endAt: number | null;
@@ -221,7 +221,7 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
           {running ? <button type="button" className="bw-feature-action" onClick={pause}>TẠM DỪNG</button> : <button type="button" className="bw-feature-action" onClick={startOrResume}>{completed ? "THỰC HÀNH LẠI" : remainingMs < minutes * 60_000 ? "TIẾP TỤC" : "BẮT ĐẦU"}</button>}
           <button type="button" className="bw-feature-secondary" onClick={reset}>ĐẶT LẠI</button>
         </div>
-        <p className="bw-meditation-history" aria-live="polite">Đã hoàn tất {completedSessions} buổi trên thiết bị này{lastCompletedAt ? ` · Gần nhất ${new Date(lastCompletedAt).toLocaleString("vi-VN")}` : ""}.</p>
+        <p className="bw-meditation-history" aria-live="polite">Đã hoàn tất {completedSessions} buổi{lastCompletedAt ? ` · Gần nhất ${new Date(lastCompletedAt).toLocaleString("vi-VN")}` : ""}.</p>
         <p className="bw-meditation-history" role="status">{syncStatus}</p>
         <p className="bw-meditation-disclaimer">Tiến độ được lưu trên tài khoản và bản sao cục bộ của thiết bị này. Đây là ghi nhận thực hành cá nhân, không tự động cấp phần thưởng trong game.</p>
       </motion.section>
