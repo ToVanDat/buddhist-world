@@ -53,9 +53,11 @@ function makeSpatialOutput(context: AudioContext, spatial?: WorldAudioSpatial): 
 }
 
 /** Designed synthesized cues. Bell partials are an interim approximation, not a field recording. */
-export function playWorldCue(kind: string, spatial?: WorldAudioSpatial): void {
+export function playWorldCue(kind: string, spatial?: WorldAudioSpatial, volume = 0.22): void {
   const context = getAudioContext();
   if (!context || context.state !== "running") return;
+  const masterVolume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.22));
+  if (masterVolume <= 0) return;
   const now = context.currentTime;
   if (kind === "bell") {
     void loadTempleBell(context).then((buffer) => {
@@ -79,7 +81,7 @@ export function playWorldCue(kind: string, spatial?: WorldAudioSpatial): void {
           oscillator.type = "sine";
           gain.gain.setValueAtTime(0.0001, context.currentTime);
           oscillator.frequency.setValueAtTime(108 * partial.ratio, context.currentTime);
-          gain.gain.exponentialRampToValueAtTime(partial.gain, context.currentTime + 0.012);
+          gain.gain.exponentialRampToValueAtTime(partial.gain * masterVolume, context.currentTime + 0.012);
           gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + partial.decay);
           oscillator.connect(gain);
           gain.connect(output);
@@ -93,7 +95,7 @@ export function playWorldCue(kind: string, spatial?: WorldAudioSpatial): void {
       const output = makeSpatialOutput(context, spatial);
       const releaseOutput = spatial ? createAudioNodeRelease(output, 1) : null;
       source.buffer = buffer;
-      gain.gain.setValueAtTime(0.72, context.currentTime);
+      gain.gain.setValueAtTime(0.72 * masterVolume, context.currentTime);
       if (releaseOutput) source.onended = () => releaseOutput();
       source.connect(gain);
       gain.connect(output);
@@ -119,7 +121,7 @@ export function playWorldCue(kind: string, spatial?: WorldAudioSpatial): void {
     oscillator.type = "triangle";
     oscillator.frequency.setValueAtTime(frequency, now);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(cue.volume / (index + 1), now + 0.025);
+    gain.gain.exponentialRampToValueAtTime((cue.volume * masterVolume) / (index + 1), now + 0.025);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + cue.duration);
     oscillator.connect(gain);
     gain.connect(output);
