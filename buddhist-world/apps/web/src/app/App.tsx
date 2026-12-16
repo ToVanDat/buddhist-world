@@ -8,6 +8,7 @@ import { HUD } from "../components/ui/HUD";
 import { MainMenu } from "../components/ui/MainMenu";
 import { PrayerPanel } from "../components/ui/PrayerPanel";
 import { WorldMapPanel } from "../components/ui/WorldMapPanel";
+import { MobileSettingsPanel } from "../components/ui/MobileSettingsPanel";
 import { connect, disconnect } from "../game/multiplayer/socket";
 import { setGameplayInputBlocked } from "../game/core/input";
 
@@ -17,6 +18,7 @@ export function App() {
   const { ready, user, init, logout } = useAuth();
   const [screen, setScreen] = useState<PlayerScreen>("menu");
   const [menuPrayerOpen, setMenuPrayerOpen] = useState(false);
+  const [menuSettingsOpen, setMenuSettingsOpen] = useState(false);
   useEffect(() => { void init(); }, [init]);
   useEffect(() => {
     if (!user) { setScreen("menu"); return; }
@@ -33,6 +35,7 @@ export function App() {
 
   async function signOut() {
     setMenuPrayerOpen(false);
+    setMenuSettingsOpen(false);
     disconnect();
     await logout();
     setScreen("menu");
@@ -44,11 +47,15 @@ export function App() {
       {screen === "world" && <HUD onOpenMenu={() => setScreen("menu")} />}
       <AnimatePresence mode="wait">
         {screen === "menu" && <MainMenu key="menu" displayName={user.displayName ?? user.username}
-          onEnter={() => { setMenuPrayerOpen(false); setScreen("world"); }} onOpenMap={() => setScreen("map")} onOpenPrayer={() => setMenuPrayerOpen(true)}
+          onEnter={() => { setMenuPrayerOpen(false); setMenuSettingsOpen(false); setScreen("world"); }}
+          onOpenMap={() => { setMenuSettingsOpen(false); setScreen("map"); }}
+          onOpenPrayer={() => { setMenuSettingsOpen(false); setMenuPrayerOpen(true); }}
+          onOpenSettings={() => { setMenuPrayerOpen(false); setMenuSettingsOpen(true); }}
           onLogout={() => void signOut()} />}
         {screen === "map" && <WorldMapPanel key="map" onClose={() => setScreen("menu")} />}
       </AnimatePresence>
       {screen === "menu" && menuPrayerOpen && <PrayerPanel onClose={() => setMenuPrayerOpen(false)} userId={user.id} />}
+      {screen === "menu" && menuSettingsOpen && <MobileSettingsPanel onClose={() => setMenuSettingsOpen(false)} />}
     </>
   );
 }
