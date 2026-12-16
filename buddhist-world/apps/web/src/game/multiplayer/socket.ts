@@ -4,6 +4,7 @@ import { useAuth } from "../../stores/auth";
 import { useNet } from "../../stores/net";
 import { useGame } from "../../stores/game";
 import { useWorldEnvironment } from "../../stores/worldEnvironment";
+import { useSettings } from "../../stores/settings";
 import { playWorldCue, unlockWorldAudio } from "../audio/worldAudio";
 import { InteractionResponseFence, shouldApplyInteractionResult } from "./InteractionResponseFence";
 import { NoticeTimeoutFence } from "./NoticeTimeoutFence";
@@ -38,7 +39,7 @@ function playInteractionCue(kind: string, targetId: string) {
   const target = getWorldInteraction(targetId);
   const listener = useGame.getState().playerPosition;
   const spatial = target && listener ? { source: target.position, listener } : undefined;
-  playWorldCue(kind, spatial);
+  playWorldCue(kind, spatial, useSettings.getState().audioVolume);
 }
 
 function interactionErrorMessage(code: string): string {
