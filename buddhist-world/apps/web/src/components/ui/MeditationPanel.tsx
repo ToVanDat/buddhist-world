@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { api } from "../../services/api";
 
-interface MeditationPanelProps { onClose: () => void }
+interface MeditationPanelProps { onClose: () => void; userId: string }
 interface MeditationSnapshot {
   version: 1;
   minutes: number;
@@ -14,13 +15,13 @@ interface MeditationSnapshot {
 const DURATIONS = [1, 3, 5, 10, 15];
 const STORAGE_KEY = "bw.meditation.local.v1";
 
-function readSnapshot(): MeditationSnapshot {
+function readSnapshot(storageKey: string): MeditationSnapshot {
   const fallback: MeditationSnapshot = {
     version: 1, minutes: 5, remainingMs: 5 * 60_000, endAt: null,
     completed: false, completedSessions: 0, lastCompletedAt: null,
   };
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return fallback;
     const value = JSON.parse(raw) as Partial<MeditationSnapshot>;
     if (value.version !== 1 || !DURATIONS.includes(Number(value.minutes)) ||
@@ -42,17 +43,45 @@ function readSnapshot(): MeditationSnapshot {
   }
 }
 
-export function MeditationPanel({ onClose }: MeditationPanelProps) {
+export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
   const dialogRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-  const [initial] = useState(readSnapshot);
+  const storageKey = STORAGE_KEY + ":" + userId;
+  const [initial] = useState(() => readSnapshot(storageKey));
+  const [syncReady, setSyncReady] = useState(false);
+  const [syncStatus, setSyncStatus] = useState("Đang tải tiến độ thiền định…");
+  const lastSynced = useRef("");
   const [minutes, setMinutes] = useState(initial.minutes);
   const [remainingMs, setRemainingMs] = useState(initial.remainingMs);
   const [endAt, setEndAt] = useState<number | null>(initial.endAt);
   const [completed, setCompleted] = useState(initial.completed);
   const [completedSessions, setCompletedSessions] = useState(initial.completedSessions);
   const [lastCompletedAt, setLastCompletedAt] = useState<string | null>(initial.lastCompletedAt);
+
+  useEffect(() => {
+    let active = true;
+    void api<{ progress: MeditationSnapshot | null }>("/me/meditation-progress")
+      .then(({ progress }) => {
+        if (!active) return;
+        if (progress) {
+          setMinutes(progress.minutes);
+          setRemainingMs(progress.endAt === null ? progress.remainingMs : Math.max(0, progress.endAt - Date.now()));
+          setEndAt(progress.endAt);
+          setCompleted(progress.completed);
+          setCompletedSessions(progress.completedSessions);
+          setLastCompletedAt(progress.lastCompletedAt);
+        }
+        setSyncStatus("Đã tải tiến độ từ tài khoản.");
+        setSyncReady(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        setSyncStatus("Máy chủ chưa sẵn sàng; tiến độ vẫn được lưu trên thiết bị này.");
+        setSyncReady(true);
+      });
+    return () => { active = false; };
+  }, [userId]);
 
   useEffect(() => {
     if (endAt === null) return;
@@ -111,16 +140,41 @@ export function MeditationPanel({ onClose }: MeditationPanelProps) {
   }, []);
 
   useEffect(() => {
+    if (!syncReady) return;
     const snapshot: MeditationSnapshot = {
       version: 1, minutes, remainingMs, endAt, completed,
       completedSessions, lastCompletedAt,
     };
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      window.localStorage.setItem(storageKey, JSON.stringify(snapshot));
     } catch {
       // Private browsing / storage quota: the timer remains usable for this visit.
     }
-  }, [minutes, remainingMs, endAt, completed, completedSessions, lastCompletedAt]);
+  }, [minutes, remainingMs, endAt, completed, completedSessions, lastCompletedAt, storageKey, syncReady]);
+
+  useEffect(() => {
+    if (!syncReady) return;
+    const snapshot = {
+      minutes,
+      remainingMs: endAt === null ? remainingMs : Math.max(0, endAt - Date.now()),
+      endAt,
+      completed,
+      completedSessions,
+      lastCompletedAt,
+    };
+    // While running, the end timestamp is authoritative; avoid a network write every clock tick.
+    const fingerprint = JSON.stringify({
+      minutes, pausedRemainingMs: endAt === null ? remainingMs : null,
+      endAt, completed, completedSessions, lastCompletedAt,
+    });
+    if (fingerprint === lastSynced.current) return;
+    const timer = window.setTimeout(() => {
+      void api("/me/meditation-progress", { method: "PUT", body: JSON.stringify(snapshot) })
+        .then(() => { lastSynced.current = fingerprint; setSyncStatus("Đã đồng bộ tiến độ với tài khoản."); })
+        .catch(() => setSyncStatus("Chưa thể đồng bộ máy chủ. Bản lưu trên thiết bị vẫn được giữ."));
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [minutes, remainingMs, endAt, completed, completedSessions, lastCompletedAt, syncReady]);
 
   function chooseDuration(value: number) {
     if (endAt !== null) return;
@@ -168,7 +222,8 @@ export function MeditationPanel({ onClose }: MeditationPanelProps) {
           <button type="button" className="bw-feature-secondary" onClick={reset}>ĐẶT LẠI</button>
         </div>
         <p className="bw-meditation-history" aria-live="polite">Đã hoàn tất {completedSessions} buổi trên thiết bị này{lastCompletedAt ? ` · Gần nhất ${new Date(lastCompletedAt).toLocaleString("vi-VN")}` : ""}.</p>
-        <p className="bw-meditation-disclaimer">Tiến độ được lưu cục bộ trên trình duyệt này và không đồng bộ giữa các thiết bị. Chưa tích hợp phần thưởng trong game.</p>
+        <p className="bw-meditation-history" role="status">{syncStatus}</p>
+        <p className="bw-meditation-disclaimer">Tiến độ được lưu trên tài khoản và bản sao cục bộ của thiết bị này. Đây là ghi nhận thực hành cá nhân, không tự động cấp phần thưởng trong game.</p>
       </motion.section>
     </motion.div>
   );
