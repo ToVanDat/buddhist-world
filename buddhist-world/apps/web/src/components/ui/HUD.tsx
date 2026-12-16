@@ -184,7 +184,7 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
     <AnimatePresence>
       {!npcDialogue && settingsOpen && <MobileSettingsPanel onClose={closeSettings} />}
       {!npcDialogue && prayerOpen && <PrayerPanel onClose={() => setPrayerOpen(false)} userId={user?.id ?? "guest"} />}
-      {!npcDialogue && meditationOpen && <MeditationPanel onClose={() => setMeditationOpen(false)} />}
+      {!npcDialogue && meditationOpen && <MeditationPanel onClose={() => setMeditationOpen(false)} userId={user?.id ?? "guest"} />}
       {!npcDialogue && profileOpen && <ProfilePanel onClose={() => setProfileOpen(false)} />}
       {!npcDialogue && !profileOpen && journalOpen && <WorldJournal onClose={() => setJournalOpen(false)} />}
       {!npcDialogue && !profileOpen && !journalOpen && !settingsOpen && !communityOpen && partyOpen && <PartyPanel onClose={() => setPartyOpen(false)} />}
