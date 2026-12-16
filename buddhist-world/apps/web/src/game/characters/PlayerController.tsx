@@ -6,6 +6,7 @@ import { ANIMATIONS, CLIENT_SEND_HZ, DEFAULT_REGION_ID, TEMPLE_LAYOUT, type Vec3
 import { input, isGameplayInputBlocked } from "../core/input";
 import { correction, sendState, sendWorldInteraction } from "../multiplayer/socket";
 import { useNet } from "../../stores/net";
+import { useSettings } from "../../stores/settings";
 import { findNearbyWorldInteraction } from "../interactions/worldInteractions";
 import { PlaceholderAvatar } from "./PlaceholderAvatar";
 import { GLBAvatarWithFallback } from "./GLBAvatar";
@@ -37,6 +38,7 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
   const safeStart = resolvePlayableSpawnPosition(start);
   const body = useRef<RapierRigidBody>(null);
   const visual = useRef<Group>(null);
+  const footstepAudio = useRef<HTMLAudioElement | null>(null);
   const { world, rapier } = useRapier();
   const facing = useRef(startYaw);
   const sendAcc = useRef(0);
@@ -47,6 +49,26 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
   const nearbyInteractionRef = useRef<ReturnType<typeof findNearbyWorldInteraction>>(null);
   const anim = useRef<(typeof ANIMATIONS)[number]>("idle");
   const meditationApproach = useRef<Vec3 | null>(null);
+
+  // Reuse the project's existing monk-footstep recording; do not synthesize replacement sounds.
+  useEffect(() => {
+    if (typeof Audio === "undefined") return;
+    const audio = new Audio("/assets/audio/buddist_monk_chain.mp3");
+    audio.loop = true;
+    audio.preload = "auto";
+    audio.volume = useSettings.getState().footstepVolume;
+    footstepAudio.current = audio;
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "visible") audio.pause();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      audio.pause();
+      audio.currentTime = 0;
+      if (footstepAudio.current === audio) footstepAudio.current = null;
+    };
+  }, []);
 
   // A new region spawn remounts this controller; align orbit camera and avatar yaw.
   useEffect(() => {
@@ -190,6 +212,20 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     anim.current = actionNow ?? (!grounded ? "jump" : actualMoving
       ? (Math.hypot(horizontalVelocity[0], horizontalVelocity[1]) > WALK + 0.25 ? "run" : "walk")
       : "idle");
+
+    const footsteps = footstepAudio.current;
+    if (footsteps) {
+      const volume = useSettings.getState().footstepVolume;
+      const shouldPlayFootsteps = volume > 0 && grounded && actualMoving && !actionNow &&
+        (typeof document === "undefined" || document.visibilityState === "visible");
+      footsteps.volume = volume;
+      footsteps.playbackRate = running ? 1.2 : 1;
+      if (shouldPlayFootsteps) {
+        if (footsteps.paused) void footsteps.play().catch(() => {});
+      } else if (!footsteps.paused) {
+        footsteps.pause();
+      }
+    }
 
     const cameraMode = useGame.getState().cameraMode;
     const cameraProfile = CAMERA_MODE_PROFILES[cameraMode];
