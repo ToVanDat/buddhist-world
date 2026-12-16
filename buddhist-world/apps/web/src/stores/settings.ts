@@ -41,8 +41,6 @@ interface SettingsState {
   setAudioVolume: (volume: number) => void;
   footstepVolume: number;
   setFootstepVolume: (volume: number) => void;
-  worldAudioDucked: boolean;
-  setWorldAudioDucked: (ducked: boolean) => void;
   lookSensitivity: number;
   setLookSensitivity: (v: number) => void;
 }
@@ -75,8 +73,6 @@ export const useSettings = create<SettingsState>()((set, get) => ({
     persistSettings({ quality: state.quality, qualityMode: state.qualityMode, audioVolume, footstepVolume: state.footstepVolume, lookSensitivity: state.lookSensitivity });
   },
   footstepVolume: typeof saved.footstepVolume === "number" ? clamp(saved.footstepVolume, 0.32) : 0.32,
-  worldAudioDucked: false,
-  setWorldAudioDucked: (worldAudioDucked) => set({ worldAudioDucked }),
   setFootstepVolume: (volume) => {
     const footstepVolume = clamp(volume, 0.32);
     set({ footstepVolume });
