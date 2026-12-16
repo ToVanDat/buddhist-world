@@ -25,6 +25,13 @@ function createAudioContextMock() {
     gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
     connect: vi.fn(),
   };
+  const bufferSource = {
+    buffer: null as AudioBuffer | null,
+    onended: null as (() => void) | null,
+    connect: vi.fn(),
+    start: vi.fn(),
+  };
+  const decodedBuffer = { duration: 4 } as AudioBuffer;
   const context = {
     state: "running",
     currentTime: 0,
@@ -33,8 +40,10 @@ function createAudioContextMock() {
     createPanner: vi.fn(() => panner),
     createOscillator: vi.fn(() => oscillator),
     createGain: vi.fn(() => gain),
+    createBufferSource: vi.fn(() => bufferSource),
+    decodeAudioData: vi.fn(async () => decodedBuffer),
   };
-  return { context, destination, panner, oscillator, gain };
+  return { context, destination, panner, oscillator, gain, bufferSource, decodedBuffer };
 }
 
 describe("world interaction audio spatialization", () => {
@@ -57,6 +66,8 @@ describe("world interaction audio spatialization", () => {
       createPanner = mock.context.createPanner;
       createOscillator = mock.context.createOscillator;
       createGain = mock.context.createGain;
+      createBufferSource = mock.context.createBufferSource;
+      decodeAudioData = mock.context.decodeAudioData;
     });
     const { playWorldCue } = await import("./worldAudio");
 
@@ -67,6 +78,36 @@ describe("world interaction audio spatialization", () => {
     expect(mock.panner.positionY.setValueAtTime).toHaveBeenCalledWith(1, 0);
     expect(mock.panner.positionZ.setValueAtTime).toHaveBeenCalledWith(-3, 0);
     expect(mock.context.listener.positionX.setValueAtTime).toHaveBeenCalledWith(2, 0);
+    expect(mock.gain.connect).toHaveBeenCalledWith(mock.panner);
+    expect(mock.panner.connect).toHaveBeenCalledWith(mock.destination);
+  });
+
+  it("plays the bundled temple bell recording through the spatial panner", async () => {
+    const mock = createAudioContextMock();
+    vi.stubGlobal("window", {});
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(16),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("AudioContext", class {
+      state = mock.context.state;
+      currentTime = mock.context.currentTime;
+      destination = mock.context.destination;
+      listener = mock.context.listener as unknown as AudioListener;
+      createPanner = mock.context.createPanner;
+      createOscillator = mock.context.createOscillator;
+      createGain = mock.context.createGain;
+      createBufferSource = mock.context.createBufferSource;
+      decodeAudioData = mock.context.decodeAudioData;
+    });
+    const { playWorldCue } = await import("./worldAudio");
+
+    playWorldCue("bell", { source: [8, 1, -3], listener: [2, 0, 4] }, 0.5);
+
+    await vi.waitFor(() => expect(mock.bufferSource.start).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledWith("/assets/audio/Temple%20chanting%20interior.mp3");
+    expect(mock.bufferSource.buffer).toBe(mock.decodedBuffer);
     expect(mock.gain.connect).toHaveBeenCalledWith(mock.panner);
     expect(mock.panner.connect).toHaveBeenCalledWith(mock.destination);
   });
