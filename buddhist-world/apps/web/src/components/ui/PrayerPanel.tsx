@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { api } from "../../services/api";
+import { useSettings } from "../../stores/settings";
 import {
   DEFAULT_PRAYER_PROGRESS,
   incrementPrayerProgress,
@@ -29,13 +30,15 @@ export function PrayerPanel({ onClose, userId }: PrayerPanelProps) {
   const [syncStatus, setSyncStatus] = useState("Đang kiểm tra tiến độ tài khoản…");
   const syncQueue = useRef<Promise<void>>(Promise.resolve());
   const [playing, setPlaying] = useState(false);
+  const audioVolume = useSettings((state) => state.audioVolume);
+  const setWorldAudioDucked = useSettings((state) => state.setWorldAudioDucked);
   const [audioError, setAudioError] = useState("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-  const audioUrl = (import.meta.env.VITE_PRAYER_AUDIO_URL as string | undefined)?.trim() ?? "";
-  const audioTitle = (import.meta.env.VITE_PRAYER_AUDIO_TITLE as string | undefined)?.trim() || "Bản ghi niệm Phật";
+  const audioUrl = (import.meta.env.VITE_PRAYER_AUDIO_URL as string | undefined)?.trim() || "/assets/audio/Temple%20chanting%20interior.mp3";
+  const audioTitle = (import.meta.env.VITE_PRAYER_AUDIO_TITLE as string | undefined)?.trim() || "Tiếng tụng niệm trong chính điện";
 
   useEffect(() => {
     let active = true;
@@ -91,8 +94,14 @@ export function PrayerPanel({ onClose, userId }: PrayerPanelProps) {
   }, [progress, syncReady]);
 
   useEffect(() => {
+    setWorldAudioDucked(true);
+    return () => setWorldAudioDucked(false);
+  }, [setWorldAudioDucked]);
+
+  useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    audio.volume = audioVolume;
     const onPlay = () => { setPlaying(true); setAudioError(""); };
     const onPause = () => setPlaying(false);
     const onEnded = () => setPlaying(false);
@@ -108,7 +117,7 @@ export function PrayerPanel({ onClose, userId }: PrayerPanelProps) {
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
     };
-  }, [audioUrl]);
+  }, [audioUrl, audioVolume]);
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
