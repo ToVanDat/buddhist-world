@@ -37,7 +37,7 @@ export function MainMenu({ displayName, onEnter, onOpenMap, onOpenPrayer, onOpen
           <span><small>A LIVING WORLD OF STILLNESS</small><strong>BUDDHIST WORLD</strong></span>
         </a>
         <div className="bw-menu-account">
-          <span className={`bw-menu-presence ${statusTone}`} role="status" aria-live="polite"><i className={`is-${status}`} /> {statusLabel} <span className="bw-menu-presence-count">· {remoteIds.length} {remoteIds.length === 1 ? "KHÁCH" : "KHÁCH"} ĐANG THAM QUAN</span></span>
+          <span className={`bw-menu-presence ${statusTone}`} role="status" aria-live="polite"><i className={`is-${status}`} /> {statusLabel} <span className="bw-menu-presence-count">· {remoteIds.length} NGƯỜI ĐANG THAM QUAN</span></span>
           <span className="bw-menu-player" title={displayName}>{displayName}</span>
           <button type="button" className="bw-menu-logout" onClick={onLogout}>Đăng xuất <span aria-hidden="true">↗</span></button>
         </div>
