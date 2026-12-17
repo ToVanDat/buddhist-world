@@ -160,6 +160,7 @@ export const REGIONS: Record<string, RegionDef> = {
       },
       {
         id: "robinia_trees",
+        registryId: "robinia_tree",
         src: "/assets/vegetation/tree_robinia.glb",
         // The tracked file is a Git LFS pointer to a 210 MB payload, not a directly usable GLB.
         // Keep the placements and procedural fallback until an optimized payload is committed.
