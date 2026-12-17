@@ -97,4 +97,32 @@ describe("navmesh validation and routing", () => {
     };
     expect(isValidNavmeshData(gapLink)).toBe(false);
   });
+  it("rejects non-manifold edges shared by three walkable triangles", () => {
+    const nonManifold: NavmeshData = {
+      ...connectedMesh,
+      vertices: [
+        [0, 0, 0], [2, 0, 0], [0, 0, 2],
+        [1, 0, -2], [1, 0, 2],
+      ],
+      polygons: [
+        { id: 0, vertices: [0, 2, 1], neighbors: [1, 2] },
+        { id: 1, vertices: [1, 3, 0], neighbors: [0, 2] },
+        { id: 2, vertices: [0, 4, 1], neighbors: [0, 1] },
+      ],
+    };
+    expect(isValidNavmeshData(nonManifold)).toBe(false);
+  });
+
+  it("rejects a shared triangle edge omitted from neighbor adjacency", () => {
+    const missingAdjacency: NavmeshData = {
+      ...connectedMesh,
+      polygons: [
+        { id: 0, vertices: [0, 2, 1], neighbors: [1] },
+        { id: 1, vertices: [1, 2, 3], neighbors: [0] },
+        { id: 2, vertices: [1, 3, 4], neighbors: [] },
+      ],
+    };
+    expect(isValidNavmeshData(missingAdjacency)).toBe(false);
+  });
+
 });
