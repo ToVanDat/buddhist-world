@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { DEFAULT_REGION_ID } from "@bw/shared";
 import { useAuth } from "../stores/auth";
@@ -22,6 +22,7 @@ export function App() {
   const [menuPrayerOpen, setMenuPrayerOpen] = useState(false);
   const [menuSettingsOpen, setMenuSettingsOpen] = useState(false);
   const audioVolume = useSettings((state) => state.audioVolume);
+  const activateWorldAudio = useRef<(() => void) | null>(null);
   useEffect(() => { void init(); }, [init]);
   useEffect(() => {
     if (!user) { setScreen("menu"); return; }
@@ -47,11 +48,11 @@ export function App() {
   return (
     <>
       <GameCanvas />
-      {screen === "world" && <WorldAudioManager src="/assets/audio/Temple%20chanting%20interior.mp3" volume={audioVolume} />}
+      {<WorldAudioManager enabled={screen === "world"} src="/assets/audio/Temple%20chanting%20interior.mp3" volume={audioVolume} onActivateReady={(activate) => { activateWorldAudio.current = activate; }} />}
       {screen === "world" && <HUD onOpenMenu={() => setScreen("menu")} />}
       <AnimatePresence mode="wait">
         {screen === "menu" && <MainMenu key="menu" displayName={user.displayName ?? user.username}
-          onEnter={() => { setMenuPrayerOpen(false); setMenuSettingsOpen(false); setScreen("world"); }}
+          onEnter={() => { activateWorldAudio.current?.(); setMenuPrayerOpen(false); setMenuSettingsOpen(false); setScreen("world"); }}
           onOpenMap={() => { setMenuSettingsOpen(false); setScreen("map"); }}
           onOpenPrayer={() => { setMenuSettingsOpen(false); setMenuPrayerOpen(true); }}
           onOpenSettings={() => { setMenuPrayerOpen(false); setMenuSettingsOpen(true); }}

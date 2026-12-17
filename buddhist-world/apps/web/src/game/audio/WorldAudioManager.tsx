@@ -5,14 +5,20 @@ import { unlockWorldAudio } from "./worldAudio";
 export interface WorldAudioManagerProps {
   src?: string;
   volume?: number;
+  enabled?: boolean;
+  onActivateReady?: (activate: (() => void) | null) => void;
 }
 
 /**
  * Optional world ambience adapter. It never attempts autoplay before a user
  * gesture and pauses/resumes with page visibility. No bundled audio is assumed.
  */
-export function WorldAudioManager({ src, volume = 0.22 }: WorldAudioManagerProps) {
+export function WorldAudioManager({ src, volume = 0.22, enabled = true, onActivateReady }: WorldAudioManagerProps) {
   const sessionRef = useRef<WorldAudioSession | null>(null);
+  const enabledRef = useRef(enabled);
+  const onActivateReadyRef = useRef(onActivateReady);
+  enabledRef.current = enabled;
+  onActivateReadyRef.current = onActivateReady;
   useEffect(() => {
     const source = src?.trim();
     const audio = source && typeof Audio !== "undefined" ? new Audio(source) : null;
@@ -25,19 +31,24 @@ export function WorldAudioManager({ src, volume = 0.22 }: WorldAudioManagerProps
       unlockWorldAudio();
       if (session) void session.activate();
     };
+    onActivateReadyRef.current?.(activate);
+    const activateWhenEnabled = () => {
+      if (enabledRef.current) activate();
+    };
     const visibility = () => {
       if (session) void session.setVisible(document.visibilityState === "visible");
     };
 
-    window.addEventListener("pointerdown", activate);
-    window.addEventListener("keydown", activate);
+    window.addEventListener("pointerdown", activateWhenEnabled);
+    window.addEventListener("keydown", activateWhenEnabled);
     document.addEventListener("visibilitychange", visibility);
     visibility();
 
     return () => {
-      window.removeEventListener("pointerdown", activate);
-      window.removeEventListener("keydown", activate);
+      window.removeEventListener("pointerdown", activateWhenEnabled);
+      window.removeEventListener("keydown", activateWhenEnabled);
       document.removeEventListener("visibilitychange", visibility);
+      onActivateReadyRef.current?.(null);
       session?.dispose();
       if (sessionRef.current === session) sessionRef.current = null;
     };
