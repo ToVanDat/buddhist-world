@@ -382,3 +382,10 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 - Runtime navmesh validation now reconstructs triangle-edge ownership and rejects non-manifold edges shared by more than two triangles.
 - Runtime validation also requires exact adjacency: every pair of triangles sharing an edge must be listed as neighbors, and no neighbor link may exist without a shared edge. This prevents pathfinding from traversing malformed or incomplete topology.
 - Added regression tests for three-triangle non-manifold edges and missing neighbor links. The existing authored `temple_complex.json` remains the current navmesh source; this code change does not claim that Blender walkability, door clearances, pond boundaries, stairs, or NPC routes have been visually accepted in the running game.
+
+## Server navmesh topology hardening — 2026-12-17
+
+- Server-side navmesh loading and pathfinding now reconstruct triangle edge ownership and require exact adjacency from shared vertex-index edges.
+- Rejects non-manifold edges shared by more than two triangles, missing neighbor links, extra neighbor links, and duplicate adjacency entries before a route is calculated.
+- Added server pathfinding regression tests for non-manifold edges and omitted adjacency. This aligns the server's acceptance rules with the stricter browser navmesh validator.
+- The authored `temple_complex.json` was not modified. CI must confirm the stricter server validator accepts the real asset; this change does not establish that the navmesh covers every intended temple path or has passed in-game walkability acceptance.
