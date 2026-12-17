@@ -126,11 +126,11 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
       Math.abs(t.y - meditationSpot.playerCenterY) <= 2.5;
     const inShallowWater = regionId === "temple_complex" && isPlayerWading(currentPosition);
     if (game.nearbyRitualSpot !== ritualSpotNearby) game.setNearbyRitualSpot(ritualSpotNearby);
-    const controlsBlocked = isGameplayInputBlocked() || Boolean(game.playerAction) || Boolean(meditationApproach.current);
+    const controlsBlocked = isGameplayInputBlocked() || Boolean(game.playerAction) || Boolean(meditationApproach.current) || game.cameraMode === "photo";
     const nearbyInteraction = nearbyInteractionRef.current;
     const interactionQueued = input.interactQueued;
     input.interactQueued = false;
-    if (interactionQueued && !isGameplayInputBlocked()) {
+    if (interactionQueued && !isGameplayInputBlocked() && game.cameraMode !== "photo") {
       if (game.playerAction) {
         if (game.playerAction === "meditate") game.finishPlayerAction();
       } else if (meditationApproach.current) {
