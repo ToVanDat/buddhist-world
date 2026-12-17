@@ -96,9 +96,16 @@ function collectGlbs(path) {
   });
 }
 
-const files = collectGlbs(target);
+const candidates = collectGlbs(target);
+const isGitLfsPointer = (file) => readFileSync(file).subarray(0, 96).toString("utf8")
+  .startsWith("version https://git-lfs.github.com/spec/v1");
+const lfsPointers = candidates.filter(isGitLfsPointer);
+const files = candidates.filter((file) => !lfsPointers.includes(file));
+for (const file of lfsPointers) {
+  console.warn("DEFERRED " + file + " | Git LFS pointer, not a GLB payload | hydrate with git lfs pull before validation");
+}
 if (files.length === 0) {
-  const message = `Không tìm thấy file .glb trong: ${target}`;
+  const message = `Không tìm thấy GLB payload đã hydrate trong: ${target}`;
   if (allowEmpty) {
     console.warn(`SKIP: ${message} (chưa có asset để nghiệm thu)`);
     process.exit(0);
@@ -215,5 +222,5 @@ for (const file of files) {
   warnings.forEach((warning) => console.warn("   !", warning));
   if (errors.length) failed += 1;
 }
-console.log(`GLB validation: ${files.length - failed - deferred}/${files.length} fully parsed, ${deferred} Meshopt-compressed container(s) deferred to runtime decode${strictPbr ? " (strict PBR)" : ""}`);
+console.log(`GLB validation: ${files.length - failed - deferred}/${files.length} fully parsed, ${deferred} Meshopt-compressed container(s) deferred to runtime decode, ${lfsPointers.length} Git LFS pointer(s) not parsed${strictPbr ? " (strict PBR)" : ""}`);
 process.exit(failed ? 1 : 0);
