@@ -7,6 +7,8 @@ export interface SpawnPoint { id: string; name: string; description: string; pos
 export interface RegionAssetDef {
   id: string;
   src: string;
+  /** Disabled assets remain in the manifest for provenance but are not requested by the runtime. */
+  enabled?: boolean;
   /** Optional identity link to the versioned asset registry. */
   registryId?: string;
   position?: Vec3;
@@ -159,6 +161,9 @@ export const REGIONS: Record<string, RegionDef> = {
       {
         id: "robinia_trees",
         src: "/assets/vegetation/tree_robinia.glb",
+        // The tracked file is a Git LFS pointer to a 210 MB payload, not a directly usable GLB.
+        // Keep the placements and procedural fallback until an optimized payload is committed.
+        enabled: false,
         collision: false,
         instances: [
           { position: [-34, 0, 13], rotation: [0, 0.4, 0], scale: [1.15, 1.15, 1.15] },
