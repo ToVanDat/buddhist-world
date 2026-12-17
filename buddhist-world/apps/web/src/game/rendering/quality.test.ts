@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AdaptiveQualityController, resolveInitialQuality, resolveMaximumQuality, resolveQualityProfile,
+  AdaptiveQualityController, classifyGpuRenderer, resolveInitialQuality, resolveMaximumQuality, resolveQualityProfile,
   stepDown, stepUp, type HardwareCapabilities, type Quality,
 } from "./quality";
 
@@ -24,6 +24,10 @@ describe("adaptive quality tiers", () => {
   });
   it("steps up one tier at a time and stays at the maximum", () => {
     expect(tiers.map(stepUp)).toEqual(["ULTRA", "ULTRA", "HIGH", "MEDIUM", "LOW"]);
+  });
+  it("classifies legacy Quadro M1200 hardware conservatively", () => {
+    expect(classifyGpuRenderer("NVIDIA Corporation Quadro M1200/PCIe/SSE2")).toBe("low");
+    expect(classifyGpuRenderer("NVIDIA GeForce RTX 4080")).toBe("high");
   });
   it("uses a conservative fallback when GPU information is unavailable", () => {
     expect(resolveInitialQuality(unknownHardware)).toBe("MEDIUM");
