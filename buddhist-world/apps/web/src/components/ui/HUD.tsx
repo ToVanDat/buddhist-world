@@ -70,7 +70,7 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
   const { status, regionId, notice, remoteIds, spawn } = useNet();
   const user = useAuth((s) => s.user);
   const logout = useAuth((s) => s.logout);
-  const { nearbyInteraction, nearbyRitualSpot, playerAction, interactionMessage, npcDialogue, cameraMode } = useGame();
+  const { nearbyInteraction, nearbyRitualSpot, playerAction, interactionMessage, npcDialogue, cameraMode, setCameraMode } = useGame();
   const touch = typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window);
   const [profileOpen, setProfileOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
@@ -163,7 +163,11 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
             <button type="button" className="is-danger" onClick={async () => { closeHudPanels(); disconnect(); await logout(); }}>Thoát thế giới</button>
           </div>}
         </div>
-      </nav>   </header>
+      </nav>
+      {cameraMode !== "gameplay" && <button data-ui type="button" className="bw-camera-mode-exit" onClick={() => setCameraMode("gameplay")} aria-label="Thoát chế độ máy ảnh và trở về tham quan">
+        <span aria-hidden="true">↶</span><span>{cameraMode === "photo" ? "Thoát chụp ảnh" : "Trở về tham quan"}</span>
+      </button>}
+    </header>
     {!spawn && status !== "in-region" && <div data-ui className="toast bw-world-toast bw-offline-exploration-notice" role="status">Đang dùng điểm xuất phát dự phòng: bạn vẫn có thể di chuyển và khám phá khuôn viên. NPC, nhiệm vụ, chat và multiplayer cần máy chủ kết nối. Trạng thái: {STATUS[status] ?? status}.</div>}
     <WaypointGuide onOpenMap={() => setMapOpen(true)} />
     <TempleGuide /><QuestTracker /><OnboardingHint touch={touch} />
