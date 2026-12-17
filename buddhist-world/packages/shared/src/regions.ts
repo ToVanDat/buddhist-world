@@ -453,6 +453,9 @@ export function validateRegionManifest(input: unknown): RegionManifestIssue[] {
           add(id, path, "asset must be an object");
           continue;
         }
+        if (rawAsset.enabled !== undefined && typeof rawAsset.enabled !== "boolean") {
+          add(id, path + ".enabled", "asset enabled flag must be boolean");
+        }
         const assetId = typeof rawAsset.id === "string" ? rawAsset.id : "";
         if (!assetId.trim()) add(id, path + ".id", "asset id cannot be empty");
         if (assetIds.has(assetId)) add(id, path + ".id", "duplicate asset id \"" + assetId + "\"");
