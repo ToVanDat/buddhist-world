@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { KTX2Loader } from "three-stdlib";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import type { WebGLRenderer } from "three";
 import { GLTFCacheLeaseManager } from "./gltfCacheLeaseManager";
 
@@ -33,6 +33,9 @@ export function useGLTFWithLease(src: string) {
   // Keep Draco and EXT_meshopt_compression decoding enabled, and configure KTX2
   // before GLTFLoader begins parsing textures that use KHR_texture_basisu.
   return useGLTF(src, true, true, (loader) => {
-    loader.setKTX2Loader(ktx2Loader);
+    // Three's KTX2Loader and three-stdlib's GLTFLoader expose the same runtime
+    // contract, but their declarations differ on the texture load callback.
+    const compatibleLoader = ktx2Loader as unknown as Parameters<typeof loader.setKTX2Loader>[0];
+    loader.setKTX2Loader(compatibleLoader);
   });
 }
