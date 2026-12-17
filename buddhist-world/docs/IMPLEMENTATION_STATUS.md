@@ -376,3 +376,9 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 - Kept `buddist_monk_chain.mp3` as the existing player-footstep recording in `PlayerController`, controlled by the separate `footstepVolume` setting and played only while the player is moving on the ground.
 - Bell interaction remains a spatialized synthesized cue until a dedicated bell recording is supplied. Added a regression test that prevents the chanting ambience file from being fetched as a bell.
 - These changes are source updates; the new CI run and in-browser audio playback still need verification. No new audio files or third-party assets were introduced.
+
+## Navmesh topology hardening — 2026-12-17
+
+- Runtime navmesh validation now reconstructs triangle-edge ownership and rejects non-manifold edges shared by more than two triangles.
+- Runtime validation also requires exact adjacency: every pair of triangles sharing an edge must be listed as neighbors, and no neighbor link may exist without a shared edge. This prevents pathfinding from traversing malformed or incomplete topology.
+- Added regression tests for three-triangle non-manifold edges and missing neighbor links. The existing authored `temple_complex.json` remains the current navmesh source; this code change does not claim that Blender walkability, door clearances, pond boundaries, stairs, or NPC routes have been visually accepted in the running game.
