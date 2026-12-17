@@ -25,6 +25,31 @@ describe("mergeStaticSceneByMaterial", () => {
     material.dispose();
   });
 
+  it("reduces a 76-mesh foliage scene to one draw batch per material", () => {
+    const materials = Array.from({ length: 4 }, () => new MeshStandardMaterial());
+    const source = new Group();
+    for (let index = 0; index < 76; index += 1) {
+      const mesh = new Mesh(new BoxGeometry(0.25, 1, 0.25), materials[index % materials.length]!);
+      mesh.position.set(index % 19, 0, Math.floor(index / 19));
+      source.add(mesh);
+    }
+
+    const merged = mergeStaticSceneByMaterial(source);
+    expect(merged).not.toBeNull();
+    expect(merged!.children).toHaveLength(4);
+    expect(merged!.children.every((child) => (child as Mesh).isMesh)).toBe(true);
+
+    merged!.traverse((object) => {
+      const mesh = object as Mesh;
+      if (mesh.isMesh) mesh.geometry.dispose();
+    });
+    source.traverse((object) => {
+      const mesh = object as Mesh;
+      if (mesh.isMesh) mesh.geometry.dispose();
+    });
+    materials.forEach((material) => material.dispose());
+  });
+
   it("returns null for skinned or multi-material meshes rather than corrupting them", () => {
     const source = new Group();
     const mesh = new Mesh(new BoxGeometry(), [new MeshStandardMaterial(), new MeshStandardMaterial()]);
