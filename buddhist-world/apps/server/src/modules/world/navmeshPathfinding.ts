@@ -15,6 +15,35 @@ export interface RegionNavmesh {
 }
 const moduleDir = dirname(fileURLToPath(import.meta.url));
 
+/** Require exact two-manifold triangle adjacency before pathfinding. */
+function hasValidNavmeshTopology(polygons: readonly NavmeshPolygon[]): boolean {
+  const edgeOwners = new Map<string, number[]>();
+  for (const polygon of polygons) {
+    for (let edgeIndex = 0; edgeIndex < 3; edgeIndex += 1) {
+      const a = polygon.vertices[edgeIndex]!;
+      const b = polygon.vertices[(edgeIndex + 1) % 3]!;
+      const key = a < b ? a + ":" + b : b + ":" + a;
+      const owners = edgeOwners.get(key) ?? [];
+      owners.push(polygon.id);
+      if (owners.length > 2) return false;
+      edgeOwners.set(key, owners);
+    }
+  }
+  const expectedNeighbors = polygons.map(() => new Set<number>());
+  for (const owners of edgeOwners.values()) {
+    if (owners.length !== 2) continue;
+    expectedNeighbors[owners[0]!]!.add(owners[1]!);
+    expectedNeighbors[owners[1]!]!.add(owners[0]!);
+  }
+  return polygons.every((polygon) => {
+    const expected = expectedNeighbors[polygon.id];
+    return Boolean(expected) && Array.isArray(polygon.neighbors) &&
+      new Set(polygon.neighbors).size === polygon.neighbors.length &&
+      polygon.neighbors.length === expected!.size &&
+      polygon.neighbors.every((neighbor) => expected!.has(neighbor));
+  });
+}
+
 function isVec3(value: unknown): value is Vec3 {
   return Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
 }
@@ -64,6 +93,9 @@ export function loadRegionNavmesh(regionId: string): RegionNavmesh | null {
           throw new Error(`Non-reciprocal navmesh adjacency ${index}<->${neighbor} in region ${regionId}`);
         }
       }
+    }
+    if (!hasValidNavmeshTopology(value.polygons)) {
+      throw new Error("Invalid navmesh edge topology or adjacency for region " + regionId);
     }
     return value as RegionNavmesh;
   } catch (error) {
@@ -237,7 +269,7 @@ function isValidSearchMesh(mesh: RegionNavmesh): boolean {
       polygon.neighbors.every((neighbor) => Number.isInteger(neighbor) && neighbor >= 0 &&
         neighbor < mesh.polygons.length && neighbor !== index &&
         mesh.polygons[neighbor]?.neighbors?.includes(index) === true)
-    );
+    ) && hasValidNavmeshTopology(mesh.polygons);
   // Loaded navmesh documents are immutable at runtime, so memoize validation.
   if (valid) validMeshCache.add(mesh);
   else invalidMeshCache.add(mesh);
