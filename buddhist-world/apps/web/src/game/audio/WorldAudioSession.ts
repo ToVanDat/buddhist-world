@@ -26,7 +26,9 @@ export class WorldAudioSession {
   }
 
   async activate(): Promise<void> {
-    if (this.disposed || !this.visible || this.state === "playing") return;
+    if (this.disposed || this.state === "playing") return;
+    // An explicit in-world gesture also re-enables playback after returning from the menu.
+    this.visible = true;
     this.unlocked = true;
     await this.playIfAllowed();
   }

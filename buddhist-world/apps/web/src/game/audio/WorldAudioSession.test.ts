@@ -25,6 +25,17 @@ describe("world ambience lifecycle", () => {
     expect(session.getState()).toBe("playing");
   });
 
+  it("restarts after an explicit world-entry gesture re-enables a paused session", async () => {
+    const audio = createAudio();
+    const session = new WorldAudioSession(audio);
+    await session.activate();
+    await session.setVisible(false);
+    expect(session.getState()).toBe("paused");
+    await session.activate();
+    expect(audio.play).toHaveBeenCalledTimes(2);
+    expect(session.getState()).toBe("playing");
+  });
+
   it("does not issue repeated play requests while already playing", async () => {
     const audio = createAudio();
     const session = new WorldAudioSession(audio);

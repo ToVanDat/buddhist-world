@@ -36,7 +36,7 @@ export function WorldAudioManager({ src, volume = 0.22, enabled = true, onActiva
       if (enabledRef.current) activate();
     };
     const visibility = () => {
-      if (session) void session.setVisible(document.visibilityState === "visible");
+      if (session) void session.setVisible(enabledRef.current && document.visibilityState === "visible");
     };
 
     window.addEventListener("pointerdown", activateWhenEnabled);
@@ -53,6 +53,12 @@ export function WorldAudioManager({ src, volume = 0.22, enabled = true, onActiva
       if (sessionRef.current === session) sessionRef.current = null;
     };
   }, [src]);
+
+  useEffect(() => {
+    if (sessionRef.current) {
+      void sessionRef.current.setVisible(enabled && document.visibilityState === "visible");
+    }
+  }, [enabled]);
 
   useEffect(() => {
     sessionRef.current?.setVolume(volume);
