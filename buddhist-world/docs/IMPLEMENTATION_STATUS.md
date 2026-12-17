@@ -368,3 +368,11 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 - Verified payload byte sizes match registry metadata for the other 16 GLBs, including the monk, temple architecture, Bodhi tree, lotus ecosystem, bamboo, Fizz and four interaction props. This is a repository-payload check only; it does not replace validate:glb, Blender visual inspection, PBR review or in-game acceptance.
 - Bodhi tree and lotus remain PROCEDURAL_BASE; interaction props remain PROCEDURAL_BASE; bamboo and Fizz remain DRAFT. No claim of final visual/cultural acceptance is made.
 - **Next asset gate:** recover/hydrate the Robinia LFS object, reduce it to a measured runtime budget with authored LODs and texture optimization, then validate the exported GLB before re-enabling it. Do not substitute another species or mark the 210 MB payload accepted.
+
+## Audio wiring correction — 2026-12-17
+
+- Mounted `WorldAudioManager` only while the authenticated player is inside the explorable world. The existing `audioVolume` setting now controls this ambience track, and the manager retains its browser user-gesture and page-visibility safeguards.
+- Routed `Temple chanting interior.mp3` as looping temple ambience. It is not used as the bell interaction sound.
+- Kept `buddist_monk_chain.mp3` as the existing player-footstep recording in `PlayerController`, controlled by the separate `footstepVolume` setting and played only while the player is moving on the ground.
+- Bell interaction remains a spatialized synthesized cue until a dedicated bell recording is supplied. Added a regression test that prevents the chanting ambience file from being fetched as a bell.
+- These changes are source updates; the new CI run and in-browser audio playback still need verification. No new audio files or third-party assets were introduced.
