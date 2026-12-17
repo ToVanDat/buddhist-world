@@ -176,7 +176,7 @@ function RegionChunkLayer({
   });
   if (!region.chunks?.length) return null;
   const active = new Set(activeIds);
-  return <>{region.assets.map((asset, index) => asset.chunkId && active.has(asset.chunkId) ? (
+  return <>{region.assets.map((asset, index) => asset.enabled !== false && asset.chunkId && active.has(asset.chunkId) ? (
     <RegionAssetBoundary key={asset.id} asset={asset} onReadyChange={(ready) => onAssetLoaded(asset.id, ready)}>
       <Suspense fallback={null}><RegionAsset asset={asset} phase={index * 1.173} onLoaded={() => onAssetLoaded(asset.id, true)} /></Suspense>
     </RegionAssetBoundary>
@@ -202,7 +202,7 @@ export function RegionContent({ regionId }: { regionId: string }) {
 
   const region = getRegion(regionId);
   const [readyAssetIds, setReadyAssetIds] = useState<ReadonlySet<string>>(() => new Set());
-  const robiniaAsset = region?.assets.find((asset) => asset.id === "robinia_trees");
+  const robiniaAsset = region?.assets.find((asset) => asset.id === "robinia_trees" && asset.enabled !== false);
   const robiniaTreeCenters = useMemo<readonly [number, number][]>(
     () => (robiniaAsset?.instances ?? []).map((instance) => [instance.position[0], instance.position[2]] as [number, number]),
     [robiniaAsset],
@@ -233,7 +233,7 @@ export function RegionContent({ regionId }: { regionId: string }) {
       <WorldInteractionProps regionId={regionId} readyAssetIds={readyAssetIds} />
       <NpcActors regionId={regionId} />
       {regionId === DEFAULT_REGION_ID && <TempleArchitecturalLights />}
-      {region.assets.map((asset, index) => asset.chunkId ? null : (
+      {region.assets.map((asset, index) => asset.enabled === false || asset.chunkId ? null : (
         <RegionAssetBoundary key={asset.id} asset={asset} onReadyChange={(ready) => updateAssetReadyState(asset.id, ready)}>
           <Suspense fallback={null}><RegionAsset asset={asset} phase={index * 1.173} onLoaded={() => updateAssetReadyState(asset.id, true)} /></Suspense>
         </RegionAssetBoundary>
