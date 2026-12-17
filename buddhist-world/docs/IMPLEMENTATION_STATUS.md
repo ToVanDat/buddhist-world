@@ -388,4 +388,5 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 - Server-side navmesh loading and pathfinding now reconstruct triangle edge ownership and require exact adjacency from shared vertex-index edges.
 - Rejects non-manifold edges shared by more than two triangles, missing neighbor links, extra neighbor links, and duplicate adjacency entries before a route is calculated.
 - Added server pathfinding regression tests for non-manifold edges and omitted adjacency. This aligns the server's acceptance rules with the stricter browser navmesh validator.
+- Added a server test that loads the checked-in `temple_complex.json` through the production loader and asserts its authored 137 vertices / 210 triangles pass the strict topology gate.
 - The authored `temple_complex.json` was not modified. CI must confirm the stricter server validator accepts the real asset; this change does not establish that the navmesh covers every intended temple path or has passed in-game walkability acceptance.
