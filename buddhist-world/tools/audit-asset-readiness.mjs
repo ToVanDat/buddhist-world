@@ -41,14 +41,14 @@ const isGitLfsPointer = (file) => readFileSync(file).subarray(0, 96).toString("u
 const lfsPointers = glbCandidates.filter(isGitLfsPointer);
 const glbs = glbCandidates.filter((file) => !lfsPointers.includes(file));
 const blends = files.filter((file) => file.toLowerCase().endsWith(".blend"));
-const textures = files.filter((file) => /\\.(png|jpe?g|tif{1,2}|exr|webp|ktx2)$/i.test(file));
+const textures = files.filter((file) => /\.(png|jpe?g|tif{1,2}|exr|webp|ktx2)$/i.test(file));
 const byRuntimePriority = (items) => [...items].sort((left, right) => {
-  const leftRuntime = relative(root, left).replaceAll("\\\\", "/").startsWith("apps/web/public/assets/");
-  const rightRuntime = relative(root, right).replaceAll("\\\\", "/").startsWith("apps/web/public/assets/");
+  const leftRuntime = relative(root, left).replaceAll("\\", "/").startsWith("apps/web/public/assets/");
+  const rightRuntime = relative(root, right).replaceAll("\\", "/").startsWith("apps/web/public/assets/");
   return Number(rightRuntime) - Number(leftRuntime);
 });
 const findExpected = (items, aliases) => byRuntimePriority(items).find((file) => {
-  const filename = file.split(/[\\\\/]/).at(-1)?.toLowerCase() ?? "";
+  const filename = file.split(/[\\/]/).at(-1)?.toLowerCase() ?? "";
   return aliases.some((alias) => filename.includes(alias));
 });
 const inventory = expected.map(({ asset, aliases }) => {
@@ -59,7 +59,7 @@ const inventory = expected.map(({ asset, aliases }) => {
     status: match ? "GLB_PRESENT_REQUIRES_VALIDATION"
       : pointer ? "GIT_LFS_POINTER_NOT_HYDRATED"
       : "MISSING_REQUIRED_GLB",
-    path: match || pointer ? relative(root, match ?? pointer).replaceAll("\\\\", "/") : null,
+    path: match || pointer ? relative(root, match ?? pointer).replaceAll("\\", "/") : null,
   };
 });
 const missingExpected = inventory.filter((entry) => entry.status !== "GLB_PRESENT_REQUIRES_VALIDATION");
