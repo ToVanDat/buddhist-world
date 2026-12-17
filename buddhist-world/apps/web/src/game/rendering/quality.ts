@@ -43,7 +43,7 @@ export function classifyGpuRenderer(gpuRenderer: string | null): GpuClass {
   // Older mobile workstation GPUs such as the Quadro M1200 have limited
   // shader throughput and 4 GB-class VRAM; do not treat the NVIDIA brand alone
   // as evidence that high shadow/post-processing tiers are safe.
-  if (/swiftshader|llvmpipe|software|microsoft basic render|intel.*(hd|uhd|iris)|adreno 5|mali-t[0-7]|quadro\\s+m1200\\b/i.test(renderer)) return "low";
+  if (/swiftshader|llvmpipe|software|microsoft basic render|intel.*(hd|uhd|iris)|adreno 5|mali-t[0-7]|quadro\s+m1200\b/i.test(renderer)) return "low";
   if (/geforce|rtx|radeon rx|apple m[1-9]|adreno 7|mali-g[7-9]/i.test(renderer)) return "high";
   if (/adreno|mali|radeon|nvidia|apple gpu/i.test(renderer)) return "medium";
   return "unknown";
