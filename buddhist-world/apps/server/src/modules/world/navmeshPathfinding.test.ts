@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findNavmeshPath, isSegmentWalkable, resolveNavmeshFilePath, type RegionNavmesh } from "./navmeshPathfinding.js";
+import { findNavmeshPath, isSegmentWalkable, loadRegionNavmesh, resolveNavmeshFilePath, type RegionNavmesh } from "./navmeshPathfinding.js";
 
 const mesh: RegionNavmesh = {
   version: 1, regionId: "test_region", coordinateSystem: "Y_UP_METERS",
@@ -142,5 +142,13 @@ describe("server navmesh edge topology", () => {
       ],
     };
     expect(findNavmeshPath(missingAdjacency, [0.2,0,0.2], [1.7,0,1.7], 2)).toBeNull();
+  });
+});
+describe("authored temple navmesh asset", () => {
+  it("loads the checked-in temple mesh with strict manifold adjacency", () => {
+    const authored = loadRegionNavmesh("temple_complex");
+    expect(authored).not.toBeNull();
+    expect(authored?.vertices.length).toBe(137);
+    expect(authored?.polygons.length).toBe(210);
   });
 });
