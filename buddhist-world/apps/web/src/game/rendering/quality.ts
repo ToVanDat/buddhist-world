@@ -37,6 +37,18 @@ export const isTouchDevice = () =>
   typeof window !== "undefined" &&
   (window.matchMedia?.("(pointer: coarse)").matches === true || "ontouchstart" in window);
 
+/** Conservative classification for renderer strings exposed by WebGL. */
+export function classifyGpuRenderer(gpuRenderer: string | null): GpuClass {
+  const renderer = (gpuRenderer ?? "").toLowerCase();
+  // Older mobile workstation GPUs such as the Quadro M1200 have limited
+  // shader throughput and 4 GB-class VRAM; do not treat the NVIDIA brand alone
+  // as evidence that high shadow/post-processing tiers are safe.
+  if (/swiftshader|llvmpipe|software|microsoft basic render|intel.*(hd|uhd|iris)|adreno 5|mali-t[0-7]|quadro\\s+m1200\\b/i.test(renderer)) return "low";
+  if (/geforce|rtx|radeon rx|apple m[1-9]|adreno 7|mali-g[7-9]/i.test(renderer)) return "high";
+  if (/adreno|mali|radeon|nvidia|apple gpu/i.test(renderer)) return "medium";
+  return "unknown";
+}
+
 function detectHardwareCapabilitiesUncached(): HardwareCapabilities {
   const nav = typeof navigator === "undefined" ? null : navigator;
   const deviceMemory = nav ? (nav as Navigator & { deviceMemory?: number }).deviceMemory : undefined;
@@ -63,11 +75,7 @@ function detectHardwareCapabilitiesUncached(): HardwareCapabilities {
       (WEBGL_debug_renderer_info & { UNMASKED_RENDERER_WEBGL: number }) | null;
     const rendererValue = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
     const gpuRenderer = typeof rendererValue === "string" ? rendererValue.slice(0, 160) : null;
-    const renderer = (gpuRenderer ?? "").toLowerCase();
-    let gpuClass: GpuClass = "unknown";
-    if (/swiftshader|llvmpipe|software|microsoft basic render|intel.*(hd|uhd|iris)|adreno 5|mali-t[0-7]/i.test(renderer)) gpuClass = "low";
-    else if (/geforce|rtx|radeon rx|apple m[1-9]|adreno 7|mali-g[7-9]/i.test(renderer)) gpuClass = "high";
-    else if (/adreno|mali|radeon|nvidia|apple gpu/i.test(renderer)) gpuClass = "medium";
+    const gpuClass = classifyGpuRenderer(gpuRenderer);
     const capabilities = {
       cores, deviceMemoryGB, gpuClass, gpuRenderer,
       maxTextureSize: Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)) || null,
