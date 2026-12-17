@@ -357,7 +357,7 @@ export const ASSET_REGISTRY: AssetRegistryDocument = {
       tier: "VEGETATION",
       status: "DRAFT",
       dependencies: [],
-      variants: [{ id: "main", kind: "visual", uri: "/assets/vegetation/tree_robinia.glb" }],
+      variants: [{ id: "main", kind: "visual", uri: "/assets/vegetation/tree_robinia.glb", sha256: "c43b93aec11ae7b67d2218d4e45a89472548642efa1859c8052010ce371c0586", byteSize: 210585068 }],
       tags: ["imported", "robinia", "needs-visual-review"],
       updatedAt: "2026-11-30T14:00:00+07:00",
     },
