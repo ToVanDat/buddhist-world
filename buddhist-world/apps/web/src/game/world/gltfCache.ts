@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+import { KTX2Loader } from "three-stdlib";
 import type { WebGLRenderer } from "three";
 import { GLTFCacheLeaseManager } from "./gltfCacheLeaseManager";
 
