@@ -639,3 +639,40 @@
 @media(prefers-reduced-motion:reduce){
   .bw-hud-actions .bw-icon-action,.bw-utility-menu button{transition:none!important}
 }
+
+
+/* Focused content surfaces: NPC dialogue, travel journal and settings. */
+.bw-modal-backdrop{z-index:1150;padding:max(.65rem,env(safe-area-inset-top)) .65rem max(.65rem,env(safe-area-inset-bottom))}
+.bw-modal-backdrop .profile-panel{width:min(760px,100%);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.3rem);overflow:auto;overscroll-behavior:contain}
+.npc-dialogue{width:min(680px,100%);padding:clamp(1.1rem,3vw,2rem)}
+.npc-dialogue-progress{margin:.9rem 0 1.15rem}
+.npc-dialogue #npc-dialogue-line{font-size:clamp(.94rem,1.5vw,1.08rem);line-height:1.9}
+.npc-dialogue-choices,.npc-dialogue-navigation{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.1rem}
+.npc-dialogue-choices button,.npc-dialogue-navigation button{min-height:44px}
+.npc-quest-offers{display:grid;gap:.65rem;margin-top:1.2rem}
+.npc-quest-offers article{display:grid;gap:.45rem;padding:.85rem;border:1px solid rgba(226,201,142,.16);border-radius:12px;background:rgba(255,255,255,.025)}
+.npc-quest-offers article span{color:var(--bw-text-muted);font-size:.78rem;line-height:1.6}
+.npc-quest-offers article button{justify-self:start;min-height:40px}
+.world-journal{width:min(920px,100%);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.3rem);overflow:auto;overscroll-behavior:contain}
+.world-journal-tabs{display:flex;gap:.4rem;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+.world-journal-tabs button{flex:0 0 auto;min-height:42px;white-space:nowrap}
+.world-journal-list{max-height:min(52dvh,480px);overflow:auto;overscroll-behavior:contain}
+.bw-journal-search{width:100%;min-height:42px}
+.bw-settings-panel{width:min(760px,100%);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.3rem);overflow:hidden;display:flex;flex-direction:column}
+.bw-settings-tabs{display:flex;gap:.35rem;overflow-x:auto;flex:0 0 auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+.bw-settings-tabs button{flex:1 0 auto;min-height:44px;white-space:nowrap}
+.bw-settings-content{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.bw-settings-footer{flex:0 0 auto}
+.bw-feature-close,.bw-close-button,.bw-world-map-close{flex:0 0 auto}
+@media(max-width:560px){
+  .bw-modal-backdrop{place-items:end center;padding:.45rem .45rem max(.45rem,env(safe-area-inset-bottom))}
+  .bw-modal-backdrop .profile-panel{width:100%;max-height:min(84dvh,760px);border-radius:18px 18px 12px 12px}
+  .npc-dialogue{padding:1rem}
+  .npc-dialogue-choices,.npc-dialogue-navigation{display:grid;grid-template-columns:1fr}
+  .npc-dialogue-choices button,.npc-dialogue-navigation button{width:100%}
+  .world-journal{max-height:84dvh}
+  .world-journal-list{max-height:48dvh}
+  .bw-settings-panel{max-height:88dvh;border-radius:18px 18px 12px 12px}
+  .bw-settings-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+  .bw-settings-tabs button{min-width:0;padding:.55rem .25rem;font-size:.64rem}
+}
