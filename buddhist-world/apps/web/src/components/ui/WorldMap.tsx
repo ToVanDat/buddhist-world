@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { findNearestNavmeshPoint, findNavmeshRoute, isValidNavmeshData, type NavmeshData, type NavmeshRoute } from "../../game/navigation/navmesh";
 import { DEFAULT_REGION_ID, REGIONS } from "@bw/shared";
 import { useGame } from "../../stores/game";
@@ -29,6 +29,9 @@ function clampPoint(point: { x: number; y: number }) {
 }
 
 export function WorldMap({ onClose }: WorldMapProps) {
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const regionId = useNet((state) => state.regionId);
   const playerPosition = useGame((state) => state.playerPosition);
   const region = REGIONS[regionId ?? DEFAULT_REGION_ID] ?? REGIONS[DEFAULT_REGION_ID]!;
@@ -104,12 +107,38 @@ export function WorldMap({ onClose }: WorldMapProps) {
     : "";
 
   useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialogRef.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+      )];
+      if (!focusable.length) return;
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      if (!dialogRef.current.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previousFocus?.focus();
+    };
+  }, []);
 
   const navigationMessage = navmeshStatus === "ready"
     ? !playerPosition
@@ -125,7 +154,7 @@ export function WorldMap({ onClose }: WorldMapProps) {
     <div className="bw-world-map-backdrop" data-ui onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
     }}>
-      <section className="bw-world-map" role="dialog" aria-modal="true" aria-labelledby="bw-world-map-title">
+      <section ref={dialogRef} className="bw-world-map" role="dialog" aria-modal="true" aria-labelledby="bw-world-map-title">
         <header className="bw-world-map-header">
           <div>
             <span className="bw-world-map-eyebrow">BUDDHIST WORLD · ĐỊNH HƯỚNG</span>
