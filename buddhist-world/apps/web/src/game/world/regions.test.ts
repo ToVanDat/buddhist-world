@@ -73,3 +73,14 @@ describe("region chunk manifest", () => {
   });
 });
 
+describe("known asset payload compatibility", () => {
+  it("does not mount the mislabeled Bruce dance preview as the Fizz sea animal", () => {
+    const fizz = REGIONS.temple_complex?.assets.find((asset) => asset.id === "fizz_sea_animal");
+    expect(fizz?.enabled).toBe(false);
+  });
+
+  it("normalizes the imported bamboo geometry to the authored metre-scale footprint", () => {
+    const bamboo = REGIONS.temple_complex?.assets.find((asset) => asset.id === "bamboo_grove");
+    expect(bamboo?.scale).toEqual([0.01, 0.01, 0.01]);
+  });
+});

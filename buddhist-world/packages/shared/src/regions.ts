@@ -153,7 +153,8 @@ export const REGIONS: Record<string, RegionDef> = {
         registryId: "bamboo_grove",
         src: "/assets/vegetation/bamboo.glb",
         position: [-44, 0.72, 6],
-        scale: [0.22, 0.22, 0.22],
+        // Source geometry is ~502 units tall; 0.01 normalizes it to ~5 m within the 6.28 m placement envelope.
+        scale: [0.01, 0.01, 0.01],
         occupiedBounds: { min: [-46, 0.72, 4], max: [-42, 7, 8] },
         chunkId: "temple_core",
         collision: false,
@@ -222,6 +223,8 @@ export const REGIONS: Record<string, RegionDef> = {
         id: "fizz_sea_animal",
         registryId: "fizz_sea_animal",
         src: "/assets/animal/fizz_sea.glb",
+        // This payload contains an m_Bruce_Dance character preview, not a sea animal; never mount it as Fizz.
+        enabled: false,
         position: [-18, 0.12, 39],
         scale: [0.8, 0.8, 0.8],
         occupiedBounds: { min: [-20, 0.12, 37], max: [-16, 3, 41] },
