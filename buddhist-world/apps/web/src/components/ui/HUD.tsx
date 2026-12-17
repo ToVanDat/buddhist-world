@@ -139,18 +139,18 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
       </div>
       <nav className="hud-actions bw-hud-actions bw-hud-primary-actions" aria-label="Điều khiển thế giới">
         <button className="bw-icon-action" type="button" onClick={() => { closeHudPanels(); onOpenMenu(); }} aria-label="Mở menu chính" title="Menu chính"><Icon name="menu" /><span>Menu</span></button>
-        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("prayer")} aria-label="Mở niệm Phật" title="Niệm Phật"><Icon name="prayer" /><span>Niệm Phật</span></button>
-        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("settings")} aria-label="Mở cài đặt" title="Cài đặt"><Icon name="settings" /><span>Cài đặt</span></button>
-        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("journal")} aria-label="Mở hành trình" title="Hành trình"><Icon name="journal" /><span>Hành trình</span></button>
-        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("party")} aria-label="Mở nhóm tham quan" title="Cùng tham quan"><Icon name="party" /><span>Nhóm</span></button>
-        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("profile")} aria-label="Mở hồ sơ khách tham quan" title="Hồ sơ"><Icon name="profile" /><span>Hồ sơ</span></button>
+        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("prayer")} aria-label="Mở niệm Phật" title="Niệm Phật" aria-expanded={prayerOpen}><Icon name="prayer" /><span>Niệm Phật</span></button>
+        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("settings")} aria-label="Mở cài đặt" title="Cài đặt" aria-expanded={settingsOpen}><Icon name="settings" /><span>Cài đặt</span></button>
+        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("journal")} aria-label="Mở hành trình" title="Hành trình" aria-expanded={journalOpen}><Icon name="journal" /><span>Hành trình</span></button>
+        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("party")} aria-label="Mở nhóm tham quan" title="Cùng tham quan" aria-expanded={partyOpen}><Icon name="party" /><span>Nhóm</span></button>
+        <button className="bw-icon-action" type="button" onClick={() => openHudPanel("profile")} aria-label="Mở hồ sơ khách tham quan" title="Hồ sơ" aria-expanded={profileOpen}><Icon name="profile" /><span>Hồ sơ</span></button>
         {import.meta.env.DEV && <button className="bw-icon-action bw-dev-action" aria-pressed={perfVisible} onClick={togglePerf}>FPS</button>}
         <div className="bw-hud-utility">
-          <button className="bw-icon-action bw-meditation-trigger" type="button" onClick={() => openHudPanel("meditation")} aria-label="Mở Thiền định" title="Thiền định"><Icon name="meditation" /><span>Thiền định</span></button>
-          <button className={`bw-icon-action bw-utility-trigger${utilityOpen ? " is-open" : ""}`} type="button" onClick={() => setUtilityOpen((value) => !value)} aria-expanded={utilityOpen} aria-haspopup="true" aria-label="Mở tiện ích" title="Tiện ích">
+          <button className="bw-icon-action bw-meditation-trigger" type="button" onClick={() => openHudPanel("meditation")} aria-label="Mở Thiền định" title="Thiền định" aria-expanded={meditationOpen}><Icon name="meditation" /><span>Thiền định</span></button>
+          <button className={`bw-icon-action bw-utility-trigger${utilityOpen ? " is-open" : ""}`} type="button" onClick={() => setUtilityOpen((value) => !value)} aria-expanded={utilityOpen} aria-haspopup="true" aria-label="Mở tiện ích" title="Tiện ích" aria-controls="bw-utility-menu">
             <span aria-hidden="true">☷</span><span>Tiện ích</span><i aria-hidden="true">{utilityOpen ? "−" : "+"}</i>
           </button>
-          {utilityOpen && <div className="bw-utility-menu" role="group" aria-label="Tiện ích và tài khoản">
+          {utilityOpen && <div id="bw-utility-menu" className="bw-utility-menu" role="group" aria-label="Tiện ích và tài khoản">
             <span className="bw-utility-label">KHÁM PHÁ</span>
             <button type="button" onClick={() => openHudPanel("map")}>Bản đồ <small>Sơ đồ khuôn viên và các địa điểm</small></button>
             <span className="bw-utility-label">CỘNG ĐỒNG</span>
