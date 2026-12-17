@@ -79,12 +79,34 @@ export function isValidNavmeshData(data: NavmeshData): boolean {
   });
   if (!validPolygons) return false;
 
-  return data.polygons.every((polygon) => polygon.neighbors.every((neighborId) => {
-    const neighbor = data.polygons[neighborId];
-    if (!neighbor?.neighbors.includes(polygon.id)) return false;
-    const sharedVertices = polygon.vertices.filter((vertexId) => neighbor.vertices.includes(vertexId));
-    return sharedVertices.length === 2;
-  }));
+  // Build the actual triangle-edge topology. A walkable surface must be a
+  // two-manifold: no edge may belong to more than two triangles, and every
+  // shared edge must have exactly one reciprocal neighbor relation.
+  const edgeOwners = new Map<string, number[]>();
+  for (const polygon of data.polygons) {
+    for (let edgeIndex = 0; edgeIndex < 3; edgeIndex++) {
+      const a = polygon.vertices[edgeIndex]!;
+      const b = polygon.vertices[(edgeIndex + 1) % 3]!;
+      const key = a < b ? `${a}:${b}` : `${b}:${a}`;
+      const owners = edgeOwners.get(key) ?? [];
+      owners.push(polygon.id);
+      if (owners.length > 2) return false;
+      edgeOwners.set(key, owners);
+    }
+  }
+
+  const expectedNeighbors = data.polygons.map(() => new Set<number>());
+  for (const owners of edgeOwners.values()) {
+    if (owners.length !== 2) continue;
+    expectedNeighbors[owners[0]!]!.add(owners[1]!);
+    expectedNeighbors[owners[1]!]!.add(owners[0]!);
+  }
+
+  return data.polygons.every((polygon) => {
+    const expected = expectedNeighbors[polygon.id]!;
+    return polygon.neighbors.length === expected.size &&
+      polygon.neighbors.every((neighborId) => expected.has(neighborId));
+  });
 }
 
 const distance2D = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[2]! - b[2]!);
