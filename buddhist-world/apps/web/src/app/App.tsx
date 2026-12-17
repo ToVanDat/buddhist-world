@@ -11,6 +11,8 @@ import { WorldMapPanel } from "../components/ui/WorldMapPanel";
 import { MobileSettingsPanel } from "../components/ui/MobileSettingsPanel";
 import { connect, disconnect } from "../game/multiplayer/socket";
 import { setGameplayInputBlocked } from "../game/core/input";
+import { WorldAudioManager } from "../game/audio/WorldAudioManager";
+import { useSettings } from "../stores/settings";
 
 type PlayerScreen = "menu" | "world" | "map";
 
@@ -19,6 +21,7 @@ export function App() {
   const [screen, setScreen] = useState<PlayerScreen>("menu");
   const [menuPrayerOpen, setMenuPrayerOpen] = useState(false);
   const [menuSettingsOpen, setMenuSettingsOpen] = useState(false);
+  const audioVolume = useSettings((state) => state.audioVolume);
   useEffect(() => { void init(); }, [init]);
   useEffect(() => {
     if (!user) { setScreen("menu"); return; }
@@ -44,6 +47,7 @@ export function App() {
   return (
     <>
       <GameCanvas />
+      {screen === "world" && <WorldAudioManager src="/assets/audio/Temple%20chanting%20interior.mp3" volume={audioVolume} />}
       {screen === "world" && <HUD onOpenMenu={() => setScreen("menu")} />}
       <AnimatePresence mode="wait">
         {screen === "menu" && <MainMenu key="menu" displayName={user.displayName ?? user.username}
