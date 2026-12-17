@@ -41,20 +41,23 @@ export function mergeStaticSceneByMaterial(source: Object3D): Group | null {
     return null;
   }
 
-  const mergedRoot = new Group();
-  mergedRoot.name = "merged-static-scene";
+  const mergedBatches: Array<{ geometry: import("three").BufferGeometry; material: Material }> = [];
   for (const batch of batches.values()) {
-    const merged = mergeGeometries(batch.geometries, false);
-    batch.geometries.forEach((geometry) => geometry.dispose());
-    if (!merged) {
-      mergedRoot.traverse((object) => {
-        const mesh = object as Mesh;
-        if (mesh.isMesh) mesh.geometry.dispose();
-      });
+    const geometry = mergeGeometries(batch.geometries, false);
+    if (!geometry) {
+      mergedBatches.forEach((item) => item.geometry.dispose());
+      for (const pending of batches.values()) pending.geometries.forEach((item) => item.dispose());
       return null;
     }
-    merged.computeBoundingSphere();
-    const mesh = new Mesh(merged, batch.material);
+    mergedBatches.push({ geometry, material: batch.material });
+  }
+  for (const batch of batches.values()) batch.geometries.forEach((geometry) => geometry.dispose());
+
+  const mergedRoot = new Group();
+  mergedRoot.name = "merged-static-scene";
+  for (const batch of mergedBatches) {
+    batch.geometry.computeBoundingSphere();
+    const mesh = new Mesh(batch.geometry, batch.material);
     mesh.castShadow = true;
     mesh.receiveShadow = false;
     mergedRoot.add(mesh);
