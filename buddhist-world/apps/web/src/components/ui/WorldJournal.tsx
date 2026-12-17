@@ -206,7 +206,7 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
       <motion.section ref={dialogRef} className="profile-panel world-journal" role="dialog" aria-modal="true" aria-labelledby="world-journal-title" initial={reduceMotion ? false : { opacity: 0, y: 16, scale: .985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: reduceMotion ? .01 : .22 }}>
         <div className="profile-heading">
           <div><span className="profile-kicker">BUDDHIST WORLD</span><h2 id="world-journal-title">Hành trình của bạn</h2></div>
-          <button className="ghost" onClick={onClose} aria-label="Đóng sổ hành trình">Đóng</button>
+          <button type="button" className="ghost" onClick={() => onCloseRef.current()} aria-label="Đóng sổ hành trình">Đóng</button>
         </div>
         <div className="world-journal-tabs">
           <button aria-pressed={tab === "quests"} onClick={() => setTab("quests")}>Điểm khám phá ({quests.length})</button>
