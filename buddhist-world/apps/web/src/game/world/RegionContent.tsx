@@ -1,6 +1,7 @@
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
+import { mergeStaticSceneByMaterial } from "./mergeStaticScene";
 import { RigidBody } from "@react-three/rapier";
 import { Html, useGLTF } from "@react-three/drei";
 import { gltfCacheLeases, useGLTFWithLease } from "./gltfCache";
@@ -125,7 +126,17 @@ function RegionAsset({ asset, phase, onLoaded }: { asset: RegionAssetDef; phase:
 function StaticRegionAsset({ asset, phase, onLoaded }: { asset: RegionAssetDef; phase: number; onLoaded?: () => void }) {
   const { scene } = useGLTFWithLease(asset.src);
   const instance = useMemo(() => scene.clone(true), [scene]);
+  const optimizedLotus = useMemo(
+    () => asset.id === "lotus_ecosystem" ? mergeStaticSceneByMaterial(instance) : null,
+    [asset.id, instance],
+  );
   useEffect(() => { onLoaded?.(); }, [onLoaded, scene]);
+  useEffect(() => () => {
+    optimizedLotus?.traverse((object) => {
+      const mesh = object as import("three").Mesh;
+      if (mesh.isMesh) mesh.geometry.dispose();
+    });
+  }, [optimizedLotus]);
   const transform = {
     position: asset.position ?? [0, 0, 0] as [number, number, number],
     rotation: asset.rotation ?? [0, 0, 0] as [number, number, number],
@@ -141,7 +152,7 @@ function StaticRegionAsset({ asset, phase, onLoaded }: { asset: RegionAssetDef; 
           ? hasBranchRig
             ? <BranchBoneWind object={scene} amplitude={0.18} />
             : <WindSway amplitude={0.025} phase={phase}><VertexWind object={instance} amplitude={0.035} /></WindSway>
-          : <primitive object={instance} />
+          : <primitive object={optimizedLotus ?? instance} />
         : <RigidBody type="fixed" colliders="trimesh">
             <primitive object={instance} />
           </RigidBody>}
