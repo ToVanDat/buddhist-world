@@ -358,3 +358,13 @@ Cập nhật: 2026-11-29. Tài liệu phân biệt phần đã được viết t
 - Added a manual authoring workflow for primary/secondary/tertiary sculpt, clean quad retopology, matched high/low object names, cage bake, PBR, LOD and cultural review.
 - This is a workspace-preparation tool, not a generated final sculpt. The actual sculpt strokes, clean quad retopology, reference-approved face/mudra/robe details, bake and visual acceptance still need to happen in Blender.
 - No .blend workspace or rendered output has been generated in this environment. User must run the documented Windows CMD command with Blender installed, open the output and perform the sculpt/retopology steps.
+
+## Asset integrity audit — 2026-12-17
+
+- Rechecked every GLB URI declared in the asset registry through the repository's GitHub file contents. Sixteen GLBs return real binary payloads; their decoded byte sizes match the registry metadata.
+- apps/web/public/assets/vegetation/tree_robinia.glb is different: the tracked file is a Git LFS pointer (134 bytes) for object sha256:c43b93aec11ae7b67d2218d4e45a89472548642efa1859c8052010ce371c0586, declared LFS size **210,585,068 bytes**. The actual binary payload was not available through the repository file endpoint in this audit, so it is not accepted as a runtime GLB.
+- The region asset is now linked to registry record robinia_tree and marked enabled: false. Runtime region loading skips disabled assets; the existing procedural tree fallback remains enabled. This prevents the client from requesting the 210 MB model or showing a failed-asset proxy while the optimized export is unavailable.
+- tools/audit-asset-readiness.mjs now distinguishes real GLB payloads from Git LFS pointers, reports unhydrated pointer paths, and treats them as missing for the strict readiness gate. Robinia, bamboo and Fizz are included in the expected asset inventory.
+- Verified payload byte sizes match registry metadata for the other 16 GLBs, including the monk, temple architecture, Bodhi tree, lotus ecosystem, bamboo, Fizz and four interaction props. This is a repository-payload check only; it does not replace validate:glb, Blender visual inspection, PBR review or in-game acceptance.
+- Bodhi tree and lotus remain PROCEDURAL_BASE; interaction props remain PROCEDURAL_BASE; bamboo and Fizz remain DRAFT. No claim of final visual/cultural acceptance is made.
+- **Next asset gate:** recover/hydrate the Robinia LFS object, reduce it to a measured runtime budget with authored LODs and texture optimization, then validate the exported GLB before re-enabling it. Do not substitute another species or mark the 210 MB payload accepted.
