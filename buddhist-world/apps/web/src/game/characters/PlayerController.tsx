@@ -158,7 +158,7 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
       const offsetX = approachTarget[0] - t.x;
       const offsetZ = approachTarget[2] - t.z;
       const remaining = Math.hypot(offsetX, offsetZ);
-      if (!grounded || isGameplayInputBlocked() || regionId !== "temple_complex" || !ritualSpotNearby) {
+      if (!grounded || isGameplayInputBlocked() || game.cameraMode === "photo" || regionId !== "temple_complex" || !ritualSpotNearby) {
         meditationApproach.current = null;
       } else if (remaining <= MEDITATION_STOP_RADIUS) {
         meditationApproach.current = null;
