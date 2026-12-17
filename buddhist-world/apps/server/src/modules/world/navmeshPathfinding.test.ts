@@ -118,3 +118,29 @@ describe("navmesh corridor validation", () => {
     expect(route).toEqual([[0.2,0,0.2],[1.8,0,0.8]]);
   });
 });
+describe("server navmesh edge topology", () => {
+  it("rejects three walkable triangles sharing one non-manifold edge", () => {
+    const nonManifold: RegionNavmesh = {
+      version: 1, regionId: "non_manifold", coordinateSystem: "Y_UP_METERS",
+      vertices: [[0,0,0],[2,0,0],[0,0,2],[1,0,-2],[1,0,2]],
+      polygons: [
+        { id: 0, vertices: [0,2,1], neighbors: [1,2] },
+        { id: 1, vertices: [1,3,0], neighbors: [0,2] },
+        { id: 2, vertices: [0,4,1], neighbors: [0,1] },
+      ],
+    };
+    expect(findNavmeshPath(nonManifold, [0.2,0,0.2], [0.4,0,0.4], 2)).toBeNull();
+  });
+
+  it("rejects a shared triangle edge missing from neighbor adjacency", () => {
+    const missingAdjacency: RegionNavmesh = {
+      version: 1, regionId: "missing_adjacency", coordinateSystem: "Y_UP_METERS",
+      vertices: [[0,0,0],[2,0,0],[0,0,2],[2,0,2]],
+      polygons: [
+        { id: 0, vertices: [0,2,1], neighbors: [] },
+        { id: 1, vertices: [1,2,3], neighbors: [] },
+      ],
+    };
+    expect(findNavmeshPath(missingAdjacency, [0.2,0,0.2], [1.7,0,1.7], 2)).toBeNull();
+  });
+});
