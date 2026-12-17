@@ -227,6 +227,10 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   await expect(map.getByRole("heading", { name: "Hồ sen" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("10-world-map.png"), fullPage: true });
   await map.getByRole("button", { name: "Đóng bản đồ" }).first().click();
+  // Closing the map opened from MainMenu returns to the menu, not the in-world HUD.
+  await expect(page.getByRole("main", { name: "Màn hình giới thiệu Buddhist World" })).toBeVisible();
+  await page.getByRole("button", { name: /VÀO KHÔNG GIAN 3D/ }).click();
+  await expect(page.locator(".bw-hud-top")).toBeVisible();
 
   await page.getByRole("button", { name: /Thiền định/ }).click();
   const meditation = page.getByRole("dialog", { name: "Trở về với hơi thở" });
@@ -245,6 +249,8 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   await expect(restoredMeditation.getByRole("timer")).toHaveAttribute("aria-label", "Thời gian còn lại 01:00");
   await expect(restoredMeditation.getByRole("button", { name: "1 phút" })).toHaveAttribute("aria-pressed", "true");
   await restoredMeditation.getByRole("button", { name: "Đóng thiền định" }).click();
+  await page.getByRole("button", { name: "Mở menu chính" }).click();
+  await expect(page.getByRole("main", { name: "Màn hình giới thiệu Buddhist World" })).toBeVisible();
   await page.getByRole("button", { name: /VÀO KHÔNG GIAN 3D/ }).click();
   await expect(page.locator(".bw-hud-top")).toBeVisible();
 
