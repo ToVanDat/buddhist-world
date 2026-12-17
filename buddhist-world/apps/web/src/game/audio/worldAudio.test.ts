@@ -82,13 +82,10 @@ describe("world interaction audio spatialization", () => {
     expect(mock.panner.connect).toHaveBeenCalledWith(mock.destination);
   });
 
-  it("plays the bundled temple bell recording through the spatial panner", async () => {
+  it("does not mistake temple chanting ambience for a bell recording", async () => {
     const mock = createAudioContextMock();
     vi.stubGlobal("window", {});
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      arrayBuffer: async () => new ArrayBuffer(16),
-    }));
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("AudioContext", class {
       state = mock.context.state;
@@ -105,9 +102,9 @@ describe("world interaction audio spatialization", () => {
 
     playWorldCue("bell", { source: [8, 1, -3], listener: [2, 0, 4] }, 0.5);
 
-    await vi.waitFor(() => expect(mock.bufferSource.start).toHaveBeenCalledTimes(1));
-    expect(fetchMock).toHaveBeenCalledWith("/assets/audio/Temple%20chanting%20interior.mp3");
-    expect(mock.bufferSource.buffer).toBe(mock.decodedBuffer);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mock.context.createOscillator).toHaveBeenCalledTimes(6);
+    expect(mock.panner.positionX.setValueAtTime).toHaveBeenCalledWith(8, 0);
     expect(mock.gain.connect).toHaveBeenCalledWith(mock.panner);
     expect(mock.panner.connect).toHaveBeenCalledWith(mock.destination);
   });
