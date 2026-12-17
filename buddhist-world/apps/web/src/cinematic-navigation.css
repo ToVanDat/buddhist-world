@@ -676,3 +676,53 @@
   .bw-settings-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
   .bw-settings-tabs button{min-width:0;padding:.55rem .25rem;font-size:.64rem}
 }
+
+
+/* Immersive camera modes: keep the world visible and retain one obvious exit. */
+html[data-camera-mode="cinematic"] .bw-hud-top,
+html[data-camera-mode="photo"] .bw-hud-top{
+  display:flex;align-items:center;justify-content:center;gap:0;min-height:0;padding:max(.65rem,env(safe-area-inset-top)) .75rem .4rem;
+  pointer-events:none;background:linear-gradient(180deg,rgba(5,10,7,.42),transparent);
+}
+html[data-camera-mode="cinematic"] .bw-hud-top>:not(.bw-camera-mode-exit),
+html[data-camera-mode="photo"] .bw-hud-top>:not(.bw-camera-mode-exit){display:none!important}
+.bw-camera-mode-exit{
+  pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:40px;padding:.55rem 1rem;
+  border:1px solid rgba(226,201,142,.32);border-radius:999px;background:rgba(9,16,11,.72);backdrop-filter:blur(12px);
+  color:var(--bw-text-soft);font:inherit;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+  box-shadow:0 8px 28px rgba(0,0,0,.18);transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.bw-camera-mode-exit>span:first-child{font-size:1.05rem;color:var(--bw-gold-bright)}
+.bw-camera-mode-exit:hover{background:rgba(20,30,21,.9);border-color:var(--bw-gold);transform:translateY(-1px)}
+.bw-camera-mode-exit:focus-visible{outline:2px solid var(--bw-gold-bright);outline-offset:4px}
+html[data-camera-mode="cinematic"] .bw-quest-tracker,
+html[data-camera-mode="photo"] .bw-quest-tracker,
+html[data-camera-mode="cinematic"] .bw-waypoint-guide,
+html[data-camera-mode="photo"] .bw-waypoint-guide,
+html[data-camera-mode="cinematic"] .bw-onboarding-hint,
+html[data-camera-mode="photo"] .bw-onboarding-hint,
+html[data-camera-mode="cinematic"] .bw-context-prompt,
+html[data-camera-mode="photo"] .bw-context-prompt,
+html[data-camera-mode="cinematic"] .bw-control-hint,
+html[data-camera-mode="photo"] .bw-control-hint,
+html[data-camera-mode="cinematic"] .bw-world-toast,
+html[data-camera-mode="photo"] .bw-world-toast,
+html[data-camera-mode="cinematic"] .world-interaction-status,
+html[data-camera-mode="photo"] .world-interaction-status,
+html[data-camera-mode="cinematic"] .bw-chat,
+html[data-camera-mode="photo"] .bw-chat,
+html[data-camera-mode="cinematic"] .performance-panel,
+html[data-camera-mode="photo"] .performance-panel,
+html[data-camera-mode="cinematic"] .bw-utility-menu,
+html[data-camera-mode="photo"] .bw-utility-menu{display:none!important}
+html[data-camera-mode="photo"] .bw-camera-mode-exit{background:rgba(8,12,9,.48);opacity:.72}
+html[data-camera-mode="photo"] .bw-camera-mode-exit:hover,
+html[data-camera-mode="photo"] .bw-camera-mode-exit:focus-visible{opacity:1}
+@media(max-width:560px){
+  .bw-camera-mode-exit{min-height:38px;padding:.48rem .85rem;font-size:.62rem}
+  html[data-camera-mode="cinematic"] .bw-hud-top,
+  html[data-camera-mode="photo"] .bw-hud-top{padding-top:max(.5rem,env(safe-area-inset-top))}
+}
+@media(prefers-reduced-motion:reduce){
+  .bw-camera-mode-exit{transition:none}
+}
