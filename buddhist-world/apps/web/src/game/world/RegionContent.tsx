@@ -126,17 +126,22 @@ function RegionAsset({ asset, phase, onLoaded }: { asset: RegionAssetDef; phase:
 function StaticRegionAsset({ asset, phase, onLoaded }: { asset: RegionAssetDef; phase: number; onLoaded?: () => void }) {
   const { scene } = useGLTFWithLease(asset.src);
   const instance = useMemo(() => scene.clone(true), [scene]);
-  const optimizedLotus = useMemo(
-    () => asset.id === "lotus_ecosystem" ? mergeStaticSceneByMaterial(instance) : null,
+  // The lotus ecosystem and Bodhi tree are static, non-skinned assets with
+  // many meshes. Batch by material to reduce draw calls while retaining the
+  // original scene as a safe fallback when a GLTF cannot be merged.
+  const optimizedStaticScene = useMemo(
+    () => asset.id === "lotus_ecosystem" || asset.id === "hero_bodhi_tree"
+      ? mergeStaticSceneByMaterial(instance)
+      : null,
     [asset.id, instance],
   );
   useEffect(() => { onLoaded?.(); }, [onLoaded, scene]);
   useEffect(() => () => {
-    optimizedLotus?.traverse((object) => {
+    optimizedStaticScene?.traverse((object) => {
       const mesh = object as import("three").Mesh;
       if (mesh.isMesh) mesh.geometry.dispose();
     });
-  }, [optimizedLotus]);
+  }, [optimizedStaticScene]);
   const transform = {
     position: asset.position ?? [0, 0, 0] as [number, number, number],
     rotation: asset.rotation ?? [0, 0, 0] as [number, number, number],
@@ -145,14 +150,15 @@ function StaticRegionAsset({ asset, phase, onLoaded }: { asset: RegionAssetDef; 
   const isFoliage = asset.collision === false && /vegetation|tree|bodhi|bamboo|shrub|foliage/i.test(asset.id);
   const hasBranchRig = isFoliage && instance.getObjectByProperty("isSkinnedMesh", true) !== undefined;
   instance.visible = asset.render !== false;
+  if (optimizedStaticScene) optimizedStaticScene.visible = asset.render !== false;
   return (
     <group position={transform.position} rotation={transform.rotation} scale={transform.scale}>
       {asset.collision === false
         ? isFoliage
           ? hasBranchRig
             ? <BranchBoneWind object={scene} amplitude={0.18} />
-            : <WindSway amplitude={0.025} phase={phase}><VertexWind object={instance} amplitude={0.035} /></WindSway>
-          : <primitive object={optimizedLotus ?? instance} />
+            : <WindSway amplitude={0.025} phase={phase}><VertexWind object={optimizedStaticScene ?? instance} amplitude={0.035} /></WindSway>
+          : <primitive object={optimizedStaticScene ?? instance} />
         : <RigidBody type="fixed" colliders="trimesh">
             <primitive object={instance} />
           </RigidBody>}
