@@ -197,6 +197,6 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
       {npcDialogue && <NpcDialogue dialogue={npcDialogue} onClose={() => useGame.getState().setNpcDialogue(null)} />}
     </AnimatePresence>
     <VoiceChat /><ChatPanel />
-    {touch ? <TouchControls /> : <p data-ui className="hint muted bw-control-hint">WASD di chuyển · Shift chạy · Space nhảy · E tương tác · kéo chuột xoay · lăn chuột zoom</p>}
+    {cameraMode === "gameplay" && (touch ? <TouchControls /> : <p data-ui className="hint muted bw-control-hint">WASD di chuyển · Shift chạy · Space nhảy · E tương tác · kéo chuột xoay · lăn chuột zoom</p>)}
   </>;
 }
