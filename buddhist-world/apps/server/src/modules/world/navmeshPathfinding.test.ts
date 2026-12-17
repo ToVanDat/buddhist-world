@@ -150,5 +150,12 @@ describe("authored temple navmesh asset", () => {
     expect(authored).not.toBeNull();
     expect(authored?.vertices.length).toBe(137);
     expect(authored?.polygons.length).toBe(210);
+    const mainEntrance = [0, 1.2, 20] as const;
+    const courtyard = [0, 1.2, 0] as const;
+    const mainHall = [0, 1.2, -22] as const;
+    const lotusNorthBank = [-18, 1.2, 16] as const;
+    expect(findNavmeshPath(authored!, mainEntrance, courtyard)).not.toBeNull();
+    expect(findNavmeshPath(authored!, courtyard, mainHall)).not.toBeNull();
+    expect(findNavmeshPath(authored!, courtyard, lotusNorthBank)).not.toBeNull();
   });
 });

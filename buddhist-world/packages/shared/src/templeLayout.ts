@@ -19,7 +19,7 @@ export const TEMPLE_LAYOUT = {
     courtyard: { position: point(0, 1.2, 0), yaw: Math.PI },
     mainHall: { position: point(0, 1.2, -22), yaw: Math.PI },
     // 14m pond plus 1.5m player safety margin; spawn is on the north bank.
-    lotusPond: { position: point(-18, 1.2, 13), yaw: Math.PI / 2 },
+    lotusPond: { position: point(-18, 1.2, 16), yaw: Math.PI / 2 },
   },
   pond: {
     center: point(-18, 0, 4), halfExtents: [7, 7] as [number, number],
