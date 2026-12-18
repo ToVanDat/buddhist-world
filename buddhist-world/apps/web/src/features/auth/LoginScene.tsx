@@ -120,7 +120,7 @@ function MistLayer({ position, width, opacity, speed }: { position: [number, num
   </mesh>;
 }
 
-function World() {
+function World({ lowQuality }: { lowQuality: boolean }) {
   return <>
     <color attach="background" args={["#a8b5ad"]} />
     <fog attach="fog" args={["#b5c0b5", 24, 78]} />
@@ -140,7 +140,7 @@ function World() {
     <LoginArchitecture />
     <MistLayer position={[-10, 1.8, -22]} width={25} opacity={0.11} speed={0.025} />
     <MistLayer position={[9, 2.2, -29]} width={30} opacity={0.09} speed={0.018} />
-    <Sparkles count={90} scale={[34, 10, 38]} size={1.8} speed={0.12} opacity={0.35} color="#f3dfb7" />
+    <Sparkles count={lowQuality ? 24 : 90} scale={[34, 10, 38]} size={lowQuality ? 1.4 : 1.8} speed={0.12} opacity={0.35} color="#f3dfb7" />
     <CameraDrift />
   </>;
 }
@@ -175,14 +175,25 @@ export function LoginScene() {
   const [lowQuality,setLowQuality]=useState(false);
   const [reduced,setReduced]=useState(false);
   useEffect(()=>{
-    setLowQuality(window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(max-width: 720px)").matches);
-    const q=window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update=()=>setReduced(q.matches); update(); q.addEventListener?.("change",update);
-    return ()=>q.removeEventListener?.("change",update);
+    const coarsePointer = window.matchMedia("(pointer: coarse)");
+    const compactViewport = window.matchMedia("(max-width: 720px)");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateQuality = () => setLowQuality(coarsePointer.matches || compactViewport.matches);
+    const updateMotion = () => setReduced(reducedMotion.matches);
+    updateQuality();
+    updateMotion();
+    coarsePointer.addEventListener("change", updateQuality);
+    compactViewport.addEventListener("change", updateQuality);
+    reducedMotion.addEventListener("change", updateMotion);
+    return () => {
+      coarsePointer.removeEventListener("change", updateQuality);
+      compactViewport.removeEventListener("change", updateQuality);
+      reducedMotion.removeEventListener("change", updateMotion);
+    };
   },[]);
   return <div className="login-world">
     <Canvas shadows={!lowQuality} dpr={lowQuality?[0.7,1]:[1,1.5]} frameloop={reduced?"demand":"always"} camera={{position:[0,7.2,48],fov:48,near:.1,far:180}}>
-      <World />
+      <World lowQuality={lowQuality} />
     </Canvas>
     <div className="login-world-vignette" />
     <AmbienceControl />
