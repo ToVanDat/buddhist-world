@@ -4,7 +4,7 @@ import { TEMPLE_LAYOUT } from "@bw/shared";
 import { findNavmeshRoute, isValidNavmeshData, type NavmeshData } from "./navmesh";
 
 const productionNavmesh = JSON.parse(
-  readFileSync(new URL("../../../../public/assets/navmesh/temple_complex.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../../public/assets/navmesh/temple_complex.json", import.meta.url), "utf8"),
 ) as NavmeshData;
 
 const primaryTempleLandmarks: Array<[string, [number, number, number]]> = [
