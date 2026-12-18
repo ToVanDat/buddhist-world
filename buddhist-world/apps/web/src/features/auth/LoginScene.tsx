@@ -1,13 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Sparkles } from "@react-three/drei";
+import { Sparkles, useGLTF } from "@react-three/drei";
+import { TEMPLE_LAYOUT } from "@bw/shared";
 import * as THREE from "three";
 
 function CameraDrift() {
-  const lookAt = useRef(new THREE.Vector3(0, 3.2, -9));
+  const lookAt = useRef(new THREE.Vector3(0, 3.6, -1));
+  const desiredPosition = useRef(new THREE.Vector3());
   useFrame(({ camera, clock }) => {
     const t = clock.elapsedTime;
-    camera.position.lerp(new THREE.Vector3(Math.sin(t * 0.075) * 1.1, 5.2 + Math.sin(t * 0.11) * 0.2, 20 + Math.cos(t * 0.06) * 0.6), 0.018);
+    desiredPosition.current.set(
+      Math.sin(t * 0.075) * 1.1,
+      7.2 + Math.sin(t * 0.11) * 0.2,
+      48 + Math.cos(t * 0.06) * 0.6,
+    );
+    camera.position.lerp(desiredPosition.current, 0.018);
     camera.lookAt(lookAt.current);
   });
   return null;
@@ -20,95 +27,62 @@ function Mountain({ position, scale, color }: { position: [number, number, numbe
   </mesh>;
 }
 
-function Pillar({ position, height = 5.4 }: { position: [number, number, number]; height?: number }) {
-  return <mesh position={position} castShadow receiveShadow>
-    <cylinderGeometry args={[0.28, 0.38, height, 12]} />
-    <meshStandardMaterial color="#75533a" roughness={0.72} />
-  </mesh>;
+type LoginSceneAsset = {
+  id: string;
+  src: string;
+  position: [number, number, number];
+  scale?: [number, number, number];
+};
+
+const LOGIN_SCENE_ASSETS: LoginSceneAsset[] = [
+  { id: "hero_tam_quan", src: "/assets/environments/hero_tam_quan.glb", position: TEMPLE_LAYOUT.anchors.tamQuan },
+  { id: "hero_main_hall", src: "/assets/environments/hero_main_hall.glb", position: TEMPLE_LAYOUT.anchors.mainHall },
+  { id: "hero_bodhi_tree", src: "/assets/vegetation/hero_bodhi_tree.glb", position: TEMPLE_LAYOUT.anchors.bodhiTree, scale: [0.92, 0.92, 0.92] },
+  { id: "lotus_ecosystem", src: "/assets/vegetation/lotus_ecosystem.glb", position: TEMPLE_LAYOUT.anchors.lotusPondVegetation },
+];
+
+class LoginAssetBoundary extends Component<{ assetId: string; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.warn(`[Buddhist World] Login scene asset failed: ${this.props.assetId}`, error);
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
-function Roof({ position, width, depth }: { position: [number, number, number]; width: number; depth: number }) {
-  return <group position={position}>
-    <mesh castShadow rotation={[0, 0, 0]}>
-      <boxGeometry args={[width, 0.32, depth]} />
-      <meshStandardMaterial color="#3c2925" roughness={0.62} />
-    </mesh>
-    <mesh position={[0, 0.18, 0]} scale={[width * 0.55, 0.45, depth * 0.52]} castShadow>
-      <coneGeometry args={[1, 1, 4]} />
-      <meshStandardMaterial color="#694238" roughness={0.68} />
-    </mesh>
-  </group>;
+function LoadedLoginAsset({ asset }: { asset: LoginSceneAsset }) {
+  const { scene } = useGLTF(asset.src);
+  const instance = useMemo(() => scene.clone(true), [scene]);
+  return <primitive object={instance} name={asset.id} position={asset.position} scale={asset.scale ?? [1, 1, 1]} />;
 }
 
-function BodhiTree({ position }: { position: [number, number, number] }) {
-  const crown = useRef<THREE.Group>(null);
-  const leaves = useMemo(() => Array.from({ length: 25 }, (_, i) => {
-    const a = i * 2.399, r = 1.1 + (i % 4) * 0.34;
-    return { x: Math.cos(a) * r, y: 4.1 + (i % 5) * 0.38, z: Math.sin(a) * r, s: 0.8 + (i % 3) * 0.2, color: i % 3 === 0 ? "#536e4c" : "#657c50" };
-  }), []);
-  useFrame(({ clock }) => {
-    if (crown.current) {
-      crown.current.rotation.z = Math.sin(clock.elapsedTime * 0.4 + position[0]) * 0.018;
-      crown.current.rotation.x = Math.cos(clock.elapsedTime * 0.3 + position[2]) * 0.014;
-    }
-  });
-  return <group position={position}>
-    <mesh position={[0, 2.3, 0]} castShadow><cylinderGeometry args={[0.28, 0.55, 4.6, 12]} /><meshStandardMaterial color="#51402e" roughness={1} /></mesh>
-    <group ref={crown}>{leaves.map((leaf, i) => <mesh key={i} position={[leaf.x, leaf.y, leaf.z]} scale={[leaf.s * 1.25, leaf.s * 0.82, leaf.s]} castShadow>
-      <icosahedronGeometry args={[1, 1]} /><meshStandardMaterial color={leaf.color} roughness={0.94} flatShading />
-    </mesh>)}</group>
-  </group>;
-}
-
-function TempleGate() {
-  return <group position={[0, 0, 1]}>
-    {[-5.4, -1.8, 1.8, 5.4].map((x, i) => <Pillar key={i} position={[x, 2.7, 0]} height={i === 1 || i === 2 ? 6.2 : 5.4} />)}
-    <mesh position={[0, 5.9, 0]} castShadow>
-      <boxGeometry args={[13, 0.5, 2.2]} />
-      <meshStandardMaterial color="#73503b" roughness={0.7} />
-    </mesh>
-    <Roof position={[0, 6.45, 0]} width={14.5} depth={3.1} />
-    <mesh position={[0, 7.35, 0]} castShadow>
-      <boxGeometry args={[3.2, 0.35, 1.2]} />
-      <meshStandardMaterial color="#b28c55" metalness={0.25} roughness={0.55} />
-    </mesh>
-  </group>;
-}
-
-function MainHall() {
-  return <group position={[0, 0, -19]}>
-    <mesh position={[0, 2.2, -1]} castShadow receiveShadow>
-      <boxGeometry args={[15, 4.4, 9]} />
-      <meshStandardMaterial color="#b6a184" roughness={0.9} />
-    </mesh>
-    {[-6, -3, 0, 3, 6].map((x) => <Pillar key={x} position={[x, 2.5, 3.7]} height={5} />)}
-    <Roof position={[0, 5, -1]} width={18} depth={12} />
-    <mesh position={[0, 2.6, 3.58]}>
-      <boxGeometry args={[2.1, 2.8, 0.08]} />
-      <meshStandardMaterial color="#4a3327" roughness={0.8} />
-    </mesh>
-  </group>;
-}
-
-function Lotus({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  return <group position={position} scale={scale}>
-    <mesh rotation-x={-Math.PI / 2} position={[0, 0.12, 0]}>
-      <circleGeometry args={[0.38, 9]} />
-      <meshStandardMaterial color="#d8a7a0" roughness={0.65} side={THREE.DoubleSide} />
-    </mesh>
-    <mesh position={[0, 0.18, 0]}>
-      <sphereGeometry args={[0.12, 10, 8]} />
-      <meshStandardMaterial color="#d9b66c" roughness={0.5} />
-    </mesh>
-  </group>;
+function LoginArchitecture() {
+  return (
+    <group name="login-temple-architecture">
+      {LOGIN_SCENE_ASSETS.map((asset) => (
+        <LoginAssetBoundary key={asset.id} assetId={asset.id}>
+          <Suspense fallback={null}>
+            <LoadedLoginAsset asset={asset} />
+          </Suspense>
+        </LoginAssetBoundary>
+      ))}
+    </group>
+  );
 }
 
 function WaterSurface() {
   const material = useRef<THREE.ShaderMaterial>(null);
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uColor: { value: new THREE.Color("#315b59") } }), []);
   useFrame(({ clock }) => { if (material.current) material.current.uniforms["uTime"]!.value = clock.elapsedTime; });
-  return <mesh rotation-x={-Math.PI / 2} position={[-11, 0.045, 2]}>
-    <circleGeometry args={[7.2, 96]} />
+  return <mesh rotation-x={-Math.PI / 2} position={[TEMPLE_LAYOUT.pond.center[0], TEMPLE_LAYOUT.pond.waterSurfaceY, TEMPLE_LAYOUT.pond.center[2]]}>
+    <circleGeometry args={[Math.min(...TEMPLE_LAYOUT.pond.halfExtents), 96]} />
     <shaderMaterial ref={material} uniforms={uniforms} transparent vertexShader={`
       uniform float uTime; varying vec2 vUv; varying float vWave;
       void main(){ vUv=uv; vec3 p=position; float d=length(p.xy);
@@ -146,11 +120,7 @@ function World() {
       <meshStandardMaterial color="#667458" roughness={1} />
     </mesh>
     <WaterSurface />
-    {[-14, -11, -8].map((x, i) => <Lotus key={i} position={[x, 0.08, 0.2 + (i % 2) * 2]} scale={0.8 + i * 0.12} />)}
-    <BodhiTree position={[12, 0, -7]} />
-    <BodhiTree position={[-15, 0, -15]} />
-    <TempleGate />
-    <MainHall />
+    <LoginArchitecture />
     <MistLayer position={[-10, 1.8, -22]} width={25} opacity={0.11} speed={0.025} />
     <MistLayer position={[9, 2.2, -29]} width={30} opacity={0.09} speed={0.018} />
     <Sparkles count={90} scale={[34, 10, 38]} size={1.8} speed={0.12} opacity={0.35} color="#f3dfb7" />
@@ -194,7 +164,7 @@ export function LoginScene() {
     return ()=>q.removeEventListener?.("change",update);
   },[]);
   return <div className="login-world">
-    <Canvas shadows={!lowQuality} dpr={lowQuality?[0.7,1]:[1,1.5]} frameloop={reduced?"demand":"always"} camera={{position:[0,5.2,19],fov:48,near:.1,far:160}}>
+    <Canvas shadows={!lowQuality} dpr={lowQuality?[0.7,1]:[1,1.5]} frameloop={reduced?"demand":"always"} camera={{position:[0,7.2,48],fov:48,near:.1,far:180}}>
       <World />
     </Canvas>
     <div className="login-world-vignette" />
