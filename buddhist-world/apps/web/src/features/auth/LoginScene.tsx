@@ -1,6 +1,7 @@
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Sparkles, useGLTF } from "@react-three/drei";
+import { Sparkles } from "@react-three/drei";
+import { useGLTFWithLease } from "../../game/world/gltfCache";
 import { TEMPLE_LAYOUT } from "@bw/shared";
 import * as THREE from "three";
 
@@ -58,7 +59,7 @@ class LoginAssetBoundary extends Component<{ assetId: string; children: ReactNod
 }
 
 function LoadedLoginAsset({ asset }: { asset: LoginSceneAsset }) {
-  const { scene } = useGLTF(asset.src);
+  const { scene } = useGLTFWithLease(asset.src);
   const instance = useMemo(() => scene.clone(true), [scene]);
   return <primitive object={instance} name={asset.id} position={asset.position} scale={asset.scale ?? [1, 1, 1]} />;
 }
