@@ -332,3 +332,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (max-width: 600px) {
   .bw-waypoint-guide { top: auto; bottom: max(5rem, env(safe-area-inset-bottom)); gap: .45rem; padding: .45rem .55rem; }
 }
+
+/* Skill-aligned auth refinement: restrained materials, accessible controls, and safe compact viewports. */
+.auth-shell{overscroll-behavior-y:contain}
+.login-world{pointer-events:none}
+.auth-panel{border-color:rgba(226,201,142,.3);background:linear-gradient(145deg,rgba(23,31,24,.94),rgba(8,13,9,.94))}
+.field>span{color:rgba(194,187,169,.82)}
+.field input{min-height:50px}
+.password-toggle{min-height:42px}
+.enter-world{min-height:54px}
+.auth-switch button,.auth-recovery button{min-height:40px}
+@media(max-width:520px){
+  .auth-shell{overflow-y:auto;align-content:start;min-height:100svh}
+  .auth-panel{width:100%;max-height:none}
+  .field>span{font-size:.6rem}
+  .auth-switch button,.auth-recovery button{min-height:44px}
+}
+@media(max-height:680px) and (min-width:821px){
+  .auth-shell{align-items:start;min-height:100svh;padding-top:5.3rem;padding-bottom:3.5rem}
+  .menu-copy h1{font-size:clamp(2.5rem,4.5vw,4.2rem)}
+  .auth-panel{gap:1rem;padding:1.25rem}
+}
