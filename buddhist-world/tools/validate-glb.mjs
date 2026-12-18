@@ -1,7 +1,7 @@
 // Validate exported GLB files and their PBR/UV contract.
 // Usage: pnpm validate:glb -- <file.glb|directory> [--character] [--npc] [--collision] [--strict-pbr] [--budget hero|architecture|environment|vegetation|character|prop] [--allow-empty]
 import { NodeIO } from "@gltf-transform/core";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, readdirSync, readSync, statSync } from "node:fs";
 import { join, extname } from "node:path";
 import { inspectPbrMaterial } from "./glb-pbr-policy.mjs";
 import { evaluateAssetBudget, resolveAssetBudget } from "./asset-budget-policy.mjs";
@@ -97,8 +97,18 @@ function collectGlbs(path) {
 }
 
 const candidates = collectGlbs(target);
-const isGitLfsPointer = (file) => readFileSync(file).subarray(0, 96).toString("utf8")
-  .startsWith("version https://git-lfs.github.com/spec/v1");
+function isGitLfsPointer(file) {
+  // Read only the pointer header: real assets can be hundreds of megabytes.
+  const descriptor = openSync(file, "r");
+  try {
+    const header = Buffer.alloc(96);
+    const bytesRead = readSync(descriptor, header, 0, header.length, 0);
+    return header.subarray(0, bytesRead).toString("utf8")
+      .startsWith("version https://git-lfs.github.com/spec/v1");
+  } finally {
+    closeSync(descriptor);
+  }
+}
 const lfsPointers = candidates.filter(isGitLfsPointer);
 const files = candidates.filter((file) => !lfsPointers.includes(file));
 for (const file of lfsPointers) {
