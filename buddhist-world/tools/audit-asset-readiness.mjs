@@ -126,7 +126,7 @@ const report = {
   rejectedAssetCandidates: inventory.filter((entry) => entry.status === "REJECTED_WRONG_ASSET_CONTENT"),
   unverifiedAssetCandidates: inventory.filter((entry) => entry.status === "CONTENT_UNVERIFIED"),
   unhydratedLfsAssets: inventory.filter((entry) => entry.status === "GIT_LFS_POINTER_NOT_HYDRATED").map((entry) => ({ asset: entry.asset, path: entry.path })),
-  files: files.map((file) => ({ path: relative(root, file).replaceAll("\\\\", "/"), bytes: statSync(file).size })),
+  files: files.map((file) => ({ path: relative(root, file).replaceAll("\\", "/"), bytes: statSync(file).size })),
 };
 console.log(JSON.stringify(report, null, 2));
 
