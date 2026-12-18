@@ -393,7 +393,9 @@ button.ghost { background: transparent; border-color: transparent; color: var(--
 @media(max-width:767px){.bw-world-clock{gap:.16rem;margin-top:.2rem;padding:.27rem .4rem}.bw-world-clock-main strong{font-size:.76rem}.bw-world-clock-phase{font-size:.57rem}.bw-world-clock>small{font-size:.43rem}}
 /* World-first HUD v2 — quiet chrome, shared glass surfaces, and thumb-safe controls. */
 .bw-hud-top{z-index:30;padding:calc(.72rem + env(safe-area-inset-top,0px)) clamp(.75rem,2vw,1.5rem) .65rem;background:linear-gradient(180deg,rgba(10,12,10,.72),rgba(10,12,10,.28) 72%,transparent);pointer-events:none}
-.bw-hud-location,.bw-hud-actions{pointer-events:auto}
+/* The location block is informational only; never let its full-width mobile flex box block HUD controls. */
+.bw-hud-location{pointer-events:none}
+.bw-hud-actions{pointer-events:auto}
 .bw-hud-location{padding:.25rem .5rem;border-radius:10px;background:linear-gradient(90deg,rgba(12,14,12,.24),transparent)}
 .bw-hud-top .region{font-size:clamp(1rem,1.45vw,1.28rem);letter-spacing:.01em}
 .bw-hud-presence{font-size:.66rem;letter-spacing:.01em}
