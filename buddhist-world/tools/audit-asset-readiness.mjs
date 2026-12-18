@@ -113,6 +113,21 @@ const inventory = expected.map(({ asset, aliases, rejectNodeNamePatterns = [] })
     ...(match && rejectNodeNamePatterns.length > 0 ? { inspectedNamedEntries: namedEntries } : {}),
   }
 });
+const missingExpected = inventory.filter((entry) => entry.status !== "GLB_PRESENT_REQUIRES_VALIDATION");
+const report = {
+  generatedAt: new Date().toISOString(),
+  scope: directories,
+  counts: { scannedFiles: files.length, glb: glbs.length, gitLfsPointers: lfsPointers.length, blend: blends.length, textures: textures.length },
+  productionReadiness: missingExpected.length === 0 && textures.length > 0
+    ? "ASSET_PAYLOADS_FOUND_VALIDATION_REQUIRED"
+    : "BLOCKED_MISSING_REQUIRED_ASSETS",
+  requiredAssets: inventory,
+  missingRequiredAssets: missingExpected.map((entry) => entry.asset),
+  rejectedAssetCandidates: inventory.filter((entry) => entry.status === "REJECTED_WRONG_ASSET_CONTENT"),
+  unverifiedAssetCandidates: inventory.filter((entry) => entry.status === "CONTENT_UNVERIFIED"),
+  unhydratedLfsAssets: inventory.filter((entry) => entry.status === "GIT_LFS_POINTER_NOT_HYDRATED").map((entry) => ({ asset: entry.asset, path: entry.path })),
+  files: files.map((file) => ({ path: relative(root, file).replaceAll("\\\\", "/"), bytes: statSync(file).size })),
+};
 console.log(JSON.stringify(report, null, 2));
 
 if (strict && (glbs.length === 0 || missingExpected.length > 0 || textures.length === 0)) {
