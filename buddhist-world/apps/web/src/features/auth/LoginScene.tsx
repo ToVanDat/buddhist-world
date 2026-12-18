@@ -43,17 +43,17 @@ const LOGIN_SCENE_ASSETS: LoginSceneAsset[] = [
 ];
 
 class LoginAssetBoundary extends Component<{ assetId: string; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
-  componentDidCatch(error: Error) {
+  override componentDidCatch(error: Error) {
     console.warn(`[Buddhist World] Login scene asset failed: ${this.props.assetId}`, error);
   }
 
-  render() {
+  override render() {
     return this.state.failed ? null : this.props.children;
   }
 }
