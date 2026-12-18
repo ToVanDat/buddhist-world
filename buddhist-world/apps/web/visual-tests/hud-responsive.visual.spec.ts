@@ -137,9 +137,9 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   await expect(hint).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("bw.player.onboarding-dismissed.v1") ?? sessionStorage.getItem("bw.player.onboarding-dismissed.v1"))).toBe("1");
 
-  // On touch emulation the animated HUD can remain in a transient hit-test state;
-  // force only the tap dispatch, then require the real settings dialog to open.
-  await page.getByRole("button", { name: "Mở cài đặt" }).click({ force: isMobile });
+  // Keep the normal Playwright actionability checks: this must remain a real,
+  // hittable touch target rather than passing by bypassing overlays or animation. 
+  await page.getByRole("button", { name: "Mở cài đặt" }).click();
   const settings = page.getByRole("dialog", { name: "Cài đặt" });
   await expect(settings).toBeVisible();
   await page.waitForTimeout(50);
