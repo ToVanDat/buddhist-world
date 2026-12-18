@@ -112,7 +112,7 @@ const inventory = expected.map(({ asset, aliases, rejectNodeNamePatterns = [] })
     ...(rejected ? { rejectedEntries } : {}),
     ...(match && rejectNodeNamePatterns.length > 0 ? { inspectedNamedEntries: namedEntries } : {}),
   }
-};
+});
 console.log(JSON.stringify(report, null, 2));
 
 if (strict && (glbs.length === 0 || missingExpected.length > 0 || textures.length === 0)) {
