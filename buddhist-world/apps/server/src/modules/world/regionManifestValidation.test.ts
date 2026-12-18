@@ -5,6 +5,30 @@ describe("validateRegionManifest", () => {
   it("accepts the current shared region manifest", () => {
     expect(validateRegionManifest(REGIONS)).toEqual([]);
   });
+
+  it("keeps all first-region district architecture GLBs registered and chunk-streamed", () => {
+    const districtIds = [
+      "district_bell_pavilion",
+      "district_drum_pavilion",
+      "district_monk_quarters",
+      "district_sutra_library",
+      "district_stone_pagoda",
+    ] as const;
+    const region = REGIONS.temple_complex;
+    const chunkIds = new Set(region.chunks?.map((chunk) => chunk.id));
+    for (const id of districtIds) {
+      const asset = region.assets.find((candidate) => candidate.id === id);
+      expect(asset, `missing region asset ${id}`).toBeDefined();
+      expect(asset).toMatchObject({
+        src: `/assets/environments/${id}.glb`,
+        registryId: id,
+        enabled: undefined,
+        collision: false,
+      });
+      expect(asset?.chunkId, `${id} must stream with its district`).toBe(id.replace("district_", ""));
+      expect(chunkIds.has(asset!.chunkId!), `missing chunk for ${id}`).toBe(true);
+    }
+  });
   it.each([null, undefined, [], "not-an-object"])("returns an issue for malformed root input", (input) => {
     expect(validateRegionManifest(input)[0]).toMatchObject({ regionId: "<manifest>", path: "regions" });
   });
