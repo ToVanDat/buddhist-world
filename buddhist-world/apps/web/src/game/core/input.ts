@@ -97,9 +97,21 @@ export function bindOrbit(el: HTMLElement, getSensitivity: () => number) {
     lx = e.clientX; ly = e.clientY;
   };
   const end = (e: PointerEvent) => { if (e.pointerId === id) id = null; };
-  // A modal can open while the pointer is captured. Cancel the active orbit
-  // gesture immediately so pointer movement cannot keep rotating the camera.
-  const cancelOrbit = () => { id = null; };
+  // Release capture as well as clearing the gesture. A browser can retain pointer
+  // capture across focus changes unless the active gesture is explicitly cancelled.
+  const cancelOrbit = () => {
+    const activeId = id;
+    id = null;
+    if (activeId === null) return;
+    try {
+      if (el.hasPointerCapture(activeId)) el.releasePointerCapture(activeId);
+    } catch {
+      // The browser may already have released capture during navigation or blur.
+    }
+  };
+  const visibilityChange = () => {
+    if (document.visibilityState !== "visible") cancelOrbit();
+  };
   const wheel = (e: WheelEvent) => {
     // Scrolling a HUD panel, map, journal or settings surface must never zoom the 3D camera.
     const target = e.target as HTMLElement | null;
@@ -110,14 +122,23 @@ export function bindOrbit(el: HTMLElement, getSensitivity: () => number) {
   el.addEventListener("pointermove", move);
   el.addEventListener("pointerup", end);
   el.addEventListener("pointercancel", end);
+  el.addEventListener("lostpointercapture", end);
   window.addEventListener("gameplayinputblocked", cancelOrbit);
+  window.addEventListener("blur", cancelOrbit);
+  window.addEventListener("pagehide", cancelOrbit);
+  document.addEventListener("visibilitychange", visibilityChange);
   el.addEventListener("wheel", wheel, { passive: true });
   return () => {
+    cancelOrbit();
     el.removeEventListener("pointerdown", down);
     el.removeEventListener("pointermove", move);
     el.removeEventListener("pointerup", end);
     el.removeEventListener("pointercancel", end);
+    el.removeEventListener("lostpointercapture", end);
     window.removeEventListener("gameplayinputblocked", cancelOrbit);
+    window.removeEventListener("blur", cancelOrbit);
+    window.removeEventListener("pagehide", cancelOrbit);
+    document.removeEventListener("visibilitychange", visibilityChange);
     el.removeEventListener("wheel", wheel);
   };
 }
