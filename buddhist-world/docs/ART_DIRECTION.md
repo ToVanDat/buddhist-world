@@ -63,3 +63,20 @@ Use the starting budgets in `docs/CONVENTIONS.md` as guardrails, not as proof of
 - Main landmarks remain recognizable at desktop and mobile camera distances.
 - The scene loads without placeholder geometry being misrepresented as final art.
 - At least one desktop and one mobile performance capture is recorded before claiming the slice is optimized.
+
+## Skill-aligned production and presentation rules
+
+The installed Blender and project-specific skills are applied as constraints, not as permission to replace project conventions:
+
+- **Environment composition:** keep a readable foreground / playable midground / atmospheric background; use the Tam Quan as arrival landmark, the main hall as the primary focal point, and the lotus pond as a distinct quiet destination. Preserve clear negative space and leading paths.
+- **Architectural visualization:** keep architectural dimensions and human scale believable; use straight verticals, layered roof silhouettes, restrained weathering, and motivated practical lighting. Do not present primitive blockouts as finished temple art.
+- **Isometric presentation:** use a consistent orthographic or dimetric camera only for map/overview presentation. Do not force an isometric camera onto the third-person exploration camera.
+- **Cinematography:** establish camera intent and framing before adding post effects. Keep the login and post-login menu text legible over the live scene; avoid excessive depth of field, blur, bloom, or camera drift.
+- **Materials and lighting:** reuse PBR master materials; distinguish aged timber, clay roof tile, plaster, stone, bronze, water, and foliage by roughness and value. Keep a daylight baseline and use dawn/dusk/night as controlled variants.
+- **Character and animation:** retain natural proportions and restrained idle/locomotion motion; keep interaction actions authored for their target object and do not substitute UI-only feedback for a world animation.
+- **Asset optimization and collision:** instance repeated props, add LODs where profiling justifies them, keep render meshes separate from simple collision proxies, and validate collision against the actual walkable route.
+- **Project-specific bw-* skills take precedence** for R3F integration, asset loading, Rapier simulation, region lifecycle, visual QA, and performance acceptance. Do not upgrade dependencies or overwrite approved Blender assets as a side effect of a style pass.
+
+### UI presentation
+
+The login and post-login welcome screens share the same forest-green / aged-stone / muted-gold palette, serif display typography, restrained borders, and low-noise motion. Primary action must remain visually dominant; connection status is informative but must never block offline exploration. On touch devices, interactive controls should have at least a 44px target where practical. Short landscape viewports must remain scrollable rather than clipping content. Respect prefers-reduced-motion.
