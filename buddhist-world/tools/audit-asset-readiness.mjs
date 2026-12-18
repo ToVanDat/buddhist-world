@@ -54,7 +54,7 @@ function readGlbJson(file) {
     if (chunkEnd > bytes.length) return null;
     if (chunkType === 0x4e4f534a) {
       try {
-        return JSON.parse(bytes.toString("utf8", chunkStart, chunkEnd).replace(/\\0+$/u, "").trim());
+        return JSON.parse(bytes.toString("utf8", chunkStart, chunkEnd).replace(/\0+$/u, "").trim());
       } catch {
         return null;
       }
@@ -71,14 +71,14 @@ const isGitLfsPointer = (file) => readFileSync(file).subarray(0, 96).toString("u
 const lfsPointers = glbCandidates.filter(isGitLfsPointer);
 const glbs = glbCandidates.filter((file) => !lfsPointers.includes(file));
 const blends = files.filter((file) => file.toLowerCase().endsWith(".blend"));
-const textures = files.filter((file) => /\\.(png|jpe?g|tif{1,2}|exr|webp|ktx2)$/i.test(file));
+const textures = files.filter((file) => /\.(png|jpe?g|tif{1,2}|exr|webp|ktx2)$/i.test(file));
 const byRuntimePriority = (items) => [...items].sort((left, right) => {
-  const leftRuntime = relative(root, left).replaceAll("\\\\", "/").startsWith("apps/web/public/assets/");
-  const rightRuntime = relative(root, right).replaceAll("\\\\", "/").startsWith("apps/web/public/assets/");
+  const leftRuntime = relative(root, left).replaceAll("\\", "/").startsWith("apps/web/public/assets/");
+  const rightRuntime = relative(root, right).replaceAll("\\", "/").startsWith("apps/web/public/assets/");
   return Number(rightRuntime) - Number(leftRuntime);
 });
 const findExpected = (items, aliases) => byRuntimePriority(items).find((file) => {
-  const filename = file.split(/[\\\\/]/).at(-1)?.toLowerCase() ?? "";
+  const filename = file.split(/[\\/]/).at(-1)?.toLowerCase() ?? "";
   return aliases.some((alias) => filename.includes(alias));
 });
 const inventory = expected.map(({ asset, aliases, rejectNodeNamePatterns = [] }) => {
@@ -96,7 +96,7 @@ const inventory = expected.map(({ asset, aliases, rejectNodeNamePatterns = [] })
       : match ? "GLB_PRESENT_REQUIRES_VALIDATION"
       : pointer ? "GIT_LFS_POINTER_NOT_HYDRATED"
       : "MISSING_REQUIRED_GLB",
-    path: match || pointer ? relative(root, match ?? pointer).replaceAll("\\\\", "/") : null,
+    path: match || pointer ? relative(root, match ?? pointer).replaceAll("\\", "/") : null,
     ...(rejected ? { rejectedNodeNames } : {}),
   };
 });
@@ -113,7 +113,7 @@ const report = {
   rejectedAssetCandidates: inventory.filter((entry) => entry.status === "REJECTED_WRONG_ASSET_CONTENT"),
   unverifiedAssetCandidates: inventory.filter((entry) => entry.status === "CONTENT_UNVERIFIED"),
   unhydratedLfsAssets: inventory.filter((entry) => entry.status === "GIT_LFS_POINTER_NOT_HYDRATED").map((entry) => ({ asset: entry.asset, path: entry.path })),
-  files: files.map((file) => ({ path: relative(root, file).replaceAll("\\\\", "/"), bytes: statSync(file).size })),
+  files: files.map((file) => ({ path: relative(root, file).replaceAll("\\", "/"), bytes: statSync(file).size })),
 };
 console.log(JSON.stringify(report, null, 2));
 
