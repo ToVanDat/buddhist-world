@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AdaptiveQualityController, classifyGpuRenderer, resolveInitialQuality, resolveMaximumQuality, resolveQualityProfile,
+  AdaptiveQualityController, capQuality, classifyGpuRenderer, resolveInitialQuality, resolveMaximumQuality, resolveQualityProfile,
   stepDown, stepUp, type HardwareCapabilities, type Quality,
 } from "./quality";
 
@@ -48,6 +48,12 @@ describe("adaptive quality tiers", () => {
     expect(resolveMaximumQuality({ ...strongHardware, maxRenderbufferSize: 4096 })).toBe("HIGH");
     expect(resolveMaximumQuality({ ...strongHardware, cores: 4 })).toBe("MEDIUM");
     expect(resolveMaximumQuality({ ...strongHardware, deviceMemoryGB: 6 })).toBe("HIGH");
+  });
+  it("caps requested quality tiers to the device ceiling", () => {
+    expect(capQuality("ULTRA", "LOW")).toBe("LOW");
+    expect(capQuality("HIGH", "MEDIUM")).toBe("MEDIUM");
+    expect(capQuality("LOW", "MOBILE")).toBe("MOBILE");
+    expect(capQuality("ULTRA", "ULTRA")).toBe("ULTRA");
   });
   it("caps quality profiles when reported device limits are low", () => {
     expect(resolveQualityProfile("ULTRA", weakHardware)).toEqual(resolveQualityProfile("LOW", weakHardware));

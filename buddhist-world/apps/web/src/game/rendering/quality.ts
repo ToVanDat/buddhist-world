@@ -128,7 +128,7 @@ export function detectInitialQuality(): Quality {
 }
 
 const QUALITY_ORDER: Quality[] = ["MOBILE", "LOW", "MEDIUM", "HIGH", "ULTRA"];
-function capQuality(requested: Quality, maximum: Quality): Quality {
+export function capQuality(requested: Quality, maximum: Quality): Quality {
   return QUALITY_ORDER[Math.min(QUALITY_ORDER.indexOf(requested), QUALITY_ORDER.indexOf(maximum))]!;
 }
 

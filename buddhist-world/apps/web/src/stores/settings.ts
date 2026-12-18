@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { detectInitialQuality, type Quality, type QualityMode } from "../game/rendering/quality";
+import { capQuality, detectInitialQuality, type Quality, type QualityMode } from "../game/rendering/quality";
 
 interface PersistedSettings {
   quality?: Quality;
@@ -27,6 +27,8 @@ function persistSettings(value: PersistedSettings) {
   try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch { /* Storage may be unavailable. */ }
 }
 const saved = readSettings();
+// Keep persisted/manual settings aligned with the same hardware ceiling as the renderer.
+const maximumQuality = detectInitialQuality();
 const initialQualityMode: QualityMode = isQualityMode(saved.qualityMode)
   ? saved.qualityMode
   : isQuality(saved.quality) ? "manual" : "auto";
@@ -46,21 +48,23 @@ interface SettingsState {
 }
 
 export const useSettings = create<SettingsState>()((set, get) => ({
-  quality: initialQualityMode === "manual" && isQuality(saved.quality) ? saved.quality : detectInitialQuality(),
+  quality: initialQualityMode === "manual" && isQuality(saved.quality) ? capQuality(saved.quality, maximumQuality) : maximumQuality,
   qualityMode: initialQualityMode,
   setQuality: (quality) => {
-    set({ quality, qualityMode: "manual" });
+    const boundedQuality = capQuality(quality, maximumQuality);
+    set({ quality: boundedQuality, qualityMode: "manual" });
     const state = get();
-    persistSettings({ quality, qualityMode: "manual", audioVolume: state.audioVolume, footstepVolume: state.footstepVolume, lookSensitivity: state.lookSensitivity });
+    persistSettings({ quality: boundedQuality, qualityMode: "manual", audioVolume: state.audioVolume, footstepVolume: state.footstepVolume, lookSensitivity: state.lookSensitivity });
   },
   setAdaptiveQuality: (quality) => {
     if (get().qualityMode !== "auto") return;
-    set({ quality });
+    const boundedQuality = capQuality(quality, maximumQuality);
+    set({ quality: boundedQuality });
     const state = get();
-    persistSettings({ quality, qualityMode: "auto", audioVolume: state.audioVolume, footstepVolume: state.footstepVolume, lookSensitivity: state.lookSensitivity });
+    persistSettings({ quality: boundedQuality, qualityMode: "auto", audioVolume: state.audioVolume, footstepVolume: state.footstepVolume, lookSensitivity: state.lookSensitivity });
   },
   setQualityMode: (qualityMode) => {
-    const quality = qualityMode === "auto" ? detectInitialQuality() : get().quality;
+    const quality = qualityMode === "auto" ? maximumQuality : capQuality(get().quality, maximumQuality);
     set({ qualityMode, quality });
     const state = get();
     persistSettings({ quality, qualityMode, audioVolume: state.audioVolume, footstepVolume: state.footstepVolume, lookSensitivity: state.lookSensitivity });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { PROFILES, type Quality } from "../../game/rendering/quality";
+import { capQuality, detectInitialQuality, PROFILES, type Quality } from "../../game/rendering/quality";
 import type { CameraMode } from "../../game/rendering/cameraModes";
 import { useGame } from "../../stores/game";
 import { useSettings } from "../../stores/settings";
@@ -32,6 +32,7 @@ export function MobileSettingsPanel({ onClose }: { onClose: () => void }) {
   const cameraMode = useGame((state) => state.cameraMode);
   const setCameraMode = useGame((state) => state.setCameraMode);
   const profile = PROFILES[quality];
+  const maximumQuality = detectInitialQuality();
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -60,9 +61,9 @@ export function MobileSettingsPanel({ onClose }: { onClose: () => void }) {
       <div className="bw-settings-content" key={section}>
         {section === "graphics" && <>
           <div className="bw-setting-intro"><span>HIỂN THỊ</span><strong>Chất lượng đồ họa</strong><p>Thay đổi được áp dụng ngay. Hệ thống có thể tự thích ứng khi FPS thay đổi.</p></div>
-          <div className="bw-quality-preview"><div className="bw-quality-preview-top"><span>HỒ SƠ HIỆN TẠI</span><b>{quality}</b></div><strong>{QUALITY_HINT[quality]}</strong><div className="bw-quality-metrics"><span>Đổ bóng <b>{profile.shadows ? "Bật" : "Tắt"}</b></span><span>Shadow map <b>{profile.shadowMapSize}px</b></span><span>DPR <b>{profile.dpr[0]}–{profile.dpr[1]}</b></span><span>Khử răng cưa <b>{profile.antialias ? "Bật" : "Tắt"}</b></span></div></div>
-          <div className="bw-setting-field"><span>Điều chỉnh chất lượng</span><div className="bw-quality-mode" role="group" aria-label="Chế độ chất lượng"><button type="button" aria-pressed={qualityMode === "auto"} onClick={() => setQualityMode("auto")}>Tự động</button><button type="button" aria-pressed={qualityMode === "manual"} onClick={() => setQualityMode("manual")}>Thủ công</button></div></div>
-          <label className="bw-setting-field">Mức chất lượng<select value={quality} onChange={(event) => setQuality(event.target.value as Quality)}>{(Object.keys(PROFILES) as Quality[]).map((tier) => <option key={tier} value={tier}>{tier}</option>)}</select></label>
+          <div className="bw-quality-preview"><div className="bw-quality-preview-top"><span>HỒ SƠ ĐANG ÁP DỤNG</span><b>{quality}</b></div><strong>{QUALITY_HINT[quality]}</strong><div className="bw-quality-metrics"><span>Đổ bóng <b>{profile.shadows ? "Bật" : "Tắt"}</b></span><span>Shadow map <b>{profile.shadowMapSize}px</b></span><span>DPR <b>{profile.dpr[0]}–{profile.dpr[1]}</b></span><span>Khử răng cưa <b>{profile.antialias ? "Bật" : "Tắt"}</b></span></div></div>
+          <div className="bw-setting-field"><span>Điều chỉnh chất lượng · tối đa thiết bị: {maximumQuality}</span><div className="bw-quality-mode" role="group" aria-label="Chế độ chất lượng"><button type="button" aria-pressed={qualityMode === "auto"} onClick={() => setQualityMode("auto")}>Tự động</button><button type="button" aria-pressed={qualityMode === "manual"} onClick={() => setQualityMode("manual")}>Thủ công</button></div></div>
+          <label className="bw-setting-field">Mức chất lượng<select value={quality} onChange={(event) => setQuality(event.target.value as Quality)}>{(Object.keys(PROFILES) as Quality[]).map((tier) => <option key={tier} value={tier} disabled={capQuality(tier, maximumQuality) !== tier}>{tier}{capQuality(tier, maximumQuality) !== tier ? " · không hỗ trợ" : ""}</option>)}</select></label>
         </>}
         {section === "audio" && <><div className="bw-setting-intro"><span>KHÔNG GIAN ÂM THANH</span><strong>Âm thanh của chùa</strong><p>Điều chỉnh tiếng chuông chùa và các âm thanh tương tác 3D. Tiếng bước chân có mức âm lượng riêng; nhạc nền chỉ phát khi có bản ambience được cấu hình.</p></div><div className="bw-volume-card"><div><strong>Chuông chùa · âm thanh tương tác</strong><output>{Math.round(audioVolume * 100)}%</output></div><input aria-label="Âm lượng chuông chùa và âm thanh tương tác" type="range" min="0" max="1" step="0.05" value={audioVolume} onChange={(event) => setAudioVolume(Number(event.target.value))} /><div className="bw-range-labels"><span>Im lặng</span><span>Rõ nét</span></div></div><div className="bw-volume-card"><div><strong>Tiếng bước chân</strong><output>{Math.round(footstepVolume * 100)}%</output></div><input aria-label="Âm lượng tiếng bước chân" type="range" min="0" max="1" step="0.05" value={footstepVolume} onChange={(event) => setFootstepVolume(Number(event.target.value))} /><div className="bw-range-labels"><span>Im lặng</span><span>Rõ nét</span></div></div></>}
         {section === "camera" && <><div className="bw-setting-intro"><span>GÓC NHÌN</span><strong>Góc nhìn tham quan</strong><p>Chế độ điện ảnh và chụp ảnh giảm bớt HUD để nhường chỗ cho cảnh 3D.</p></div><div className="bw-camera-options">{([{ id: "gameplay", title: "Tham quan", detail: "Chỉ dẫn khám phá và tương tác thiết yếu" }, { id: "cinematic", title: "Điện ảnh", detail: "Ẩn bớt HUD để ngắm kiến trúc" }, { id: "photo", title: "Chụp ảnh", detail: "Góc nhìn tĩnh, ưu tiên khung hình và kiến trúc" }] as { id: CameraMode; title: string; detail: string }[]).map((mode) => <button key={mode.id} type="button" className={cameraMode === mode.id ? "is-active" : ""} aria-pressed={cameraMode === mode.id} onClick={() => { setCameraMode(mode.id); onClose(); }}><span><strong>{mode.title}</strong><small>{mode.detail}</small></span><i aria-hidden="true">{cameraMode === mode.id ? "✓" : ""}</i></button>)}</div></>}
