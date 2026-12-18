@@ -3,6 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Sparkles } from "@react-three/drei";
 import { useGLTFWithLease } from "../../game/world/gltfCache";
 import { TEMPLE_LAYOUT } from "@bw/shared";
+import { createMountainGeometry } from "../../game/world/TempleProceduralGeometry";
 import * as THREE from "three";
 
 function CameraDrift() {
@@ -21,10 +22,16 @@ function CameraDrift() {
   return null;
 }
 
-function Mountain({ position, scale, color }: { position: [number, number, number]; scale: [number, number, number]; color: string }) {
-  return <mesh position={position} scale={scale} castShadow receiveShadow>
-    <coneGeometry args={[1, 2, 7]} />
-    <meshStandardMaterial color={color} roughness={1} flatShading />
+function Mountain({ position, scale, color, seed }: {
+  position: [number, number, number];
+  scale: [number, number, number];
+  color: string;
+  seed: number;
+}) {
+  const geometry = useMemo(() => createMountainGeometry(2, 2, 2, seed, 32), [seed]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} position={position} scale={scale} castShadow receiveShadow>
+    <meshStandardMaterial color={color} roughness={0.96} />
   </mesh>;
 }
 
@@ -112,10 +119,10 @@ function World() {
     <hemisphereLight args={["#dce8e7", "#4a5140", 1.15]} />
     <directionalLight position={[-12, 18, 9]} intensity={2.25} color="#ffe1ae" castShadow shadow-mapSize={[2048, 2048]} />
     <pointLight position={[0, 5, -12]} intensity={22} distance={28} color="#e5b879" />
-    <Mountain position={[-19, 4, -31]} scale={[12, 13, 8]} color="#778675" />
-    <Mountain position={[-7, 3, -36]} scale={[13, 10, 8]} color="#899787" />
-    <Mountain position={[10, 4, -38]} scale={[15, 14, 9]} color="#718273" />
-    <Mountain position={[23, 2, -30]} scale={[12, 11, 8]} color="#8b9682" />
+    <Mountain position={[-19, 4, -31]} scale={[12, 13, 8]} color="#778675" seed={2} />
+    <Mountain position={[-7, 3, -36]} scale={[13, 10, 8]} color="#899787" seed={5} />
+    <Mountain position={[10, 4, -38]} scale={[15, 14, 9]} color="#718273" seed={9} />
+    <Mountain position={[23, 2, -30]} scale={[12, 11, 8]} color="#8b9682" seed={12} />
     <mesh rotation-x={-Math.PI / 2} position={[0, -0.12, -8]} receiveShadow>
       <planeGeometry args={[100, 100]} />
       <meshStandardMaterial color="#667458" roughness={1} />
