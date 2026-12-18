@@ -2,7 +2,7 @@ import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNo
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Sparkles } from "@react-three/drei";
 import { useGLTFWithLease } from "../../game/world/gltfCache";
-import { TEMPLE_LAYOUT } from "@bw/shared";
+import { DEFAULT_REGION_ID, REGIONS } from "@bw/shared";
 import { createMountainGeometry } from "../../game/world/TempleProceduralGeometry";
 import * as THREE from "three";
 
@@ -42,12 +42,21 @@ type LoginSceneAsset = {
   scale?: [number, number, number];
 };
 
-const LOGIN_SCENE_ASSETS: LoginSceneAsset[] = [
-  { id: "hero_tam_quan", src: "/assets/environments/hero_tam_quan.glb", position: TEMPLE_LAYOUT.anchors.tamQuan },
-  { id: "hero_main_hall", src: "/assets/environments/hero_main_hall.glb", position: TEMPLE_LAYOUT.anchors.mainHall },
-  { id: "hero_bodhi_tree", src: "/assets/vegetation/hero_bodhi_tree.glb", position: TEMPLE_LAYOUT.anchors.bodhiTree, scale: [0.92, 0.92, 0.92] },
-  { id: "lotus_ecosystem", src: "/assets/vegetation/lotus_ecosystem.glb", position: TEMPLE_LAYOUT.anchors.lotusPondVegetation },
-];
+// The shared region manifest is the single source of truth for asset paths and transforms.
+const LOGIN_SCENE_ASSET_IDS = new Set([
+  "hero_tam_quan",
+  "hero_main_hall",
+  "hero_bodhi_tree",
+  "lotus_ecosystem",
+]);
+const LOGIN_SCENE_ASSETS: LoginSceneAsset[] = REGIONS[DEFAULT_REGION_ID].assets
+  .filter((asset) => asset.enabled !== false && LOGIN_SCENE_ASSET_IDS.has(asset.id) && asset.position !== undefined)
+  .map((asset) => ({
+    id: asset.id,
+    src: asset.src,
+    position: asset.position!,
+    scale: asset.scale,
+  }));
 
 class LoginAssetBoundary extends Component<{ assetId: string; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
