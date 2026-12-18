@@ -104,6 +104,14 @@ const files = candidates.filter((file) => !lfsPointers.includes(file));
 for (const file of lfsPointers) {
   console.warn("DEFERRED " + file + " | Git LFS pointer, not a GLB payload | hydrate with git lfs pull before validation");
 }
+if (lfsPointers.length > 0) {
+  const paths = lfsPointers.map((file) => `  - ${file}`).join("\n");
+  console.error(
+    `Tìm thấy ${lfsPointers.length} Git LFS pointer chưa hydrate trong ${target}. ` +
+    `Không thể coi thư mục này là rỗng hoặc nghiệm thu GLB. Chạy "git lfs pull" rồi xác thực lại:\n${paths}`,
+  );
+  process.exit(2);
+}
 if (files.length === 0) {
   const message = `Không tìm thấy GLB payload đã hydrate trong: ${target}`;
   if (allowEmpty) {
