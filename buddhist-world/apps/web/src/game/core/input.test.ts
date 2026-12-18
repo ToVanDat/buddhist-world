@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { input, isGameplayInputBlocked, resetGameplayInput, setGameplayInputBlocked } from "./input";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { bindOrbit, input, isGameplayInputBlocked, resetGameplayInput, setGameplayInputBlocked } from "./input";
 
 afterEach(() => {
   setGameplayInputBlocked(false);
@@ -57,5 +57,61 @@ describe("gameplay input lock", () => {
       keyX: 0, keyZ: 0, joyX: 0, joyZ: 0,
       keySprint: false, touchSprint: false, jumpQueued: false, interactQueued: false,
     });
+  });
+});
+
+describe("camera orbit interruption handling", () => {
+  it("releases an active camera drag when the browser window loses focus", () => {
+    const element = document.createElement("div");
+    const setPointerCapture = vi.fn();
+    const hasPointerCapture = vi.fn(() => true);
+    const releasePointerCapture = vi.fn();
+    Object.defineProperties(element, {
+      setPointerCapture: { value: setPointerCapture },
+      hasPointerCapture: { value: hasPointerCapture },
+      releasePointerCapture: { value: releasePointerCapture },
+    });
+    const initialYaw = input.yaw;
+    const initialPitch = input.pitch;
+    const cleanup = bindOrbit(element, () => 1);
+    const dispatchPointer = (type: string, pointerId: number, clientX: number, clientY: number) => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperties(event, {
+        pointerId: { value: pointerId },
+        clientX: { value: clientX },
+        clientY: { value: clientY },
+      });
+      element.dispatchEvent(event);
+    };
+
+    dispatchPointer("pointerdown", 7, 10, 10);
+    expect(setPointerCapture).toHaveBeenCalledWith(7);
+    window.dispatchEvent(new Event("blur"));
+    dispatchPointer("pointermove", 7, 90, 90);
+
+    expect(releasePointerCapture).toHaveBeenCalledWith(7);
+    expect(input.yaw).toBe(initialYaw);
+    expect(input.pitch).toBe(initialPitch);
+    cleanup();
+  });
+
+  it("releases an active camera drag when the orbit controller unmounts", () => {
+    const element = document.createElement("div");
+    const releasePointerCapture = vi.fn();
+    Object.defineProperties(element, {
+      setPointerCapture: { value: vi.fn() },
+      hasPointerCapture: { value: vi.fn(() => true) },
+      releasePointerCapture: { value: releasePointerCapture },
+    });
+    const cleanup = bindOrbit(element, () => 1);
+    const down = new Event("pointerdown", { bubbles: true });
+    Object.defineProperties(down, {
+      pointerId: { value: 11 }, clientX: { value: 0 }, clientY: { value: 0 },
+    });
+    element.dispatchEvent(down);
+
+    cleanup();
+
+    expect(releasePointerCapture).toHaveBeenCalledWith(11);
   });
 });
