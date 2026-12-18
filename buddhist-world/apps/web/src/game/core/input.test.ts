@@ -4,6 +4,7 @@ import { bindOrbit, input, isGameplayInputBlocked, resetGameplayInput, setGamepl
 afterEach(() => {
   setGameplayInputBlocked(false);
   resetGameplayInput();
+  vi.unstubAllGlobals();
 });
 
 describe("gameplay input lock", () => {
@@ -62,7 +63,9 @@ describe("gameplay input lock", () => {
 
 describe("camera orbit interruption handling", () => {
   it("releases an active camera drag when the browser window loses focus", () => {
-    const element = document.createElement("div");
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible" }));
+    const element = Object.assign(new EventTarget(), { closest: vi.fn(() => null) }) as unknown as HTMLElement;
     const setPointerCapture = vi.fn();
     const hasPointerCapture = vi.fn(() => true);
     const releasePointerCapture = vi.fn();
@@ -96,7 +99,9 @@ describe("camera orbit interruption handling", () => {
   });
 
   it("releases an active camera drag when the orbit controller unmounts", () => {
-    const element = document.createElement("div");
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible" }));
+    const element = Object.assign(new EventTarget(), { closest: vi.fn(() => null) }) as unknown as HTMLElement;
     const releasePointerCapture = vi.fn();
     Object.defineProperties(element, {
       setPointerCapture: { value: vi.fn() },
