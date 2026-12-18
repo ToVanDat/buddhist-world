@@ -890,3 +890,9 @@ button.ghost { background: transparent; border-color: transparent; color: var(--
  .temple-guide,.bw-quest-tracker{top:13.2rem}
 }
 @media(prefers-reduced-motion:reduce){.bw-utility-menu{animation:none}.bw-utility-menu button,.bw-hud-primary-actions .bw-icon-action{transition:none}}
+
+
+/* Responsive HUD hit-testing: keep the WebGL surface below interactive DOM controls. */
+.stage{z-index:0}
+.bw-hud-top{position:fixed;z-index:50}
+.bw-hud-actions{position:relative;z-index:51;pointer-events:auto}
