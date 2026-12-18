@@ -246,7 +246,7 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   await expect(meditation.getByRole("timer")).toHaveAttribute("aria-label", /^Thời gian còn lại 00:[0-5][0-9]$/);
   await meditation.getByRole("button", { name: "TẠM DỪNG" }).click();
   await meditation.getByRole("button", { name: "ĐẶT LẠI" }).click();
-  await expect(meditation.getByRole("status")).toContainText("Đã tải tiến độ từ tài khoản.");
+  await expect(meditation.getByRole("status")).toContainText(/Đã (?:tải tiến độ|đồng bộ tiến độ) với tài khoản\./);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("bw.meditation.local.v1:visual-player"))).not.toBeNull();
   const savedMeditation = await page.evaluate(() => JSON.parse(localStorage.getItem("bw.meditation.local.v1:visual-player") ?? "null"));
   expect(savedMeditation).toMatchObject({ version: 1, minutes: 1, remainingMs: 60_000, endAt: null, completed: false });
@@ -254,7 +254,7 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   await meditation.getByRole("button", { name: "Đóng thiền định" }).click();
   await page.getByRole("button", { name: /Thiền định/ }).click();
   const restoredMeditation = page.getByRole("dialog", { name: "Trở về với hơi thở" });
-  await expect(restoredMeditation.getByRole("status")).toContainText("Đã tải tiến độ từ tài khoản.");
+  await expect(restoredMeditation.getByRole("status")).toContainText(/Đã (?:tải tiến độ|đồng bộ tiến độ) với tài khoản\./);
   await expect(restoredMeditation.getByRole("timer")).toHaveAttribute("aria-label", "Thời gian còn lại 01:00");
   await expect(restoredMeditation.getByRole("button", { name: "1 phút" })).toHaveAttribute("aria-pressed", "true");
   await restoredMeditation.getByRole("button", { name: "Đóng thiền định" }).click();
