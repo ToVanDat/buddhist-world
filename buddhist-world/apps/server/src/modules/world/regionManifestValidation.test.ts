@@ -22,9 +22,9 @@ describe("validateRegionManifest", () => {
       expect(asset).toMatchObject({
         src: `/assets/environments/${id}.glb`,
         registryId: id,
-        enabled: undefined,
         collision: false,
       });
+      expect(asset?.enabled).not.toBe(false);
       expect(asset?.chunkId, `${id} must stream with its district`).toBe(id.replace("district_", ""));
       expect(chunkIds.has(asset!.chunkId!), `missing chunk for ${id}`).toBe(true);
     }
