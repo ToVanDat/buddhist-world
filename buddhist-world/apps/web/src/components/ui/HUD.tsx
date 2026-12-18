@@ -71,7 +71,15 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
   const user = useAuth((s) => s.user);
   const logout = useAuth((s) => s.logout);
   const { nearbyInteraction, nearbyRitualSpot, playerAction, interactionMessage, npcDialogue, cameraMode, setCameraMode } = useGame();
-  const touch = typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window);
+  const [touch, setTouch] = useState(() => typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window));
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const coarsePointer = window.matchMedia("(pointer: coarse)");
+    const updateInputMode = () => setTouch(coarsePointer.matches || "ontouchstart" in window);
+    updateInputMode();
+    coarsePointer.addEventListener("change", updateInputMode);
+    return () => coarsePointer.removeEventListener("change", updateInputMode);
+  }, []);
   const [profileOpen, setProfileOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
   const [partyOpen, setPartyOpen] = useState(false);
