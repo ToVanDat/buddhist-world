@@ -16,6 +16,12 @@ const directories = [
 const expected = [
   { asset: "temple_gate", aliases: ["hero_tam_quan", "tam_quan", "temple_gate"] },
   { asset: "main_hall", aliases: ["hero_main_hall", "main_hall", "chinh_dien"] },
+  // District architecture is part of the first playable precinct, not optional background art.
+  { asset: "bell_pavilion", aliases: ["district_bell_pavilion"] },
+  { asset: "drum_pavilion", aliases: ["district_drum_pavilion"] },
+  { asset: "monk_quarters", aliases: ["district_monk_quarters"] },
+  { asset: "sutra_library", aliases: ["district_sutra_library"] },
+  { asset: "stone_pagoda", aliases: ["district_stone_pagoda"] },
   { asset: "buddha_statue", aliases: ["buddha_statue", "buddha"] },
   { asset: "bell", aliases: ["bell_main"] },
   { asset: "incense_burner", aliases: ["incense_burner"] },
