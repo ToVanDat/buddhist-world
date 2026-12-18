@@ -85,10 +85,22 @@ const inventory = expected.map(({ asset, aliases, rejectNodeNamePatterns = [] })
   const match = findExpected(glbs, aliases);
   const pointer = match ? null : findExpected(lfsPointers, aliases);
   const gltf = match && rejectNodeNamePatterns.length > 0 ? readGlbJson(match) : null;
-  const nodeNames = gltf?.nodes?.map((node) => node.name).filter(Boolean) ?? [];
-  const rejectedNodeNames = nodeNames.filter((name) => rejectNodeNamePatterns.some((pattern) => pattern.test(name)));
-  const rejected = rejectedNodeNames.length > 0;
-  const contentUnverified = Boolean(match && rejectNodeNamePatterns.length > 0 && !gltf);
+  // Inspect all named glTF collections, not only nodes: animation clips, meshes and
+  // materials can expose a wrongly-labelled export (e.g. a dance preview as an animal).
+  const namedCollections = ["nodes", "meshes", "animations", "materials", "skins", "scenes"];
+  const namedEntries = namedCollections.flatMap((collection) =>
+    (Array.isArray(gltf?.[collection]) ? gltf[collection] : [])
+      .map((entry) => ({ collection, name: entry?.name }))
+      .filter((entry) => typeof entry.name === "string" && entry.name.trim().length > 0),
+  );
+  const rejectedEntries = namedEntries.filter(({ name }) =>
+    rejectNodeNamePatterns.some((pattern) => pattern.test(name)),
+  );
+  const rejected = rejectedEntries.length > 0;
+  // A parsed GLB with no named scene/content entries is insufficient identity evidence.
+  const contentUnverified = Boolean(
+    match && rejectNodeNamePatterns.length > 0 && (!gltf || namedEntries.length === 0),
+  );
   return {
     asset,
     status: rejected ? "REJECTED_WRONG_ASSET_CONTENT"
@@ -97,23 +109,9 @@ const inventory = expected.map(({ asset, aliases, rejectNodeNamePatterns = [] })
       : pointer ? "GIT_LFS_POINTER_NOT_HYDRATED"
       : "MISSING_REQUIRED_GLB",
     path: match || pointer ? relative(root, match ?? pointer).replaceAll("\\", "/") : null,
-    ...(rejected ? { rejectedNodeNames } : {}),
-  };
-});
-const missingExpected = inventory.filter((entry) => entry.status !== "GLB_PRESENT_REQUIRES_VALIDATION");
-const report = {
-  generatedAt: new Date().toISOString(),
-  scope: directories,
-  counts: { scannedFiles: files.length, glb: glbs.length, gitLfsPointers: lfsPointers.length, blend: blends.length, textures: textures.length },
-  productionReadiness: missingExpected.length === 0 && textures.length > 0
-    ? "ASSET_PAYLOADS_FOUND_VALIDATION_REQUIRED"
-    : "BLOCKED_MISSING_REQUIRED_ASSETS",
-  requiredAssets: inventory,
-  missingRequiredAssets: missingExpected.map((entry) => entry.asset),
-  rejectedAssetCandidates: inventory.filter((entry) => entry.status === "REJECTED_WRONG_ASSET_CONTENT"),
-  unverifiedAssetCandidates: inventory.filter((entry) => entry.status === "CONTENT_UNVERIFIED"),
-  unhydratedLfsAssets: inventory.filter((entry) => entry.status === "GIT_LFS_POINTER_NOT_HYDRATED").map((entry) => ({ asset: entry.asset, path: entry.path })),
-  files: files.map((file) => ({ path: relative(root, file).replaceAll("\\", "/"), bytes: statSync(file).size })),
+    ...(rejected ? { rejectedEntries } : {}),
+    ...(match && rejectNodeNamePatterns.length > 0 ? { inspectedNamedEntries: namedEntries } : {}),
+  }
 };
 console.log(JSON.stringify(report, null, 2));
 
