@@ -726,3 +726,48 @@ html[data-camera-mode="photo"] .bw-camera-mode-exit:focus-visible{opacity:1}
 @media(prefers-reduced-motion:reduce){
   .bw-camera-mode-exit{transition:none}
 }
+
+/* Skill-aligned menu refinement: readable hierarchy, predictable touch targets, and short-screen layouts. */
+.bw-main-menu{overscroll-behavior:contain;scrollbar-gutter:stable}
+.bw-menu-content,.bw-menu-intro,.bw-menu-destinations{min-width:0}
+.bw-menu-session-note{border-color:rgba(226,225,210,.18);background:linear-gradient(110deg,rgba(9,16,10,.72),rgba(9,16,10,.48))}
+.bw-menu-session-note small{max-width:58ch;color:rgba(238,232,217,.78)}
+.bw-menu-destination{min-width:0;min-height:120px}
+.bw-menu-destination strong,.bw-menu-destination small{min-width:0;overflow-wrap:anywhere}
+.bw-menu-destination:focus-visible,.bw-menu-primary:focus-visible,.bw-menu-logout:focus-visible{outline:2px solid var(--bw-gold-bright);outline-offset:4px}
+@media(max-height:740px) and (min-width:901px){
+  .bw-main-menu{padding-top:.8rem;padding-bottom:.8rem}
+  .bw-menu-content{gap:clamp(1.5rem,4vw,4rem);padding:1rem 0}
+  .bw-menu-intro h1{margin:.8rem 0;font-size:clamp(2.8rem,5.2vw,5.4rem)}
+  .bw-menu-intro>p:not(.bw-menu-eyebrow){line-height:1.6}
+  .bw-menu-primary{min-height:54px;margin-top:1rem}
+  .bw-menu-session-note{margin-top:.65rem;padding:.55rem .75rem}
+  .bw-menu-principles{margin-top:1rem}
+  .bw-menu-destination{min-height:100px;padding:.8rem 1rem}
+}
+@media(max-width:560px){
+  .bw-menu-account{min-height:40px}
+  .bw-menu-logout{min-height:40px;padding:.45rem .65rem;font-size:.64rem}
+  .bw-menu-presence-count{display:none}
+  .bw-menu-destination{min-height:104px}
+  .bw-menu-destination small{font-size:.68rem;line-height:1.45}
+  .bw-menu-footer{line-height:1.5}
+}
+@media(max-height:560px) and (max-width:900px){
+  .bw-main-menu{grid-template-rows:auto minmax(0,1fr) auto;overflow-y:auto}
+  .bw-menu-content{gap:.85rem;padding:.8rem 0}
+  .bw-menu-intro h1{margin:.5rem 0;font-size:clamp(2rem,6vw,3rem);line-height:1}
+  .bw-menu-intro>p:not(.bw-menu-eyebrow){max-width:60ch;margin:.4rem auto;font-size:.72rem;line-height:1.45}
+  .bw-menu-primary{min-height:46px;margin-top:.6rem}
+  .bw-menu-session-note{margin-top:.5rem;padding:.45rem .65rem}
+  .bw-menu-principles{margin-top:.55rem}
+  .bw-menu-destinations{grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+  .bw-menu-destination{grid-template-columns:28px minmax(0,1fr) 14px;min-height:82px;padding:.55rem}
+  .bw-destination-symbol{width:26px;height:26px;font-size:.85rem}
+  .bw-menu-destination strong{font-size:.88rem}
+  .bw-menu-destination small{font-size:.58rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .bw-menu-primary,.bw-menu-destination{transition:none!important}
+  .bw-menu-primary:hover,.bw-menu-destination:hover{transform:none!important}
+}
