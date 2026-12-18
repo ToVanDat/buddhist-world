@@ -1,5 +1,19 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { TEMPLE_LAYOUT } from "@bw/shared";
 import { findNavmeshRoute, isValidNavmeshData, type NavmeshData } from "./navmesh";
+
+const productionNavmesh = JSON.parse(
+  readFileSync(new URL("../../../../public/assets/navmesh/temple_complex.json", import.meta.url), "utf8"),
+) as NavmeshData;
+
+const primaryTempleLandmarks: Array<[string, [number, number, number]]> = [
+  ["courtyard", TEMPLE_LAYOUT.spawns.courtyard.position],
+  ["main hall", TEMPLE_LAYOUT.spawns.mainHall.position],
+  ["lotus pond north bank", TEMPLE_LAYOUT.spawns.lotusPond.position],
+  ["monk quarters", [TEMPLE_LAYOUT.anchors.monkQuarters[0], 1.2, TEMPLE_LAYOUT.anchors.monkQuarters[2]]],
+  ["sutra library", [TEMPLE_LAYOUT.anchors.sutraLibrary[0], 1.2, TEMPLE_LAYOUT.anchors.sutraLibrary[2]]],
+];
 
 const connectedMesh: NavmeshData = {
   version: 1,
@@ -124,5 +138,18 @@ describe("navmesh validation and routing", () => {
     };
     expect(isValidNavmeshData(missingAdjacency)).toBe(false);
   });
+
+  it("keeps production routes connected from the entrance to core temple destinations", () => {
+    expect(isValidNavmeshData(productionNavmesh)).toBe(true);
+    const entrance = TEMPLE_LAYOUT.spawns.mainEntrance.position;
+    for (const [name, destination] of primaryTempleLandmarks) {
+      expect(
+        findNavmeshRoute(productionNavmesh, entrance, destination),
+        `expected a continuous walkable route from the entrance to ${name}`,
+      ).not.toBeNull();
+    }
+  });
+
+  it.todo("extends authored walkable geometry and navmesh coverage to the stone pagoda district");
 
 });
