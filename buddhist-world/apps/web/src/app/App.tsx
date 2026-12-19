@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { DEFAULT_REGION_ID } from "@bw/shared";
 import { useAuth } from "../stores/auth";
@@ -49,7 +50,7 @@ export function App() {
     <>
       <GameCanvas />
       <WorldAudioManager enabled={screen === "world"} src="/assets/audio/Temple%20chanting%20interior.mp3" volume={audioVolume} onActivateReady={(activate) => { activateWorldAudio.current = activate; }} />
-      {screen === "world" && <HUD onOpenMenu={() => setScreen("menu")} />}
+      {screen === "world" && createPortal(<HUD onOpenMenu={() => setScreen("menu")} />, document.body)}
       <AnimatePresence mode="wait">
         {screen === "menu" && <MainMenu key="menu" displayName={user.displayName ?? user.username}
           onEnter={() => { activateWorldAudio.current?.(); setMenuPrayerOpen(false); setMenuSettingsOpen(false); setScreen("world"); }}
