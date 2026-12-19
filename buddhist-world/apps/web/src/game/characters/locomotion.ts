@@ -102,6 +102,13 @@ const MAX_FRAME_DELTA = 0.05;
 export function resolveFrameDelta(deltaSeconds: number): number {
   return Number.isFinite(deltaSeconds) ? Math.max(0, Math.min(deltaSeconds, MAX_FRAME_DELTA)) : 0;
 }
+
+/** A ground ray can still touch the floor briefly after take-off; upward velocity must block a second jump. */
+export function canPlayerJump(grounded: boolean, verticalVelocity: number, maximumGroundedUpwardSpeed = 0.15): boolean {
+  if (!grounded || !Number.isFinite(verticalVelocity) || !Number.isFinite(maximumGroundedUpwardSpeed)) return false;
+  return verticalVelocity <= Math.max(0, maximumGroundedUpwardSpeed);
+}
+
 const GROUNDED_ACCELERATION = 14;
 const GROUNDED_BRAKING = 18;
 const AIR_ACCELERATION = 5;
