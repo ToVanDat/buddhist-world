@@ -8,7 +8,33 @@ import {
   createSurfaceNoiseTexture,
   createSurfaceNormalTexture,
   createGrassPatchGeometry,
+  resolveTempleStairTread,
 } from "./TempleProceduralGeometry";
+
+describe("main hall stair collision dimensions", () => {
+  it("keeps all six collider tops aligned with their visible stone treads", () => {
+    const treads = Array.from({ length: 6 }, (_, index) => resolveTempleStairTread(index)!);
+    expect(treads.map((tread) => tread.topY)).toEqual([0.8, 0.68, 0.56, 0.44, 0.32, 0.2]);
+    for (const tread of treads) {
+      const colliderTop = tread.topY - tread.colliderHalfHeight + tread.colliderHalfHeight;
+      const visualTop = tread.topY - tread.thickness / 2 + tread.thickness / 2;
+      expect(colliderTop).toBeCloseTo(visualTop, 8);
+      expect(tread.width).toBe(3.4);
+      expect(tread.depth).toBe(1.05);
+      expect(tread.colliderHalfHeight).toBeGreaterThan(tread.thickness / 2);
+    }
+    for (let index = 1; index < treads.length; index += 1) {
+      expect(treads[index - 1]!.centerZ + treads[index - 1]!.depth / 2)
+        .toBeGreaterThan(treads[index]!.centerZ - treads[index]!.depth / 2);
+    }
+  });
+
+  it("rejects indices outside the six authored steps", () => {
+    expect(resolveTempleStairTread(-1)).toBeNull();
+    expect(resolveTempleStairTread(6)).toBeNull();
+    expect(resolveTempleStairTread(1.5)).toBeNull();
+  });
+});
 
 describe("procedural temple geometry", () => {
   it("creates deterministic organic foliage and a gently irregular trunk", () => {
