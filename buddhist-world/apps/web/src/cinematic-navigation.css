@@ -773,13 +773,14 @@ html[data-camera-mode="photo"] .bw-camera-mode-exit:focus-visible{opacity:1}
 }
 
 
-/* Dedicated overlay root: keep interactive HUD outside the WebGL root stacking context. */
-#root{isolation:isolate}
-#root>.stage{position:fixed;inset:0;z-index:0}
-#bw-overlay-root{position:fixed;inset:0;z-index:2147483000;isolation:isolate;pointer-events:none}
-#bw-overlay-root>.bw-hud-top{position:absolute!important;inset:env(safe-area-inset-top,0px) 0 auto!important;width:100%;z-index:1!important;pointer-events:none!important}
+/* Dedicated sibling stacking contexts: WebGL stays interactive, UI controls stay above it. */
+html,body{isolation:auto}
+#root{position:relative;z-index:0;isolation:isolate}
+#root>.stage{position:fixed;inset:0;z-index:0!important}
+#bw-overlay-root{position:fixed!important;inset:0!important;z-index:2147483647!important;isolation:isolate;pointer-events:none!important}
+#bw-overlay-root>.bw-hud-top{position:absolute!important;inset:env(safe-area-inset-top,0px) 0 auto!important;width:100%;z-index:2147483647!important;pointer-events:none!important}
 #bw-overlay-root>.bw-hud-top>.bw-hud-location{pointer-events:none!important}
-#bw-overlay-root>.bw-hud-top>.bw-hud-primary-actions{position:relative;z-index:1;pointer-events:auto!important}
+#bw-overlay-root>.bw-hud-top>.bw-hud-primary-actions{position:relative;z-index:2147483647!important;pointer-events:auto!important}
 #bw-overlay-root>.bw-hud-top>.bw-hud-primary-actions>*{pointer-events:auto!important}
-#bw-overlay-root>.bw-hud-top .bw-hud-primary-actions button{position:relative;z-index:1;pointer-events:auto!important;touch-action:manipulation}
+#bw-overlay-root>.bw-hud-top .bw-hud-primary-actions button{position:relative;z-index:2147483647!important;pointer-events:auto!important;touch-action:manipulation}
 #bw-overlay-root>.bw-hud-top>.bw-camera-mode-exit{pointer-events:auto!important}
