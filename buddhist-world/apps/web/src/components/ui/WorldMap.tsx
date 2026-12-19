@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cancelPendingFocusRestore, restoreFocusAfterCommit } from "./focusRestore";
 import { findNearestNavmeshPoint, findNavmeshRoute, isValidNavmeshData, type NavmeshData, type NavmeshRoute } from "../../game/navigation/navmesh";
 import { DEFAULT_REGION_ID, REGIONS } from "@bw/shared";
 import { useGame } from "../../stores/game";
@@ -30,6 +31,7 @@ function clampPoint(point: { x: number; y: number }) {
 
 export function WorldMap({ onClose }: WorldMapProps) {
   const dialogRef = useRef<HTMLElement | null>(null);
+  const focusRestoreFrame = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const regionId = useNet((state) => state.regionId);
@@ -107,6 +109,7 @@ export function WorldMap({ onClose }: WorldMapProps) {
     : "";
 
   useEffect(() => {
+    cancelPendingFocusRestore(focusRestoreFrame);
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
@@ -136,7 +139,7 @@ export function WorldMap({ onClose }: WorldMapProps) {
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      previousFocus?.focus();
+      restoreFocusAfterCommit(previousFocus, focusRestoreFrame);
     };
   }, []);
 
