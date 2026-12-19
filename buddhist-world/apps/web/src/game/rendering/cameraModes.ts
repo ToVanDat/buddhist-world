@@ -38,8 +38,10 @@ export function resolveCameraObstructionDistance(
   const desired = Number.isFinite(desiredDistance) ? Math.max(0, desiredDistance) : 0;
   if (hitDistance === null || !Number.isFinite(hitDistance)) return desired;
   const safePadding = Number.isFinite(padding) ? Math.max(0, padding) : 0.25;
-  const safeMinimum = Number.isFinite(minimumDistance) ? Math.max(0, minimumDistance) : 0.15;
-  return Math.min(desired, Math.max(safeMinimum, hitDistance - safePadding));
+  // Never force the camera beyond a very close hit: doing so puts it inside the wall.
+  // minimumDistance is intentionally not used as a lower bound when an obstruction
+  // is closer than that distance; zero is safer than crossing the collision surface.
+  return Math.min(desired, Math.max(0, hitDistance - safePadding));
 }
 
 /** Exponential damping for cinematic FOV transitions; stable across frame rates. */
