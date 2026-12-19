@@ -785,10 +785,11 @@ html,body{isolation:auto}
 #root>.stage{position:fixed;inset:0;z-index:0!important}
 #bw-overlay-root{position:fixed!important;inset:0!important;z-index:2147483647!important;isolation:isolate;pointer-events:none!important}
 #bw-overlay-root>:not(.bw-hud-top){pointer-events:auto!important}
-#bw-overlay-root>.bw-hud-top{position:absolute!important;inset:env(safe-area-inset-top,0px) 0 auto!important;width:100%;z-index:2147483647!important;pointer-events:auto!important}
+#bw-overlay-root>.bw-hud-top{position:absolute!important;inset:env(safe-area-inset-top,0px) 0 auto!important;width:100%;z-index:2147483647!important;pointer-events:none!important}
 #bw-overlay-root>.bw-hud-top>.bw-hud-location{pointer-events:none!important}
 #bw-overlay-root>.bw-hud-top>.bw-hud-primary-actions{position:relative;z-index:2147483647!important;pointer-events:auto!important}
-#bw-overlay-root>.bw-hud-top>.bw-hud-primary-actions>*{pointer-events:auto!important}
+#bw-overlay-root>.bw-hud-top>.bw-hud-primary-actions,
+#bw-overlay-root>.bw-hud-top>.bw-hud-primary-actions *{pointer-events:auto!important}
 #bw-overlay-root>.bw-hud-top .bw-hud-primary-actions button{position:relative;z-index:2147483647!important;pointer-events:auto!important;touch-action:manipulation}
 #bw-overlay-root>.bw-hud-top>.bw-camera-mode-exit{pointer-events:auto!important}
 
