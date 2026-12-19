@@ -148,7 +148,7 @@ describe("authored temple navmesh asset", () => {
   it("loads the checked-in temple mesh with strict manifold adjacency", () => {
     const authored = loadRegionNavmesh("temple_complex");
     expect(authored).not.toBeNull();
-    expect(authored?.vertices.length).toBe(137);
+    expect(authored?.vertices.length).toBe(145);
     expect(authored?.polygons.length).toBe(210);
     const mainEntrance = [0, 1.2, 20] as const;
     const courtyard = [0, 1.2, 0] as const;
