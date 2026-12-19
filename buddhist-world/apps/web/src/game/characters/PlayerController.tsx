@@ -22,6 +22,7 @@ import {
   isPlayerWading,
   resolveHorizontalVelocity,
   resolveFrameDelta,
+  resolveFiniteYaw,
 } from "./locomotion";
 
 const PLAYER_MODEL_URL = import.meta.env.VITE_PLAYER_MODEL_URL?.trim() || "/assets/characters/char_main_monk.glb";
@@ -42,7 +43,7 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
   const footstepAudio = useRef<HTMLAudioElement | null>(null);
   const footstepEnvelope = useRef(0);
   const { world, rapier } = useRapier();
-  const facing = useRef(startYaw);
+  const facing = useRef(resolveFiniteYaw(startYaw));
   const sendAcc = useRef(0);
   const positionAcc = useRef(0);
   // Static world-interaction lookups do not need to scan on every render frame.
@@ -78,10 +79,11 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
 
   // A new region spawn remounts this controller; align orbit camera and avatar yaw.
   useEffect(() => {
-    facing.current = startYaw;
-    useGame.getState().setPlayerYaw(startYaw);
-    input.yaw = startYaw;
-    if (visual.current) visual.current.rotation.y = startYaw;
+    const safeYaw = resolveFiniteYaw(startYaw);
+    facing.current = safeYaw;
+    useGame.getState().setPlayerYaw(safeYaw);
+    input.yaw = safeYaw;
+    if (visual.current) visual.current.rotation.y = safeYaw;
   }, [startYaw]);
 
   useFrame((state, dtRaw) => {
@@ -117,6 +119,8 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     );
     const grounded = !!world.castRay(ray, GROUND_PROBE_DISTANCE, true, undefined, undefined, undefined, b);
     const currentPosition: Vec3 = [t.x, t.y, t.z];
+    // Keep camera and movement math finite even if an input source supplies a bad yaw.
+    input.yaw = resolveFiniteYaw(input.yaw, facing.current);
     const game = useGame.getState();
     interactionProbeAcc.current += dt;
     if (interactionProbeAcc.current >= 0.1) {
