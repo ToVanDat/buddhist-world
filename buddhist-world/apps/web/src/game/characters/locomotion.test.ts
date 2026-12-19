@@ -16,9 +16,13 @@ import {
 } from "./locomotion";
 
 describe("player yaw validation", () => {
-  it("normalizes finite angles into the stable [-PI, PI] range", () => {
+  it("normalizes finite angles into the stable half-open [-PI, PI) range", () => {
+    expect(resolveFiniteYaw(Math.PI)).toBeCloseTo(-Math.PI);
+    expect(resolveFiniteYaw(-Math.PI)).toBeCloseTo(-Math.PI);
     expect(resolveFiniteYaw(Math.PI * 3)).toBeCloseTo(-Math.PI);
+    expect(resolveFiniteYaw(-Math.PI * 3)).toBeCloseTo(-Math.PI);
     expect(resolveFiniteYaw(Math.PI / 2)).toBeCloseTo(Math.PI / 2);
+    expect(resolveFiniteYaw(-Math.PI / 2)).toBeCloseTo(-Math.PI / 2);
   });
 
   it("uses a finite fallback for malformed server or input angles", () => {
