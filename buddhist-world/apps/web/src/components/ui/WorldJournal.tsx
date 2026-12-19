@@ -91,7 +91,12 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
       }
     } catch (cause) {
       if (loadFenceRef.current.isCurrent(operation)) {
-        setError(cause instanceof Error ? cause.message : "Dữ liệu thế giới chưa sẵn sàng. Hãy áp dụng migration 002_world_content.sql.");
+        // Do not diagnose a database migration from a transport or unexpected runtime error.
+        setError(
+          cause instanceof Error && cause.message.trim()
+            ? cause.message
+            : "Không thể tải hành trình lúc này. Hãy kiểm tra kết nối và thử làm mới.",
+        );
       }
     } finally {
       if (loadFenceRef.current.isCurrent(operation)) setLoading(false);
