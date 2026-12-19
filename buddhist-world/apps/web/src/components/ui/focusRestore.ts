@@ -1,4 +1,4 @@
-type PendingFocusFrame = { current: number | null };
+type PendingFocusFrame = { current: number | null; target?: HTMLElement | null };
 
 /**
  * Defer focus restoration until React has finished committing an unmount.
@@ -16,9 +16,14 @@ export function restoreFocusAfterCommit(
   target: HTMLElement | null,
   frame: PendingFocusFrame,
 ): void {
+  // React StrictMode replays effect setup/cleanup in development. Preserve the
+  // first opener across that replay instead of capturing the dialog's close
+  // button during the second setup.
+  if (frame.target === undefined) frame.target = target;
   cancelPendingFocusRestore(frame);
   frame.current = window.requestAnimationFrame(() => {
     frame.current = null;
-    if (target?.isConnected) target.focus({ preventScroll: true });
+    if (frame.target?.isConnected) frame.target.focus({ preventScroll: true });
+    frame.target = undefined;
   });
 }
