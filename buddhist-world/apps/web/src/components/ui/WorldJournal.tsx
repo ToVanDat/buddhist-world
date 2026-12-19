@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cancelPendingFocusRestore, restoreFocusAfterCommit } from "./focusRestore";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "../../stores/auth";
 import { useGame } from "../../stores/game";
@@ -41,6 +42,7 @@ async function api(path: string, init?: RequestInit) {
 
 export function WorldJournal({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLElement>(null);
+  const focusRestoreFrame = useRef<number | null>(null);
   const loadFenceRef = useRef(new AsyncOperationFence());
   const mutationFenceRef = useRef(new AsyncOperationFence());
   const mutationGateRef = useRef(new AsyncMutationGate());
@@ -110,6 +112,7 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
+    cancelPendingFocusRestore(focusRestoreFrame);
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
     function onKeyDown(event: KeyboardEvent) {
@@ -136,7 +139,7 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      previousFocus?.focus();
+      restoreFocusAfterCommit(previousFocus, focusRestoreFrame);
     };
   }, []);
 
