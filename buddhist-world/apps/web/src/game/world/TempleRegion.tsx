@@ -10,6 +10,7 @@ import { useWorldEnvironment } from "../../stores/worldEnvironment";
 import { TEMPLE_LAYOUT } from "@bw/shared";
 import { TEMPLE_COLUMN_COLLIDER_RADIUS } from "../characters/locomotion";
 import { TREE_LOD_DISTANCES, resolveGrassDensity, resolveGrassVisibleDistance } from "./vegetationQuality";
+import { resolveTempleStairTread } from "./TempleProceduralGeometry";
 import { resolveArchitectureSegments, resolveMountainColliderSegments, resolveMountainLodDistances, resolveMountainSegments } from "./assetQuality";
 import { TempleRoofTileField } from "./TempleRoofTiles";
 import { LotusPondDetails } from "./LotusPondDetails";
@@ -324,26 +325,24 @@ function MainHall({ maps, showProceduralVisuals }: { maps: SurfaceMaps; showProc
       </mesh>
       <CurvedRoof width={22.5} depth={16.8} rise={3.2} y={8.25} color="#563a30" texture={maps.roof} normalTexture={maps.roofNormal} />
       <CurvedRoof width={17.2} depth={13.5} rise={2.35} y={10.65} color="#684637" texture={maps.roof} normalTexture={maps.roofNormal} />
-      {/* Six descending treads. Collider boxes overlap slightly in height and depth
-          to avoid hairline physics gaps while keeping each visible tread top exact. */}
+      {/* Shared dimensions keep visible stone treads and Rapier support surfaces aligned. */}
       <RigidBody type="fixed" colliders={false}>
         {Array.from({ length: 6 }, (_, index) => {
-          const treadTop = 0.8 - index * 0.12;
-          const colliderHalfHeight = 0.08;
+          const tread = resolveTempleStairTread(index)!;
           return (
             <CuboidCollider
               key={index}
-              args={[1.7, colliderHalfHeight, 0.525]}
-              position={[0, treadTop - colliderHalfHeight, 7.2 + index * 0.85]}
+              args={[tread.width / 2, tread.colliderHalfHeight, tread.depth / 2]}
+              position={[0, tread.topY - tread.colliderHalfHeight, tread.centerZ]}
             />
           );
         })}
       </RigidBody>
       {Array.from({ length: 6 }, (_, index) => {
-        const treadTop = 0.8 - index * 0.12;
+        const tread = resolveTempleStairTread(index)!;
         return (
-          <mesh key={index} position={[0, treadTop - 0.06, 7.2 + index * 0.85]} castShadow receiveShadow>
-            <boxGeometry args={[3.4, 0.12, 1.05]} />
+          <mesh key={index} position={[0, tread.topY - tread.thickness / 2, tread.centerZ]} castShadow receiveShadow>
+            <boxGeometry args={[tread.width, tread.thickness, tread.depth]} />
             <meshStandardMaterial color="#8e8575" map={maps.stone} roughness={0.94} bumpMap={maps.stone} bumpScale={0.055} />
           </mesh>
         );
