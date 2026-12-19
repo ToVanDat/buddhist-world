@@ -27,6 +27,7 @@ import {
 const PLAYER_MODEL_URL = import.meta.env.VITE_PLAYER_MODEL_URL?.trim() || "/assets/characters/char_main_monk.glb";
 import { useGame } from "../../stores/game";
 import { CAMERA_MODE_PROFILES, resolveCameraDistance, resolveCameraObstructionDistance, resolveCameraFov } from "../rendering/cameraModes";
+import { resolveAudioEnvelope } from "../audio/worldAudio";
 
 const WALK = 4.2, RUN = 7.2, JUMP_V = 6;
 const MEDITATION_APPROACH_SPEED = 2.1;
@@ -39,6 +40,7 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
   const body = useRef<RapierRigidBody>(null);
   const visual = useRef<Group>(null);
   const footstepAudio = useRef<HTMLAudioElement | null>(null);
+  const footstepEnvelope = useRef(0);
   const { world, rapier } = useRapier();
   const facing = useRef(startYaw);
   const sendAcc = useRef(0);
@@ -56,10 +58,14 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     const audio = new Audio("/assets/audio/buddist_monk_chain.mp3");
     audio.loop = true;
     audio.preload = "auto";
-    audio.volume = useSettings.getState().footstepVolume;
+    audio.volume = 0;
     footstepAudio.current = audio;
     const onVisibilityChange = () => {
-      if (document.visibilityState !== "visible") audio.pause();
+      if (document.visibilityState !== "visible") {
+        footstepEnvelope.current = 0;
+        audio.volume = 0;
+        audio.pause();
+      }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
@@ -218,11 +224,18 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
       const volume = useSettings.getState().footstepVolume;
       const shouldPlayFootsteps = volume > 0 && grounded && actualMoving && !actionNow &&
         (typeof document === "undefined" || document.visibilityState === "visible");
-      footsteps.volume = volume;
+      // A short envelope prevents clicks and abrupt ambience cuts when the player
+      // starts/stops, changes movement state, or lowers the footstep volume.
+      footstepEnvelope.current = resolveAudioEnvelope(
+        footstepEnvelope.current,
+        shouldPlayFootsteps ? volume : 0,
+        dt,
+      );
+      footsteps.volume = footstepEnvelope.current;
       footsteps.playbackRate = running ? 1.2 : 1;
       if (shouldPlayFootsteps) {
         if (footsteps.paused) void footsteps.play().catch(() => {});
-      } else if (!footsteps.paused) {
+      } else if (!footsteps.paused && footstepEnvelope.current < 0.012) {
         footsteps.pause();
       }
     }
