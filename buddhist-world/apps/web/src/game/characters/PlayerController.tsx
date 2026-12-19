@@ -12,6 +12,7 @@ import { PlaceholderAvatar } from "./PlaceholderAvatar";
 import { GLBAvatarWithFallback } from "./GLBAvatar";
 import {
   GROUND_PROBE_DISTANCE,
+  canPlayerJump,
   PLAYER_CAPSULE_HALF_EXTENT,
   PLAYER_CAPSULE_HALF_HEIGHT,
   PLAYER_CAPSULE_RADIUS,
@@ -202,7 +203,7 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
     if (meditationApproach.current) speed = 0;
     const v = b.linvel();
     let vy = v.y;
-    if (!controlsBlocked && input.jumpQueued && grounded) vy = JUMP_V;
+    if (!controlsBlocked && input.jumpQueued && canPlayerJump(grounded, v.y)) vy = JUMP_V;
     input.jumpQueued = false;
     const horizontalVelocity = actionNow ? [0, 0] as [number, number] : resolveHorizontalVelocity([v.x, v.z], [dx * speed, dz * speed], dt, grounded);
     if (!meditationApproach.current) {
