@@ -157,5 +157,12 @@ describe("authored temple navmesh asset", () => {
     expect(findNavmeshPath(authored!, mainEntrance, courtyard)).not.toBeNull();
     expect(findNavmeshPath(authored!, courtyard, mainHall)).not.toBeNull();
     expect(findNavmeshPath(authored!, courtyard, lotusNorthBank)).not.toBeNull();
+    const stonePagoda = [-30, 1.2, -58] as const;
+    const pagodaRoute = findNavmeshPath(authored!, mainEntrance, stonePagoda);
+    expect(pagodaRoute).not.toBeNull();
+    expect(pagodaRoute?.[0]?.[0]).toBeCloseTo(mainEntrance[0]);
+    expect(pagodaRoute?.[0]?.[2]).toBeCloseTo(mainEntrance[2]);
+    expect(pagodaRoute?.at(-1)?.[0]).toBeCloseTo(stonePagoda[0]);
+    expect(pagodaRoute?.at(-1)?.[2]).toBeCloseTo(stonePagoda[2]);
   });
 });
