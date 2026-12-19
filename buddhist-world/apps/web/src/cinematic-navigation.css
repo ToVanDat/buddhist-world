@@ -773,19 +773,12 @@ html[data-camera-mode="photo"] .bw-camera-mode-exit:focus-visible{opacity:1}
 }
 
 
-/* Runtime layering fix: this stylesheet loads after styles.css, so the final
-   HUD/renderer stacking contract must be declared here, after legacy HUD rules. */
+/* Dedicated overlay root: keep interactive HUD outside the WebGL root stacking context. */
 #root{isolation:isolate}
 #root>.stage{position:fixed;inset:0;z-index:0}
-#root>.bw-hud-top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:2147483000;isolation:isolate;pointer-events:none}
-#root>.bw-hud-top>.bw-hud-primary-actions{position:relative;z-index:1;pointer-events:auto}
-#root>.bw-hud-top>.bw-hud-primary-actions>*{pointer-events:auto}
-#root>.bw-hud-top .bw-hud-primary-actions button{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation}
-
-
-/* The HUD is portaled to body so it is not trapped in the WebGL app root's
-   stacking context. Keep the portal above #root while preserving canvas input. */
-body>.bw-hud-top{position:fixed!important;inset:env(safe-area-inset-top,0px) 0 auto!important;z-index:2147483000!important;isolation:isolate;pointer-events:none}
-body>.bw-hud-top>.bw-hud-primary-actions{position:relative;z-index:1;pointer-events:auto}
-body>.bw-hud-top>.bw-hud-primary-actions>*{pointer-events:auto}
-body>.bw-hud-top .bw-hud-primary-actions button{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation}
+#bw-overlay-root{position:fixed;inset:0;z-index:2147483000;isolation:isolate;pointer-events:none}
+#bw-overlay-root>.bw-hud-top{position:absolute!important;inset:env(safe-area-inset-top,0px) 0 auto!important;width:100%;z-index:1!important;pointer-events:auto!important}
+#bw-overlay-root>.bw-hud-top>.bw-hud-location{pointer-events:none}
+#bw-overlay-root>.bw-hud-top>.bw-hud-primary-actions{position:relative;z-index:1;pointer-events:auto}
+#bw-overlay-root>.bw-hud-top>.bw-hud-primary-actions>*{pointer-events:auto}
+#bw-overlay-root>.bw-hud-top .bw-hud-primary-actions button{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation}
