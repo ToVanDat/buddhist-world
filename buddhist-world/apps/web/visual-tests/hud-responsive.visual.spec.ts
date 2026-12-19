@@ -185,6 +185,14 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
     await page.screenshot({ path: testInfo.outputPath(tab.file), fullPage: true });
     screenshots.push(tab.file);
   }
+  await settings.getByRole("button", { name: "Khôi phục mặc định" }).click();
+  await expect(settings.getByRole("button", { name: "Tự động" })).toHaveAttribute("aria-pressed", "true");
+  await expect(settings.getByRole("button", { name: "Thủ công" })).toHaveAttribute("aria-pressed", "false");
+  await settings.getByRole("button", { name: "Âm thanh" }).click();
+  await expect(settings.getByLabel("Âm lượng không gian chùa, tụng niệm và âm thanh tương tác")).toHaveValue("0.22");
+  await expect(settings.getByLabel("Âm lượng tiếng bước chân")).toHaveValue("0.32");
+  await settings.getByRole("button", { name: "Điều khiển" }).click();
+  await expect(settings.getByLabel("Độ nhạy camera")).toHaveValue("1");
   await settings.getByRole("button", { name: "Hoàn tất" }).click();
   await expect(settings).toBeHidden();
 
