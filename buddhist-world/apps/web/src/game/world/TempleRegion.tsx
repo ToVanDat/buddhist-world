@@ -8,6 +8,7 @@ import { WindSway } from "../lighting/WindSway";
 import { useSettings } from "../../stores/settings";
 import { useWorldEnvironment } from "../../stores/worldEnvironment";
 import { TEMPLE_LAYOUT } from "@bw/shared";
+import { TEMPLE_COLUMN_COLLIDER_RADIUS } from "../characters/locomotion";
 import { TREE_LOD_DISTANCES, resolveGrassDensity, resolveGrassVisibleDistance } from "./vegetationQuality";
 import { resolveArchitectureSegments, resolveMountainColliderSegments, resolveMountainLodDistances, resolveMountainSegments } from "./assetQuality";
 import { TempleRoofTileField } from "./TempleRoofTiles";
@@ -78,7 +79,7 @@ type TempleColumnSpec = { x: number; z: number; height: number };
 function TempleColumnCollider({ x, z, height }: TempleColumnSpec) {
   // Round collision keeps the player from snagging on the square corners of
   // a box collider when brushing past the visually cylindrical wooden pillars.
-  const radius = 0.43;
+  const radius = TEMPLE_COLUMN_COLLIDER_RADIUS;
   const halfSegment = Math.max(0, height / 2 - radius);
   return (
     <RigidBody type="fixed" colliders={false} position={[x, height / 2, z]}>
