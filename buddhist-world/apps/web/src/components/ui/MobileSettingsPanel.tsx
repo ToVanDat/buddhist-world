@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { cancelPendingFocusRestore, restoreFocusAfterCommit } from "./focusRestore";
 import { motion, useReducedMotion } from "framer-motion";
 import { capQuality, detectInitialQuality, PROFILES, type Quality } from "../../game/rendering/quality";
 import type { CameraMode } from "../../game/rendering/cameraModes";
@@ -17,6 +18,7 @@ const QUALITY_HINT: Record<Quality, string> = {
 
 export function MobileSettingsPanel({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLElement>(null);
+  const focusRestoreFrame = useRef<number | null>(null);
   const [section, setSection] = useState<SettingsSection>("graphics");
   const reduceMotion = useReducedMotion();
   const quality = useSettings((state) => state.quality);
@@ -35,6 +37,7 @@ export function MobileSettingsPanel({ onClose }: { onClose: () => void }) {
   const maximumQuality = detectInitialQuality();
 
   useEffect(() => {
+    cancelPendingFocusRestore(focusRestoreFrame);
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLElement>("button, select, input")?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
@@ -47,7 +50,7 @@ export function MobileSettingsPanel({ onClose }: { onClose: () => void }) {
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => { document.removeEventListener("keydown", onKeyDown); previousFocus?.focus(); };
+    return () => { document.removeEventListener("keydown", onKeyDown); restoreFocusAfterCommit(previousFocus, focusRestoreFrame); };
   }, [onClose]);
 
   return <motion.div className="bw-settings-backdrop" data-ui onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
