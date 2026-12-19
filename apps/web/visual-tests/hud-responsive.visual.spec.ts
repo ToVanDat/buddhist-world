@@ -44,14 +44,6 @@ async function assertNoHorizontalOverflow(page: Page) {
   return dimensions;
 }
 
-
-async function openUtilityAction(page: Page, label: string) {
-  await page.getByRole("button", { name: "Mở tiện ích" }).click();
-  const menu = page.getByRole("group", { name: "Tiện ích và tài khoản" });
-  await expect(menu).toBeVisible();
-  await menu.getByRole("button", { name: new RegExp(label) }).click();
-}
-
 async function assertInsideViewport(page: Page, selector: string, inset = 8) {
   const viewport = page.viewportSize()!;
   const boxes = await page.locator(selector).evaluateAll((elements) => elements.map((element) => {
@@ -113,15 +105,20 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   const pageSize = await assertNoHorizontalOverflow(page);
 
   const hudButtons = page.locator(".bw-hud-actions > button:not(.bw-dev-action):not(.bw-logout):visible");
-  // The current world-first HUD keeps two primary actions visible and groups
-  // secondary destinations (settings, journal, map, community and profile) in
-  // the accessible utility menu. Assert the actual interaction model rather
-  // than the superseded six-button layout.
-  await expect(hudButtons).toHaveCount(2);
-  await expect(page.getByRole("button", { name: "Mở menu chính" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mở niệm Phật" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mở tiện ích" })).toBeVisible();
-  const hudBoxes = await assertInsideViewport(page, ".bw-hud-actions > button:not(.bw-dev-action):visible, .bw-hud-actions .bw-utility-trigger:visible", 6);
+  const isMobile = page.viewportSize()!.width < 768;
+  // The visitor HUD exposes six primary actions. Account sign-out remains in the main menu.
+  await expect(hudButtons).toHaveCount(6);
+  for (const label of [
+    "Mở menu chính",
+    "Mở niệm Phật",
+    "Mở cài đặt",
+    "Mở hành trình",
+    "Mở nhóm tham quan",
+    "Mở hồ sơ khách tham quan",
+  ]) {
+    await expect(page.getByRole("button", { name: label })).toBeVisible();
+  }
+  const hudBoxes = await assertInsideViewport(page, ".bw-hud-actions > button:not(.bw-dev-action):visible", 6);
   for (let i = 0; i < hudBoxes.length; i++) {
     for (let j = i + 1; j < hudBoxes.length; j++) {
       const a = hudBoxes[i]!, b = hudBoxes[j]!;
@@ -138,7 +135,7 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   await expect(hint).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("bw.player.onboarding-dismissed.v1") ?? sessionStorage.getItem("bw.player.onboarding-dismissed.v1"))).toBe("1");
 
-  await openUtilityAction(page, "Cài đặt");
+  await page.getByRole("button", { name: "Mở cài đặt" }).click();
   const settings = page.getByRole("dialog", { name: "Cài đặt" });
   await expect(settings).toBeVisible();
   await page.waitForTimeout(50);
@@ -169,7 +166,7 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   await settings.getByRole("button", { name: "Hoàn tất" }).click();
   await expect(settings).toBeHidden();
 
-  await openUtilityAction(page, "Hành trình");
+  await page.getByRole("button", { name: "Mở hành trình" }).click();
   const journal = page.getByRole("dialog", { name: "Hành trình của bạn" });
   await expect(journal).toBeVisible();
   await page.waitForTimeout(40);
