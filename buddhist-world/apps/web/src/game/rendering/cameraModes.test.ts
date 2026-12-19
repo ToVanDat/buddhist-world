@@ -16,10 +16,12 @@ describe("cinematic camera modes", () => {
     expect(resolveCameraDistance("gameplay", 99)).toBe(14);
     expect(resolveCameraDistance("cinematic", 2)).toBe(9);
   });
-  it("shortens the follow camera before a Rapier obstruction", () => {
+  it("keeps the camera on the player side of a Rapier obstruction", () => {
     expect(resolveCameraObstructionDistance(10, null)).toBe(10);
     expect(resolveCameraObstructionDistance(10, 4)).toBe(3.75);
-    expect(resolveCameraObstructionDistance(10, 0.1)).toBe(0.15);
+    expect(resolveCameraObstructionDistance(10, 0.1)).toBe(0);
+    expect(resolveCameraObstructionDistance(10, 0)).toBe(0);
+    expect(resolveCameraObstructionDistance(10, 0.1, 0.02)).toBeCloseTo(0.08);
     expect(resolveCameraObstructionDistance(10, Number.NaN)).toBe(10);
     expect(resolveCameraObstructionDistance(Number.NaN, 4)).toBe(0);
   });
