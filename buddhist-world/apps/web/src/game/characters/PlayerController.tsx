@@ -28,7 +28,7 @@ import {
 
 const PLAYER_MODEL_URL = import.meta.env.VITE_PLAYER_MODEL_URL?.trim() || "/assets/characters/char_main_monk.glb";
 import { useGame } from "../../stores/game";
-import { CAMERA_MODE_PROFILES, resolveCameraDistance, resolveCameraObstructionDistance, resolveCameraFov } from "../rendering/cameraModes";
+import { CAMERA_MODE_PROFILES, resolveCameraDistance, resolveCameraObstructionDistance, resolveCameraFov, resolveCameraPitch } from "../rendering/cameraModes";
 import { resolveAudioEnvelope } from "../audio/worldAudio";
 
 const WALK = 4.2, RUN = 7.2, JUMP_V = 6;
@@ -247,6 +247,7 @@ export function PlayerController({ start, startYaw }: { start: Vec3; startYaw: n
 
     const cameraMode = useGame.getState().cameraMode;
     const cameraProfile = CAMERA_MODE_PROFILES[cameraMode];
+    input.pitch = resolveCameraPitch(input.pitch);
     const cameraDistance = resolveCameraDistance(cameraMode, input.distance);
     const cp = Math.cos(input.pitch);
     _look.set(t.x, t.y + cameraProfile.lookHeight, t.z);
