@@ -771,3 +771,13 @@ html[data-camera-mode="photo"] .bw-camera-mode-exit:focus-visible{opacity:1}
   .bw-menu-primary,.bw-menu-destination{transition:none!important}
   .bw-menu-primary:hover,.bw-menu-destination:hover{transform:none!important}
 }
+
+
+/* Runtime layering fix: this stylesheet loads after styles.css, so the final
+   HUD/renderer stacking contract must be declared here, after legacy HUD rules. */
+#root{isolation:isolate}
+#root>.stage{position:fixed;inset:0;z-index:0}
+#root>.bw-hud-top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:2147483000;isolation:isolate;pointer-events:none}
+#root>.bw-hud-top>.bw-hud-primary-actions{position:relative;z-index:1;pointer-events:auto}
+#root>.bw-hud-top>.bw-hud-primary-actions>*{pointer-events:auto}
+#root>.bw-hud-top .bw-hud-primary-actions button{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation}
