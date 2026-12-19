@@ -33,7 +33,7 @@ export function resolveCameraObstructionDistance(
   desiredDistance: number,
   hitDistance: number | null,
   padding = 0.25,
-  minimumDistance = 0.15,
+  _minimumDistance = 0.15,
 ): number {
   const desired = Number.isFinite(desiredDistance) ? Math.max(0, desiredDistance) : 0;
   if (hitDistance === null || !Number.isFinite(hitDistance)) return desired;
