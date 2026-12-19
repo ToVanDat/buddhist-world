@@ -4,6 +4,8 @@ import * as THREE from "three";
 export interface TempleStairTread {
   centerZ: number;
   topY: number;
+  meshCenterY: number;
+  colliderCenterY: number;
   width: number;
   depth: number;
   thickness: number;
@@ -16,6 +18,8 @@ export function resolveTempleStairTread(index: number): TempleStairTread | null 
   return {
     centerZ: 7.2 + index * 0.85,
     topY: 0.8 - index * 0.12,
+    meshCenterY: 0.8 - index * 0.12 - 0.12 / 2,
+    colliderCenterY: 0.8 - index * 0.12 - 0.08,
     width: 3.4,
     depth: 1.05,
     thickness: 0.12,
