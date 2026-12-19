@@ -785,3 +785,23 @@ html,body{isolation:auto}
 #bw-overlay-root>.bw-hud-top>.bw-hud-primary-actions>*{pointer-events:auto!important}
 #bw-overlay-root>.bw-hud-top .bw-hud-primary-actions button{position:relative;z-index:2147483647!important;pointer-events:auto!important;touch-action:manipulation}
 #bw-overlay-root>.bw-hud-top>.bw-camera-mode-exit{pointer-events:auto!important}
+
+/* Compact-phone refinement: preserve readable destinations and account controls on short screens. */
+@media(max-width:380px){
+  .bw-menu-header{gap:.35rem}
+  .bw-menu-brand{min-width:0;gap:.4rem}
+  .bw-menu-brand>span:last-child{min-width:0}
+  .bw-menu-brand small{letter-spacing:.1em;white-space:nowrap}
+  .bw-menu-brand strong{font-size:.54rem;letter-spacing:.1em}
+  .bw-menu-player{display:none}
+  .bw-menu-account{flex:0 0 auto;gap:.25rem}
+  .bw-menu-logout{min-height:44px;padding:.4rem .55rem}
+}
+@media(max-height:560px) and (max-width:560px){
+  .bw-menu-destinations{grid-template-columns:1fr;gap:.35rem}
+  .bw-menu-destination{grid-template-columns:32px minmax(0,1fr) 16px;min-height:58px;padding:.4rem .6rem}
+  .bw-menu-destination small{display:none}
+  .bw-menu-destination strong{font-size:.88rem}
+  .bw-destination-symbol{width:28px;height:28px}
+}
+
