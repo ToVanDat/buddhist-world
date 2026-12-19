@@ -7,6 +7,23 @@ export interface WorldAudioSpatial {
   listener: Vec3;
 }
 
+/**
+ * Smooth a looping ambience/footstep envelope without allocating audio nodes.
+ * Invalid inputs are treated as silence; time steps are bounded after tab stalls.
+ */
+export function resolveAudioEnvelope(
+  current: number,
+  target: number,
+  deltaSeconds: number,
+  smoothing = 12,
+): number {
+  const from = Number.isFinite(current) ? Math.max(0, Math.min(1, current)) : 0;
+  const to = Number.isFinite(target) ? Math.max(0, Math.min(1, target)) : 0;
+  const dt = Number.isFinite(deltaSeconds) ? Math.max(0, Math.min(0.1, deltaSeconds)) : 0;
+  const rate = Number.isFinite(smoothing) ? Math.max(0, Math.min(40, smoothing)) : 12;
+  return from + (to - from) * (1 - Math.exp(-rate * dt));
+}
+
 let audioContext: AudioContext | null = null;
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined" || typeof AudioContext === "undefined") return null;
