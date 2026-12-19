@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resolveAudioEnvelope } from "./worldAudio";
 
 function createAudioContextMock() {
   const destination = {};
@@ -45,6 +46,25 @@ function createAudioContextMock() {
   };
   return { context, destination, panner, oscillator, gain, bufferSource, decodedBuffer };
 }
+
+describe("looping audio envelope", () => {
+  it("fades toward the target without an abrupt volume step", () => {
+    const first = resolveAudioEnvelope(0, 0.32, 1 / 60);
+    const second = resolveAudioEnvelope(first, 0.32, 1 / 60);
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(0.32);
+    expect(second).toBeGreaterThan(first);
+    expect(second).toBeLessThan(0.32);
+  });
+
+  it("fades out and clamps invalid values and long frame stalls", () => {
+    const faded = resolveAudioEnvelope(0.32, 0, 1 / 30);
+    expect(faded).toBeGreaterThan(0);
+    expect(faded).toBeLessThan(0.32);
+    expect(resolveAudioEnvelope(Number.NaN, 2, 1)).toBeCloseTo(1 - Math.exp(-1.2));
+    expect(resolveAudioEnvelope(0.5, 0, Number.NaN)).toBe(0.5);
+  });
+});
 
 describe("world interaction audio spatialization", () => {
   beforeEach(() => {
