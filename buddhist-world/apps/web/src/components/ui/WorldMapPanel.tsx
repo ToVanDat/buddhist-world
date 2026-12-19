@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { cancelPendingFocusRestore, restoreFocusAfterCommit } from "./focusRestore";
 import { DEFAULT_REGION_ID, REGIONS } from "@bw/shared";
 import { motion } from "framer-motion";
 import { useGame } from "../../stores/game";
@@ -8,6 +9,7 @@ interface WorldMapPanelProps { onClose: () => void }
 export function WorldMapPanel({ onClose }: WorldMapPanelProps) {
   const region = REGIONS[DEFAULT_REGION_ID]!;
   const dialogRef = useRef<HTMLElement | null>(null);
+  const focusRestoreFrame = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [selectedId, setSelectedId] = useState(region.defaultSpawn);
@@ -23,6 +25,7 @@ export function WorldMapPanel({ onClose }: WorldMapPanelProps) {
   const depth = mapBounds.maxZ - mapBounds.minZ;
 
   useEffect(() => {
+    cancelPendingFocusRestore(focusRestoreFrame);
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLElement>(".bw-feature-close")?.focus();
 
@@ -55,7 +58,7 @@ export function WorldMapPanel({ onClose }: WorldMapPanelProps) {
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      previousFocus?.focus();
+      restoreFocusAfterCommit(previousFocus, focusRestoreFrame);
     };
   }, []);
 
