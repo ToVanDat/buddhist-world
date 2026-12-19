@@ -141,7 +141,7 @@ export function AuthScreen() {
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.1 }}>
           <p className="eyebrow"><span /> HÀNH TRÌNH AN NHIÊN BẮT ĐẦU</p>
           <h1>Nơi tâm an trú,<br /><em>thế giới mở ra.</em></h1>
-          <p className="menu-description">Bước qua cổng Tam Quan. Lắng nghe tiếng chuông chùa, dạo bước giữa thiên nhiên và gặp gỡ những tâm hồn đồng điệu.</p>
+          <p className="menu-description">Bước qua cổng Tam Quan. Lắng nghe âm vang tụng niệm, dạo bước giữa thiên nhiên và gặp gỡ những tâm hồn đồng điệu.</p>
           <div className="world-status"><span className="status-dot" /> THẾ GIỚI ĐANG CHỜ BẠN</div>
         </motion.div>
       </section>
