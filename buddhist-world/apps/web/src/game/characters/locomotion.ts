@@ -56,6 +56,8 @@ export function isWithinWorldBounds(
 export const PLAYER_CAPSULE_HALF_HEIGHT = 0.45;
 export const PLAYER_CAPSULE_RADIUS = 0.35;
 export const PLAYER_CAPSULE_HALF_EXTENT = PLAYER_CAPSULE_HALF_HEIGHT + PLAYER_CAPSULE_RADIUS;
+/** Physical radius also covers the wider stone/wood footings beneath temple columns. */
+export const TEMPLE_COLUMN_COLLIDER_RADIUS = 0.55;
 export const MEDITATION_APPROACH_DISTANCE = 1.75;
 export const GROUND_PROBE_OFFSET = 0.08;
 export const GROUND_PROBE_DISTANCE = 0.18;
