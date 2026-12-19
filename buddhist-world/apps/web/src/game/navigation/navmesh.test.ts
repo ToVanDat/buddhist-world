@@ -13,6 +13,7 @@ const primaryTempleLandmarks: Array<[string, [number, number, number]]> = [
   ["lotus pond north bank", TEMPLE_LAYOUT.spawns.lotusPond.position],
   ["monk quarters", [TEMPLE_LAYOUT.anchors.monkQuarters[0], 1.2, TEMPLE_LAYOUT.anchors.monkQuarters[2]]],
   ["sutra library", [TEMPLE_LAYOUT.anchors.sutraLibrary[0], 1.2, TEMPLE_LAYOUT.anchors.sutraLibrary[2]]],
+  ["stone pagoda district", [TEMPLE_LAYOUT.anchors.stonePagoda[0], 1.2, TEMPLE_LAYOUT.anchors.stonePagoda[2]]],
 ];
 
 const connectedMesh: NavmeshData = {
@@ -150,6 +151,18 @@ describe("navmesh validation and routing", () => {
     }
   });
 
-  it.todo("extends authored walkable geometry and navmesh coverage to the stone pagoda district");
+  it("keeps a continuous walkable route from the main entrance to the stone pagoda district", () => {
+    const entrance = TEMPLE_LAYOUT.spawns.mainEntrance.position;
+    const pagoda: [number, number, number] = [
+      TEMPLE_LAYOUT.anchors.stonePagoda[0],
+      1.2,
+      TEMPLE_LAYOUT.anchors.stonePagoda[2],
+    ];
+    const route = findNavmeshRoute(productionNavmesh, entrance, pagoda);
+    expect(route).not.toBeNull();
+    expect(route?.polygonIds.length).toBeGreaterThan(1);
+    expect(route?.points[0]).toEqual(entrance);
+    expect(route?.points.at(-1)).toEqual(pagoda);
+  });
 
 });
