@@ -1,5 +1,29 @@
 import * as THREE from "three";
 
+
+export interface TempleStairTread {
+  centerZ: number;
+  topY: number;
+  width: number;
+  depth: number;
+  thickness: number;
+  colliderHalfHeight: number;
+}
+
+/** Shared visual/physics dimensions for the six main-hall steps. */
+export function resolveTempleStairTread(index: number): TempleStairTread | null {
+  if (!Number.isInteger(index) || index < 0 || index >= 6) return null;
+  return {
+    centerZ: 7.2 + index * 0.85,
+    topY: 0.8 - index * 0.12,
+    width: 3.4,
+    depth: 1.05,
+    thickness: 0.12,
+    // A small overlap between adjacent fixed colliders removes hairline seams.
+    colliderHalfHeight: 0.08,
+  };
+}
+
 export interface CurvedRoofOptions {
   width: number;
   depth: number;
