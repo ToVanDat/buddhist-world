@@ -12,7 +12,20 @@ import {
   isPlayerWading,
   resolveHorizontalVelocity,
   resolveFrameDelta,
+  resolveFiniteYaw,
 } from "./locomotion";
+
+describe("player yaw validation", () => {
+  it("normalizes finite angles into the stable [-PI, PI] range", () => {
+    expect(resolveFiniteYaw(Math.PI * 3)).toBeCloseTo(-Math.PI);
+    expect(resolveFiniteYaw(Math.PI / 2)).toBeCloseTo(Math.PI / 2);
+  });
+
+  it("uses a finite fallback for malformed server or input angles", () => {
+    expect(resolveFiniteYaw(Number.NaN, 1.25)).toBeCloseTo(1.25);
+    expect(resolveFiniteYaw(Number.POSITIVE_INFINITY, Number.NaN)).toBe(0);
+  });
+});
 
 describe("spawn and network position validation", () => {
   it("accepts positions inside the region and its physics tolerance", () => {
