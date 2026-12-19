@@ -8,6 +8,7 @@ import {
   resolveFiniteSpawnPosition,
   resolvePlayableSpawnPosition,
   PLAYER_CAPSULE_HALF_EXTENT,
+  TEMPLE_COLUMN_COLLIDER_RADIUS,
   resolveGroundProbeOrigin,
   resolveMeditationApproachPoint,
   isPlayerWading,
@@ -65,6 +66,12 @@ describe("spawn and network position validation", () => {
     expect(isFiniteWorldPosition([1, 2, 3])).toBe(true);
     expect(isFiniteWorldPosition([1, Number.NaN, 3])).toBe(false);
     expect(isFiniteWorldPosition([1, 2])).toBe(false);
+  });
+});
+
+describe("temple architecture collision dimensions", () => {
+  it("covers the full visible column footing so the monk cannot clip into its base", () => {
+    expect(TEMPLE_COLUMN_COLLIDER_RADIUS).toBeGreaterThanOrEqual(0.525);
   });
 });
 
