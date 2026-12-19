@@ -64,6 +64,12 @@ export function SmokeEmitter({
   useFrame(({ clock, camera }, delta) => {
     const instance = mesh.current;
     if (!instance) return;
+    if (!enabled) {
+      // Skip wind sampling and particle simulation while this emitter is hidden.
+      instance.visible = false;
+      return;
+    }
+    instance.visible = true;
     const duration = safeLifetime;
     const windField = resolveWindField(
       environment?.weather ?? "clear",
@@ -73,11 +79,6 @@ export function SmokeEmitter({
     const worldWindX = windField.directionX * windField.speed * windField.strength * 0.025;
     const worldWindZ = windField.directionZ * windField.speed * windField.strength * 0.025;
     elapsed.current = (elapsed.current + Math.min(delta, 0.05)) % duration;
-    if (!enabled) {
-      instance.visible = false;
-      return;
-    }
-    instance.visible = true;
     phases.forEach((offset, index) => {
       const phase = (elapsed.current / duration + offset) % 1;
       const envelope = Math.sin(Math.PI * phase);
