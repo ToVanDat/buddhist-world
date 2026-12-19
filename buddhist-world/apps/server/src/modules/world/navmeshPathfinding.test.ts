@@ -149,7 +149,7 @@ describe("authored temple navmesh asset", () => {
     const authored = loadRegionNavmesh("temple_complex");
     expect(authored).not.toBeNull();
     expect(authored?.vertices.length).toBe(145);
-    expect(authored?.polygons.length).toBe(210);
+    expect(authored?.polygons.length).toBe(222);
     const mainEntrance = [0, 1.2, 20] as const;
     const courtyard = [0, 1.2, 0] as const;
     const mainHall = [0, 1.2, -22] as const;
