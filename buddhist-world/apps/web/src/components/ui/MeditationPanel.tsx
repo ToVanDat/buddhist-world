@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { cancelPendingFocusRestore, restoreFocusAfterCommit } from "./focusRestore";
 import { motion } from "framer-motion";
 import { api } from "../../services/api";
 
@@ -45,6 +46,7 @@ function readSnapshot(storageKey: string): MeditationSnapshot {
 
 export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
   const dialogRef = useRef<HTMLElement | null>(null);
+  const focusRestoreFrame = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const storageKey = STORAGE_KEY + ":" + userId;
@@ -105,6 +107,7 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
   }, [endAt]);
 
   useEffect(() => {
+    cancelPendingFocusRestore(focusRestoreFrame);
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLElement>(".bw-feature-close")?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
@@ -135,7 +138,7 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      previousFocus?.focus();
+      restoreFocusAfterCommit(previousFocus, focusRestoreFrame);
     };
   }, []);
 
