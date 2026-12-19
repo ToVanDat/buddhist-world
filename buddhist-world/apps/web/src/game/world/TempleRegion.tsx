@@ -333,7 +333,7 @@ function MainHall({ maps, showProceduralVisuals }: { maps: SurfaceMaps; showProc
             <CuboidCollider
               key={index}
               args={[tread.width / 2, tread.colliderHalfHeight, tread.depth / 2]}
-              position={[0, tread.topY - tread.colliderHalfHeight, tread.centerZ]}
+              position={[0, tread.colliderCenterY, tread.centerZ]}
             />
           );
         })}
@@ -341,7 +341,7 @@ function MainHall({ maps, showProceduralVisuals }: { maps: SurfaceMaps; showProc
       {Array.from({ length: 6 }, (_, index) => {
         const tread = resolveTempleStairTread(index)!;
         return (
-          <mesh key={index} position={[0, tread.topY - tread.thickness / 2, tread.centerZ]} castShadow receiveShadow>
+          <mesh key={index} position={[0, tread.meshCenterY, tread.centerZ]} castShadow receiveShadow>
             <boxGeometry args={[tread.width, tread.thickness, tread.depth]} />
             <meshStandardMaterial color="#8e8575" map={maps.stone} roughness={0.94} bumpMap={maps.stone} bumpScale={0.055} />
           </mesh>
