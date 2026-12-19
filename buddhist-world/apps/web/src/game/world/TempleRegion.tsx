@@ -324,22 +324,30 @@ function MainHall({ maps, showProceduralVisuals }: { maps: SurfaceMaps; showProc
       </mesh>
       <CurvedRoof width={22.5} depth={16.8} rise={3.2} y={8.25} color="#563a30" texture={maps.roof} normalTexture={maps.roofNormal} />
       <CurvedRoof width={17.2} depth={13.5} rise={2.35} y={10.65} color="#684637" texture={maps.roof} normalTexture={maps.roofNormal} />
-      {/* Six non-overlapping treads begin at the hall platform edge and descend toward the courtyard. */}
+      {/* Six descending treads. Collider boxes overlap slightly in height and depth
+          to avoid hairline physics gaps while keeping each visible tread top exact. */}
       <RigidBody type="fixed" colliders={false}>
-        {Array.from({ length: 6 }, (_, index) => (
-          <CuboidCollider
-            key={index}
-            args={[1.7, 0.06, 0.525]}
-            position={[0, 0.74 - index * 0.12, 7.2 + index * 0.85]}
-          />
-        ))}
+        {Array.from({ length: 6 }, (_, index) => {
+          const treadTop = 0.8 - index * 0.12;
+          const colliderHalfHeight = 0.08;
+          return (
+            <CuboidCollider
+              key={index}
+              args={[1.7, colliderHalfHeight, 0.525]}
+              position={[0, treadTop - colliderHalfHeight, 7.2 + index * 0.85]}
+            />
+          );
+        })}
       </RigidBody>
-      {Array.from({ length: 6 }, (_, index) => (
-        <mesh key={index} position={[0, 0.74 - index * 0.12, 7.2 + index * 0.85]} castShadow receiveShadow>
-          <boxGeometry args={[3.4, 0.12, 1.05]} />
-          <meshStandardMaterial color="#8e8575" map={maps.stone} roughness={0.94} bumpMap={maps.stone} bumpScale={0.055} />
-        </mesh>
-      ))}
+      {Array.from({ length: 6 }, (_, index) => {
+        const treadTop = 0.8 - index * 0.12;
+        return (
+          <mesh key={index} position={[0, treadTop - 0.06, 7.2 + index * 0.85]} castShadow receiveShadow>
+            <boxGeometry args={[3.4, 0.12, 1.05]} />
+            <meshStandardMaterial color="#8e8575" map={maps.stone} roughness={0.94} bumpMap={maps.stone} bumpScale={0.055} />
+          </mesh>
+        );
+      })}
       {[-5.2, 5.2].map((x) => (
         <mesh key={x} position={[x, 2.3, 5.9]} castShadow>
           <boxGeometry args={[0.18, 2.7, 0.18]} />
