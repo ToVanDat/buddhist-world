@@ -896,3 +896,11 @@ button.ghost { background: transparent; border-color: transparent; color: var(--
 .stage{z-index:0}
 .bw-hud-top{position:fixed;z-index:50}
 .bw-hud-actions{position:relative;z-index:51;pointer-events:auto}
+
+/* Keep the interactive HUD in a dedicated layer above the full-screen WebGL canvas.
+   The header itself is transparent to pointer input; only its controls receive it. */
+.stage{position:fixed;inset:0;z-index:0}
+.bw-hud-top{position:fixed;z-index:1000;isolation:isolate;pointer-events:none}
+.bw-hud-primary-actions{position:relative;z-index:1001;pointer-events:auto}
+.bw-hud-primary-actions>*{pointer-events:auto}
+.bw-hud-primary-actions button{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation}
