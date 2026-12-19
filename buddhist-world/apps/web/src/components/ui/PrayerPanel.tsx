@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { cancelPendingFocusRestore, restoreFocusAfterCommit } from "./focusRestore";
 import { motion } from "framer-motion";
 import { api } from "../../services/api";
 import {
@@ -32,6 +33,7 @@ export function PrayerPanel({ onClose, userId }: PrayerPanelProps) {
   const [audioError, setAudioError] = useState("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
+  const focusRestoreFrame = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const audioUrl = (import.meta.env.VITE_PRAYER_AUDIO_URL as string | undefined)?.trim() ?? "";
@@ -111,6 +113,7 @@ export function PrayerPanel({ onClose, userId }: PrayerPanelProps) {
   }, [audioUrl]);
 
   useEffect(() => {
+    cancelPendingFocusRestore(focusRestoreFrame);
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLElement>(".bw-feature-close")?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
@@ -136,7 +139,7 @@ export function PrayerPanel({ onClose, userId }: PrayerPanelProps) {
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      previousFocus?.focus();
+      restoreFocusAfterCommit(previousFocus, focusRestoreFrame);
     };
   }, []);
 
