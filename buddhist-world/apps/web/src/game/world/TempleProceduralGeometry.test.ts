@@ -19,8 +19,10 @@ describe("main hall stair collision dimensions", () => {
       expect(tread.topY).toBeCloseTo(expectedTopHeights[index]!, 8);
     });
     for (const tread of treads) {
-      const colliderTop = tread.topY - tread.colliderHalfHeight + tread.colliderHalfHeight;
-      const visualTop = tread.topY - tread.thickness / 2 + tread.thickness / 2;
+      const colliderTop = tread.colliderCenterY + tread.colliderHalfHeight;
+      const visualTop = tread.meshCenterY + tread.thickness / 2;
+      expect(tread.colliderCenterY).toBeCloseTo(tread.topY - tread.colliderHalfHeight, 8);
+      expect(tread.meshCenterY).toBeCloseTo(tread.topY - tread.thickness / 2, 8);
       expect(colliderTop).toBeCloseTo(visualTop, 8);
       expect(tread.width).toBe(3.4);
       expect(tread.depth).toBe(1.05);
