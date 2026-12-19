@@ -407,12 +407,27 @@ export function findNavmeshPath(
       const portals = buildCorridorPortals(mesh, corridor, startProjection.point, endProjection.point);
       if (!portals) return null;
       const points = stringPull(portals);
-      // Validate every smoothed segment against walkable triangles. If the
-      // funnel cannot be represented safely by this mesh, fail closed.
-      for (let index = 0; index < points.length - 1; index += 1) {
-        if (!isSegmentWalkable(mesh, points[index]!, points[index + 1]!)) return null;
+      // Prefer the shortest funnel route, but never reject a valid connected
+      // corridor solely because a smoothed segment crosses outside its
+      // authored triangles. Fall back to shared-edge midpoints: each waypoint
+      // lies on the boundary shared by consecutive convex triangles.
+      const isRouteWalkable = (route: readonly Vec3[]) =>
+        route.length > 0 && route.slice(0, -1).every((point, index) =>
+          isSegmentWalkable(mesh, point, route[index + 1]!));
+      if (isRouteWalkable(points)) return points;
+
+      const corridorPoints: Vec3[] = [[...startProjection.point]];
+      for (let index = 0; index < corridor.length - 1; index += 1) {
+        const currentPolygon = mesh.polygons[corridor[index]!]!;
+        const nextPolygon = mesh.polygons[corridor[index + 1]!]!;
+        const shared = currentPolygon.vertices.filter((vertex) => nextPolygon.vertices.includes(vertex));
+        if (shared.length !== 2) return null;
+        const a = mesh.vertices[shared[0]!]!;
+        const b = mesh.vertices[shared[1]!]!;
+        corridorPoints.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
       }
-      return points;
+      corridorPoints.push([...endProjection.point]);
+      return isRouteWalkable(corridorPoints) ? corridorPoints : null;
     }
     open.delete(current);
     const currentCenter = centroid(mesh, current);
