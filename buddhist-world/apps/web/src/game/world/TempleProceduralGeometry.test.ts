@@ -14,7 +14,10 @@ import {
 describe("main hall stair collision dimensions", () => {
   it("keeps all six collider tops aligned with their visible stone treads", () => {
     const treads = Array.from({ length: 6 }, (_, index) => resolveTempleStairTread(index)!);
-    expect(treads.map((tread) => tread.topY)).toEqual([0.8, 0.68, 0.56, 0.44, 0.32, 0.2]);
+    const expectedTopHeights = [0.8, 0.68, 0.56, 0.44, 0.32, 0.2];
+    treads.forEach((tread, index) => {
+      expect(tread.topY).toBeCloseTo(expectedTopHeights[index]!, 8);
+    });
     for (const tread of treads) {
       const colliderTop = tread.topY - tread.colliderHalfHeight + tread.colliderHalfHeight;
       const visualTop = tread.topY - tread.thickness / 2 + tread.thickness / 2;
