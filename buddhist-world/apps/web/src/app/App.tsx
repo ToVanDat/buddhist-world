@@ -15,12 +15,13 @@ import { setGameplayInputBlocked } from "../game/core/input";
 import { WorldAudioManager } from "../game/audio/WorldAudioManager";
 import { useSettings } from "../stores/settings";
 
-type PlayerScreen = "menu" | "world" | "map";
+type PlayerScreen = "menu" | "world";
 
 export function App() {
   const { ready, user, init, logout } = useAuth();
   const [screen, setScreen] = useState<PlayerScreen>("menu");
   const [menuPrayerOpen, setMenuPrayerOpen] = useState(false);
+  const [menuMapOpen, setMenuMapOpen] = useState(false);
   const [menuSettingsOpen, setMenuSettingsOpen] = useState(false);
   const audioVolume = useSettings((state) => state.audioVolume);
   const activateWorldAudio = useRef<(() => void) | null>(null);
@@ -40,6 +41,7 @@ export function App() {
 
   async function signOut() {
     setMenuPrayerOpen(false);
+    setMenuMapOpen(false);
     setMenuSettingsOpen(false);
     disconnect();
     await logout();
@@ -53,13 +55,13 @@ export function App() {
       {screen === "world" && createPortal(<HUD onOpenMenu={() => setScreen("menu")} />, document.getElementById("bw-overlay-root")!)}
       <AnimatePresence mode="wait">
         {screen === "menu" && <MainMenu key="menu" displayName={user.displayName ?? user.username}
-          onEnter={() => { activateWorldAudio.current?.(); setMenuPrayerOpen(false); setMenuSettingsOpen(false); setScreen("world"); }}
-          onOpenMap={() => { setMenuSettingsOpen(false); setScreen("map"); }}
-          onOpenPrayer={() => { setMenuSettingsOpen(false); setMenuPrayerOpen(true); }}
-          onOpenSettings={() => { setMenuPrayerOpen(false); setMenuSettingsOpen(true); }}
+          onEnter={() => { activateWorldAudio.current?.(); setMenuPrayerOpen(false); setMenuMapOpen(false); setMenuSettingsOpen(false); setScreen("world"); }}
+          onOpenMap={() => { setMenuPrayerOpen(false); setMenuSettingsOpen(false); setMenuMapOpen(true); }}
+          onOpenPrayer={() => { setMenuMapOpen(false); setMenuSettingsOpen(false); setMenuPrayerOpen(true); }}
+          onOpenSettings={() => { setMenuMapOpen(false); setMenuPrayerOpen(false); setMenuSettingsOpen(true); }}
           onLogout={() => void signOut()} />}
-        {screen === "map" && <WorldMapPanel key="map" onClose={() => setScreen("menu")} />}
       </AnimatePresence>
+      {screen === "menu" && menuMapOpen && <WorldMapPanel key="menu-map" onClose={() => setMenuMapOpen(false)} />}
       {screen === "menu" && menuPrayerOpen && <PrayerPanel onClose={() => setMenuPrayerOpen(false)} userId={user.id} />}
       {screen === "menu" && menuSettingsOpen && <MobileSettingsPanel onClose={() => setMenuSettingsOpen(false)} />}
     </>

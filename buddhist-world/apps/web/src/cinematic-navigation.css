@@ -812,3 +812,65 @@ html,body{isolation:auto}
   .bw-destination-symbol{width:28px;height:28px}
 }
 
+
+
+/* UX polish pass: make the login composition and in-world navigation feel like one product. */
+.auth-shell{background:linear-gradient(120deg,rgba(7,13,9,.12),rgba(7,13,9,.04))}
+.menu-copy{position:relative;align-self:center;max-width:650px}
+.menu-copy h1{text-wrap:balance;text-shadow:0 8px 38px rgba(0,0,0,.28)}
+.menu-description{max-width:42ch;text-wrap:pretty}
+.world-status{border-color:rgba(226,201,142,.28);background:rgba(9,16,11,.48);box-shadow:inset 0 1px rgba(255,255,255,.04)}
+.auth-panel{width:min(100%,460px);gap:1.25rem;border-color:rgba(226,201,142,.34);background:linear-gradient(150deg,rgba(24,34,26,.96),rgba(8,14,10,.94));box-shadow:0 30px 100px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.06)}
+.auth-panel:after{position:absolute;inset:0;border-radius:inherit;content:"";pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.035),transparent 38%);mask:linear-gradient(#000,transparent 62%)}
+.panel-heading h2{letter-spacing:-.035em}
+.field input{border-radius:11px;background:rgba(3,8,5,.56)}
+.field input:focus-visible{outline:2px solid rgba(226,201,142,.72);outline-offset:2px}
+.enter-world{min-height:58px;border-radius:11px;box-shadow:0 12px 34px rgba(155,123,60,.2),inset 0 1px rgba(255,255,255,.2)}
+.enter-world:focus-visible,.password-toggle:focus-visible,.auth-switch button:focus-visible,.auth-recovery button:focus-visible{outline:2px solid var(--bw-gold-bright);outline-offset:3px}
+.auth-switch{line-height:1.5}
+.auth-recovery button{padding:.35rem .2rem}
+.bw-hud-top{gap:1rem;align-items:flex-start}
+.bw-hud-location{padding:.2rem .25rem}
+.bw-hud-primary-actions{max-width:min(100%,920px);flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.bw-hud-primary-actions::-webkit-scrollbar{display:none}
+.bw-hud-primary-actions .bw-icon-action{flex:0 0 auto;white-space:nowrap}
+#bw-overlay-root .bw-hud-top{pointer-events:none!important}
+#bw-overlay-root .bw-hud-top .bw-hud-location{pointer-events:none!important}
+#bw-overlay-root .bw-hud-top .bw-hud-primary-actions{position:relative;z-index:2147483647!important;pointer-events:auto!important;transform:translateZ(0)}
+#bw-overlay-root .bw-hud-top .bw-hud-primary-actions,
+#bw-overlay-root .bw-hud-top .bw-hud-primary-actions *{pointer-events:auto!important}
+#bw-overlay-root .bw-hud-top .bw-hud-primary-actions button{position:relative;z-index:2147483647!important;pointer-events:auto!important;touch-action:manipulation}
+@media(max-width:920px){
+  .bw-hud-top{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+  .bw-hud-location{width:100%}
+  .bw-hud-primary-actions{width:100%;justify-content:flex-start;flex-wrap:nowrap}
+}
+@media(max-width:767px){
+  .auth-shell{align-content:start;gap:1rem;padding-top:max(5.5rem,calc(env(safe-area-inset-top) + 4.2rem));padding-bottom:max(4.8rem,calc(env(safe-area-inset-bottom) + 3.5rem))}
+  .menu-copy{width:min(100%,520px)}
+  .menu-copy h1{font-size:clamp(2.15rem,8.6vw,3.35rem);line-height:1.04}
+  .menu-description{max-width:38ch;margin:.7rem auto .9rem;font-size:.82rem}
+  .auth-panel{width:min(100%,520px)}
+  .bw-hud-top{gap:.4rem;padding:.6rem .65rem}
+  .bw-hud-location{gap:.12rem}
+  .bw-hud-location .region{font-size:.98rem}
+  .bw-hud-presence{font-size:.58rem}
+  .bw-hud-primary-actions{gap:.16rem;padding:.24rem}
+  .bw-hud-primary-actions .bw-icon-action{min-width:40px;width:40px;min-height:40px;padding:.35rem;font-size:0;justify-content:center}
+  .bw-hud-primary-actions .bw-icon-action>span{display:none}
+  .bw-hud-primary-actions .bw-icon-action svg{width:18px;height:18px}
+  .bw-hud-primary-actions .bw-hud-utility{flex:0 0 auto}
+}
+@media(max-width:420px){
+  .auth-shell{padding-inline:.7rem}
+  .auth-panel{padding:1rem;gap:.95rem}
+  .panel-topline,.panel-footer{font-size:.43rem}
+  .bw-hud-primary-actions .bw-icon-action{min-width:38px;width:38px;min-height:38px}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .auth-panel{background:rgba(12,19,14,.98)}
+  .bw-hud-primary-actions{background:rgba(12,18,14,.97)}
+}
+@media(prefers-reduced-motion:reduce){
+  .auth-panel,.enter-world,.bw-hud-primary-actions .bw-icon-action{transition:none!important}
+}
