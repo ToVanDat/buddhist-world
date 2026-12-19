@@ -50,7 +50,7 @@ export function App() {
     <>
       <GameCanvas />
       <WorldAudioManager enabled={screen === "world"} src="/assets/audio/Temple%20chanting%20interior.mp3" volume={audioVolume} onActivateReady={(activate) => { activateWorldAudio.current = activate; }} />
-      {screen === "world" && createPortal(<HUD onOpenMenu={() => setScreen("menu")} />, document.body)}
+      {screen === "world" && createPortal(<HUD onOpenMenu={() => setScreen("menu")} />, document.getElementById("bw-overlay-root")!)}
       <AnimatePresence mode="wait">
         {screen === "menu" && <MainMenu key="menu" displayName={user.displayName ?? user.username}
           onEnter={() => { activateWorldAudio.current?.(); setMenuPrayerOpen(false); setMenuSettingsOpen(false); setScreen("world"); }}
