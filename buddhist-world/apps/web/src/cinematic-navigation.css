@@ -663,6 +663,12 @@
 .bw-settings-tabs button{flex:1 0 auto;min-height:44px;white-space:nowrap}
 .bw-settings-content{min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .bw-settings-footer{flex:0 0 auto}
+.bw-settings-footer-actions{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;min-width:0}
+.bw-settings-reset{min-height:42px;padding:.5rem .85rem;border:1px solid rgba(232,225,210,.16);border-radius:999px;background:rgba(255,255,255,.035);color:var(--bw-text-soft);font-size:.68rem}
+.bw-settings-reset:hover{border-color:rgba(232,201,142,.42);background:rgba(255,255,255,.07)}
+.bw-settings-reset:focus-visible,.bw-settings-done:focus-visible{outline:2px solid var(--bw-gold-bright);outline-offset:3px}
+@media(max-width:420px){.bw-settings-footer{align-items:stretch;flex-wrap:wrap}.bw-settings-footer>span{flex:1 1 100%}.bw-settings-footer-actions{width:100%}.bw-settings-footer-actions button{flex:1 1 0;min-width:0;padding-inline:.45rem;font-size:.62rem}}
+
 .bw-feature-close,.bw-close-button,.bw-world-map-close{flex:0 0 auto}
 @media(max-width:560px){
   .bw-modal-backdrop{place-items:end center;padding:.45rem .45rem max(.45rem,env(safe-area-inset-bottom))}
