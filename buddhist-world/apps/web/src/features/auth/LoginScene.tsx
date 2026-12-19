@@ -147,28 +147,48 @@ function World({ lowQuality }: { lowQuality: boolean }) {
 
 function AmbienceControl() {
   const [enabled, setEnabled] = useState(false);
-  const context = useRef<AudioContext | null>(null);
-  const timer = useRef<number | null>(null);
-  function ring(ctx: AudioContext, master: GainNode) {
-    const osc=ctx.createOscillator(), gain=ctx.createGain();
-    osc.type="sine"; osc.frequency.setValueAtTime(528,ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(264,ctx.currentTime+3.2);
-    gain.gain.setValueAtTime(.0001,ctx.currentTime); gain.gain.exponentialRampToValueAtTime(.1,ctx.currentTime+.04); gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+5.5);
-    osc.connect(gain); gain.connect(master); osc.start(); osc.stop(ctx.currentTime+5.6);
-  }
+  const [unavailable, setUnavailable] = useState(false);
+  const audio = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    const player = new Audio("/assets/audio/Temple%20chanting%20interior.mp3");
+    player.loop = true;
+    player.preload = "none";
+    player.volume = 0.22;
+    audio.current = player;
+    return () => {
+      player.pause();
+      player.currentTime = 0;
+      audio.current = null;
+    };
+  }, []);
+
   async function toggle() {
-    if(enabled){ if(timer.current!==null) window.clearInterval(timer.current); timer.current=null; await context.current?.close(); context.current=null; setEnabled(false); return; }
-    if(!window.AudioContext) return;
-    const ctx=new AudioContext(); await ctx.resume();
-    const master=ctx.createGain(); master.gain.value=.18; master.connect(ctx.destination);
-    const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate), data=buffer.getChannelData(0);
-    for(let i=0;i<data.length;i++) data[i]=(Math.random()*2-1)*.22;
-    const src=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), wind=ctx.createGain();
-    src.buffer=buffer; src.loop=true; filter.type="lowpass"; filter.frequency.value=420; wind.gain.value=.12;
-    src.connect(filter); filter.connect(wind); wind.connect(master); src.start();
-    context.current=ctx; ring(ctx,master); timer.current=window.setInterval(()=>ring(ctx,master),24000); setEnabled(true);
+    const player = audio.current;
+    if (!player) return;
+    if (enabled) {
+      player.pause();
+      setEnabled(false);
+      return;
+    }
+    setUnavailable(false);
+    try {
+      await player.play();
+      setEnabled(true);
+    } catch {
+      setUnavailable(true);
+      setEnabled(false);
+    }
   }
-  useEffect(()=>()=>{ if(timer.current!==null) window.clearInterval(timer.current); void context.current?.close(); },[]);
-  return <button className="ambience-toggle" type="button" onClick={()=>void toggle()} aria-pressed={enabled}>{enabled ? "♫ ÂM THANH: BẬT" : "♪ BẬT ÂM THANH"}</button>;
+
+  return (
+    <div className="ambience-control">
+      <button className="ambience-toggle" type="button" onClick={() => void toggle()} aria-pressed={enabled}>
+        {enabled ? "♫ TẮT ÂM THANH" : "♪ NGHE KHÔNG GIAN CHÙA"}
+      </button>
+      {unavailable && <span className="ambience-error" role="status">Không thể phát âm thanh. Vui lòng thử lại.</span>}
+    </div>
+  );
 }
 
 export function LoginScene() {
