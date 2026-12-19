@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { TEMPLE_LAYOUT } from "@bw/shared";
 import {
   GROUND_PROBE_DISTANCE,
+  canPlayerJump,
   isFiniteWorldPosition,
   isWithinWorldBounds,
   resolveFiniteSpawnPosition,
@@ -64,6 +65,23 @@ describe("spawn and network position validation", () => {
     expect(isFiniteWorldPosition([1, 2, 3])).toBe(true);
     expect(isFiniteWorldPosition([1, Number.NaN, 3])).toBe(false);
     expect(isFiniteWorldPosition([1, 2])).toBe(false);
+  });
+});
+
+describe("jump grounding gate", () => {
+  it("allows a jump only while grounded and not moving upward", () => {
+    expect(canPlayerJump(true, 0)).toBe(true);
+    expect(canPlayerJump(true, -2)).toBe(true);
+    expect(canPlayerJump(true, 0.15)).toBe(true);
+  });
+  it("blocks a second jump while the ground ray still sees the floor after take-off", () => {
+    expect(canPlayerJump(true, 0.16)).toBe(false);
+    expect(canPlayerJump(true, 4)).toBe(false);
+  });
+  it("rejects airborne and malformed velocity states", () => {
+    expect(canPlayerJump(false, 0)).toBe(false);
+    expect(canPlayerJump(true, Number.NaN)).toBe(false);
+    expect(canPlayerJump(true, Number.POSITIVE_INFINITY)).toBe(false);
   });
 });
 
