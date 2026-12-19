@@ -33,6 +33,23 @@ const mockApi = async (page: Page) => {
   await page.route("**/socket.io/**", (route) => route.abort());
 };
 
+
+async function assertHudHitTargets(page: Page) {
+  const failures = await page.locator(".bw-hud-primary-actions button:visible").evaluateAll((buttons) => buttons.flatMap((button) => {
+    const rect = button.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const top = document.elementFromPoint(x, y);
+    return top && (top === button || button.contains(top)) ? [] : [{
+      label: button.getAttribute("aria-label") ?? button.textContent?.trim() ?? "unknown",
+      topElement: top?.tagName ?? "none",
+      topClass: top instanceof HTMLElement ? top.className : "",
+      x, y,
+    }];
+  }));
+  expect(failures, JSON.stringify(failures)).toEqual([]);
+}
+
 async function assertNoHorizontalOverflow(page: Page) {
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
@@ -121,6 +138,7 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
     await expect(page.getByRole("button", { name: label })).toBeVisible();
   }
   const hudBoxes = await assertInsideViewport(page, ".bw-hud-actions > button:not(.bw-dev-action):visible", 6);
+  await assertHudHitTargets(page);
   for (let i = 0; i < hudBoxes.length; i++) {
     for (let j = i + 1; j < hudBoxes.length; j++) {
       const a = hudBoxes[i]!, b = hudBoxes[j]!;
