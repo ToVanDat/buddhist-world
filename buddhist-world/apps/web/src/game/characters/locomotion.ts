@@ -2,6 +2,15 @@ import { isInsideLotusPondFootprint, TEMPLE_LAYOUT } from "@bw/shared";
 
 export type HorizontalVelocity = readonly [x: number, z: number];
 
+export const DEFAULT_PLAYER_YAW = 0;
+
+/** Normalize finite yaw values and recover safely from malformed network/input data. */
+export function resolveFiniteYaw(yaw: number, fallback = DEFAULT_PLAYER_YAW): number {
+  const value = Number.isFinite(yaw) ? yaw : Number.isFinite(fallback) ? fallback : DEFAULT_PLAYER_YAW;
+  return Math.atan2(Math.sin(value), Math.cos(value));
+}
+
+
 /** Reject malformed spawn/network coordinates before they enter Rapier. */
 export function isFiniteWorldPosition(position: readonly number[]): position is readonly [number, number, number] {
   return position.length === 3 && position.every(Number.isFinite);
