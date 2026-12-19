@@ -78,11 +78,16 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
         if (!loadFenceRef.current.isCurrent(operation)) return;
         setAchievements(achievementData.achievements ?? []);
         setAchievementError(null);
-      } catch {
+      } catch (cause) {
         if (!loadFenceRef.current.isCurrent(operation)) return;
-        // Keep the core journal usable while the additive achievements migration is pending.
+        // Achievements are optional: keep quests, inventory and activity usable,
+        // but report the actual endpoint failure instead of guessing a migration is missing.
         setAchievements([]);
-        setAchievementError("Thành tựu chưa sẵn sàng. Cần áp dụng migration 005_world_achievements.sql trong môi trường đã sao lưu.");
+        setAchievementError(
+          cause instanceof Error && cause.message.trim()
+            ? `Chưa tải được thành tựu: ${cause.message}`
+            : "Chưa tải được thành tựu. Các mục hành trình khác vẫn sử dụng được; hãy thử làm mới sau.",
+        );
       }
     } catch (cause) {
       if (loadFenceRef.current.isCurrent(operation)) {
@@ -242,7 +247,6 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
                     {objective.label ?? objective.targetId}: {Math.min(quest.progress?.[objective.targetId] ?? 0, objective.count)}/{objective.count}
                   </li>
                 ))}</ul>
-                <small></small>
                 {quest.status === "completed" && quest.completed_at && <small>Đã khám phá: {new Date(quest.completed_at).toLocaleString()}</small>}
                 {(!quest.status || quest.status === "abandoned" || (quest.status === "completed" && quest.is_repeatable)) && <button disabled={busyQuest !== null || busyItem !== null} onClick={() => void accept(quest.id)}>{busyQuest === quest.id ? "Đang xử lý…" : quest.status ? "Khám phá lại" : "Bắt đầu tìm hiểu"}</button>}
                 {quest.status === "active" && <button className="ghost" disabled={busyQuest !== null || busyItem !== null} onClick={() => void abandon(quest.id)}>{busyQuest === quest.id ? "Đang xử lý…" : "Rời điểm khám phá"}</button>}
