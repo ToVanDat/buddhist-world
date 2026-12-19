@@ -222,7 +222,7 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
           <button aria-pressed={tab === "quests"} onClick={() => setTab("quests")}>Điểm khám phá ({quests.length})</button>
           <button aria-pressed={tab === "inventory"} onClick={() => setTab("inventory")}>Lễ phẩm & kỷ vật ({items.length})</button>
           <button aria-pressed={tab === "activity"} onClick={() => setTab("activity")}>Dấu chân ({events.length})</button>
-          <button aria-pressed={tab === "achievements"} onClick={() => setTab("achievements")}>Ghi dấu ({achievements.filter((item) => item.unlocked_at).length}/{achievements.length})</button>
+          <button aria-pressed={tab === "achievements"} onClick={() => setTab("achievements")}>{loading ? "Ghi dấu (đang tải)" : achievementError ? "Ghi dấu (chưa tải)" : `Ghi dấu (${achievements.filter((item) => item.unlocked_at).length}/${achievements.length})`}</button>
           <button className="ghost" onClick={() => void load()} disabled={loading}>Làm mới</button>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
