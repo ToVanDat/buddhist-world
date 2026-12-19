@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAMERA_MODE_PROFILES, resolveCameraDistance, resolveCameraObstructionDistance, resolveCameraFov } from "./cameraModes";
+import { CAMERA_MODE_PROFILES, resolveCameraDistance, resolveCameraObstructionDistance, resolveCameraFov, resolveCameraPitch } from "./cameraModes";
 
 describe("cinematic camera modes", () => {
   it("keeps gameplay camera distance user-controlled", () => {
@@ -10,9 +10,11 @@ describe("cinematic camera modes", () => {
     expect(resolveCameraDistance("photo", 5)).toBe(12);
   });
   it("falls back to the mode minimum for invalid user distances", () => {
-    expect(resolveCameraDistance("gameplay", Number.NaN)).toBe(0);
+    expect(resolveCameraDistance("gameplay", Number.NaN)).toBe(7);
     expect(resolveCameraDistance("cinematic", Number.POSITIVE_INFINITY)).toBe(9);
     expect(resolveCameraDistance("photo", Number.NEGATIVE_INFINITY)).toBe(12);
+    expect(resolveCameraDistance("gameplay", 99)).toBe(14);
+    expect(resolveCameraDistance("cinematic", 2)).toBe(9);
   });
   it("shortens the follow camera before a Rapier obstruction", () => {
     expect(resolveCameraObstructionDistance(10, null)).toBe(10);
@@ -26,6 +28,12 @@ describe("cinematic camera modes", () => {
     expect(resolveCameraFov(55, 38, 10, 0.1)).toBeGreaterThan(38);
     expect(resolveCameraFov(55, 38, 0, 1)).toBe(55);
     expect(resolveCameraFov(Number.NaN, 38, 10, 0.1)).toBe(38);
+  });
+  it("sanitizes orbit pitch against non-finite and out-of-range input", () => {
+    expect(resolveCameraPitch(Number.NaN)).toBe(0.35);
+    expect(resolveCameraPitch(Number.POSITIVE_INFINITY, 0.6)).toBe(0.6);
+    expect(resolveCameraPitch(-10)).toBe(-0.1);
+    expect(resolveCameraPitch(10)).toBe(1.2);
   });
   it("keeps photo framing narrower than gameplay", () => {
     expect(CAMERA_MODE_PROFILES.photo.fov).toBeLessThan(CAMERA_MODE_PROFILES.gameplay.fov);
