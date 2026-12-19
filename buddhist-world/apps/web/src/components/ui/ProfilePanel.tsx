@@ -1,4 +1,5 @@
 import { REGIONS } from "@bw/shared";
+import { cancelPendingFocusRestore, restoreFocusAfterCommit } from "./focusRestore";
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../../services/api";
@@ -19,6 +20,7 @@ interface PlayerProfile {
 
 export function ProfilePanel({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLElement>(null);
+  const focusRestoreFrame = useRef<number | null>(null);
   const reduceMotion = useReducedMotion();
   const user = useAuth((s) => s.user);
   const setDisplayName = useAuth((s) => s.setDisplayName);
@@ -48,6 +50,7 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
   }, [setDisplayName]);
 
   useEffect(() => {
+    cancelPendingFocusRestore(focusRestoreFrame);
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLElement>('button:not(:disabled), input:not(:disabled)')?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
@@ -60,7 +63,7 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => { document.removeEventListener("keydown", onKeyDown); previousFocus?.focus(); };
+    return () => { document.removeEventListener("keydown", onKeyDown); restoreFocusAfterCommit(previousFocus, focusRestoreFrame); };
   }, [onClose]);
 
   async function save(e: React.FormEvent) {
