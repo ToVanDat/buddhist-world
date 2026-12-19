@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { cancelPendingFocusRestore, restoreFocusAfterCommit } from "./focusRestore";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "../../stores/auth";
 import { useGame } from "../../stores/game";
@@ -50,6 +51,7 @@ export function NpcDialogue({ dialogue, onClose }: { dialogue: NpcDialogueState;
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const dialogRef = useRef<HTMLElement>(null);
+  const focusRestoreFrame = useRef<number | null>(null);
   const reduceMotion = useReducedMotion();
   const operationFenceRef = useRef(new AsyncOperationFence());
   const onCloseRef = useRef(onClose);
@@ -73,6 +75,7 @@ export function NpcDialogue({ dialogue, onClose }: { dialogue: NpcDialogueState;
   }, [dialogue]);
 
   useEffect(() => {
+    cancelPendingFocusRestore(focusRestoreFrame);
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
     function onKeyDown(event: KeyboardEvent) {
@@ -99,7 +102,7 @@ export function NpcDialogue({ dialogue, onClose }: { dialogue: NpcDialogueState;
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      previousFocus?.focus();
+      restoreFocusAfterCommit(previousFocus, focusRestoreFrame);
     };
   }, []);
 
