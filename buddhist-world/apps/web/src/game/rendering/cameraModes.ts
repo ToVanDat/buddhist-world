@@ -14,9 +14,18 @@ export const CAMERA_MODE_PROFILES: Record<CameraMode, CameraModeProfile> = {
   photo: { fov: 38, minimumDistance: 12, lookHeight: 1.1, heightOffset: 1.9, smoothing: 10 },
 };
 
-export function resolveCameraDistance(mode: CameraMode, userDistance: number): number {
+export function resolveCameraDistance(mode: CameraMode, userDistance: number, fallbackDistance = 7, maximumDistance = 14): number {
   const minimum = CAMERA_MODE_PROFILES[mode].minimumDistance;
-  return Math.max(minimum, Number.isFinite(userDistance) ? userDistance : minimum);
+  const maximum = Number.isFinite(maximumDistance) ? Math.max(minimum, maximumDistance) : 14;
+  const fallback = Number.isFinite(fallbackDistance) ? Math.min(maximum, Math.max(minimum, fallbackDistance)) : minimum;
+  const requested = Number.isFinite(userDistance) ? userDistance : fallback;
+  return Math.min(maximum, Math.max(minimum, requested));
+}
+
+/** Keep orbit pitch finite and inside the authored ground-to-overhead camera arc. */
+export function resolveCameraPitch(pitch: number, fallback = 0.35): number {
+  const safeFallback = Number.isFinite(fallback) ? Math.min(1.2, Math.max(-0.1, fallback)) : 0.35;
+  return Number.isFinite(pitch) ? Math.min(1.2, Math.max(-0.1, pitch)) : safeFallback;
 }
 
 /** Keep the follow camera in front of the nearest Rapier obstruction. */
