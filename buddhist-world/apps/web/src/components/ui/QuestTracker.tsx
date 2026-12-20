@@ -23,6 +23,7 @@ async function loadActiveQuests(signal: AbortSignal): Promise<ActiveQuestView[]>
 }
 
 export function QuestTracker() {
+  const userId = useAuth((state) => state.user?.id ?? null);
   const lastInteractionAt = useGame((state) => state.lastWorldInteraction?.at ?? 0);
   const questRevision = useGame((state) => state.questRevision);
   const [quests, setQuests] = useState<ActiveQuestView[]>([]);
@@ -31,6 +32,14 @@ export function QuestTracker() {
   const [retry, setRetry] = useState(0);
   const [collapsed, setCollapsed] = useState(true);
   useEffect(() => {
+    // Quest progress is account-scoped. Clear the previous account immediately
+    // and cancel its in-flight request before loading another account's data.
+    setQuests([]);
+    setError(null);
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
     let current = true;
     const controller = new AbortController();
     setLoading(true);
@@ -40,7 +49,7 @@ export function QuestTracker() {
       if (current && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Không thể cập nhật điểm khám phá.");
     }).finally(() => { if (current && !controller.signal.aborted) setLoading(false); });
     return () => { current = false; controller.abort(); };
-  }, [lastInteractionAt, questRevision, retry]);
+  }, [userId, lastInteractionAt, questRevision, retry]);
   if (quests.length === 0 && !error) return null;
   return <aside data-ui className={`bw-quest-tracker${collapsed ? " is-collapsed" : ""}`} aria-label="Điểm khám phá đang theo dõi">
     <div className="bw-quest-tracker-heading">
