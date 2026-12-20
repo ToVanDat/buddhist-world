@@ -65,13 +65,14 @@ export function WorldMap({ onClose }: WorldMapProps) {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     setNavmesh(null);
     setNavmeshStatus("loading");
     if (!region.navmesh) {
       setNavmeshStatus("missing");
-      return () => { active = false; };
+      return () => { active = false; controller.abort(); };
     }
-    fetch(region.navmesh, { credentials: "same-origin" })
+    fetch(region.navmesh, { credentials: "same-origin", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Navmesh unavailable");
         return response.json() as Promise<NavmeshData>;
@@ -85,8 +86,8 @@ export function WorldMap({ onClose }: WorldMapProps) {
         setNavmesh(data);
         setNavmeshStatus("ready");
       })
-      .catch(() => { if (active) setNavmeshStatus("missing"); });
-    return () => { active = false; };
+      .catch(() => { if (active && !controller.signal.aborted) setNavmeshStatus("missing"); });
+    return () => { active = false; controller.abort(); };
   }, [region.id, region.navmesh]);
 
   const projectedDestination = useMemo(() => {
