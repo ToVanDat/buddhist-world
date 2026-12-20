@@ -85,6 +85,25 @@ describe("validateRegionManifest", () => {
     expect(issues.some((issue) => issue.path === "assets[0].instances[0].scale" && issue.message.includes("positive"))).toBe(true);
   });
 
+  it("requires collision footprints for every collision-enabled asset and instance", () => {
+    const issues = validateRegionManifest({
+      test: {
+        id: "test", name: "Test", bounds: { min: [0, 0, 0], max: [20, 10, 20] },
+        spawns: [{ id: "spawn", name: "A", description: "", position: [1, 1, 1], yaw: 0 }],
+        defaultSpawn: "spawn",
+        assets: [
+          { id: "wall", src: "/assets/models/wall.glb" },
+          { id: "tree-batch", src: "/assets/models/tree.glb", instances: [{ position: [5, 0, 5] }] },
+          { id: "decoration", src: "/assets/models/decoration.glb", collision: false },
+        ],
+      },
+    });
+    expect(issues.some((issue) => issue.path === "assets[0].occupiedBounds" && issue.message.includes("collision-enabled"))).toBe(true);
+    expect(issues.some((issue) => issue.path === "assets[1].instances[0].occupiedBounds" && issue.message.includes("collision-enabled"))).toBe(true);
+    expect(issues.some((issue) => issue.path === "assets[2].occupiedBounds")).toBe(false);
+  });
+
+
   it("rejects overlapping authored asset footprints and spawn points inside occupied volumes", () => {
     const issues = validateRegionManifest({
       test: {
