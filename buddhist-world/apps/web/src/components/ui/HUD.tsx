@@ -194,15 +194,15 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
       <button type="button" onClick={() => { input.interactQueued = true; }}>E · Ngồi thiền</button>
     </section> : null}
     <AnimatePresence>
-      {!npcDialogue && settingsOpen && <MobileSettingsPanel onClose={closeSettings} />}
-      {!npcDialogue && prayerOpen && <PrayerPanel onClose={() => setPrayerOpen(false)} userId={user?.id ?? "guest"} />}
-      {!npcDialogue && meditationOpen && <MeditationPanel onClose={() => setMeditationOpen(false)} userId={user?.id ?? "guest"} />}
-      {!npcDialogue && profileOpen && <ProfilePanel onClose={() => setProfileOpen(false)} />}
-      {!npcDialogue && !profileOpen && journalOpen && <WorldJournal onClose={() => setJournalOpen(false)} />}
-      {!npcDialogue && !profileOpen && !journalOpen && !settingsOpen && !communityOpen && partyOpen && <PartyPanel onClose={() => setPartyOpen(false)} />}
-      {!npcDialogue && !profileOpen && !journalOpen && !settingsOpen && !partyOpen && communityOpen && <CommunityPanel onClose={() => setCommunityOpen(false)} />}
-      {!npcDialogue && mapOpen && <WorldMap onClose={() => setMapOpen(false)} />}
-      {npcDialogue && <NpcDialogue dialogue={npcDialogue} onClose={() => useGame.getState().setNpcDialogue(null)} />}
+      {!npcDialogue && settingsOpen && <MobileSettingsPanel key="hud-settings" onClose={closeSettings} />}
+      {!npcDialogue && prayerOpen && <PrayerPanel key="hud-prayer" onClose={() => setPrayerOpen(false)} userId={user?.id ?? "guest"} />}
+      {!npcDialogue && meditationOpen && <MeditationPanel key="hud-meditation" onClose={() => setMeditationOpen(false)} userId={user?.id ?? "guest"} />}
+      {!npcDialogue && profileOpen && <ProfilePanel key="hud-profile" onClose={() => setProfileOpen(false)} />}
+      {!npcDialogue && !profileOpen && journalOpen && <WorldJournal key="hud-journal" onClose={() => setJournalOpen(false)} />}
+      {!npcDialogue && !profileOpen && !journalOpen && !settingsOpen && !communityOpen && partyOpen && <PartyPanel key="hud-party" onClose={() => setPartyOpen(false)} />}
+      {!npcDialogue && !profileOpen && !journalOpen && !settingsOpen && !partyOpen && communityOpen && <CommunityPanel key="hud-community" onClose={() => setCommunityOpen(false)} />}
+      {!npcDialogue && mapOpen && <WorldMap key="hud-map" onClose={() => setMapOpen(false)} />}
+      {npcDialogue && <NpcDialogue key={`npc-dialogue-${npcDialogue.npcId ?? "active"}`} dialogue={npcDialogue} onClose={() => useGame.getState().setNpcDialogue(null)} />}
     </AnimatePresence>
     <VoiceChat /><ChatPanel />
     {cameraMode === "gameplay" && (touch ? <TouchControls /> : <p data-ui className="hint muted bw-control-hint">WASD di chuyển · Shift chạy · Space nhảy · E tương tác · kéo chuột xoay · lăn chuột zoom</p>)}
