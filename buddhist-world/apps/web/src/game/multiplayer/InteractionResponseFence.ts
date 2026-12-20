@@ -36,6 +36,9 @@ export function shouldApplyInteractionResult(
   pending: InteractionResponseFence,
   result: { kind: string; requestId?: string; targetId: string },
 ): boolean {
-  const isCurrentRequest = pending.consume(result.requestId, result.targetId);
-  return result.kind !== "npc" || isCurrentRequest;
+  // Every interaction result is a reply to the current client's request. Remote
+  // interactions are delivered through the separate serverWorldEvent channel.
+  // Rejecting stale prop results as well as NPC dialogue prevents an old response
+  // from replacing a newer interaction message or consuming its pending request.
+  return pending.consume(result.requestId, result.targetId);
 }
