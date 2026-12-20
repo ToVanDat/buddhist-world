@@ -33,9 +33,10 @@ export function MeditationSession() {
   const progress = Math.min(100, (elapsedSeconds / targetSeconds) * 100);
 
   useEffect(() => {
+    if (!startedAt || completed) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [startedAt, completed]);
 
   useEffect(() => {
     if (completed || savedRef.current || remainingSeconds > 0 || !startedAt) return;
