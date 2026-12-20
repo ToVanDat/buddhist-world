@@ -460,6 +460,9 @@ export function validateRegionManifest(input: unknown): RegionManifestIssue[] {
         if (rawAsset.enabled !== undefined && typeof rawAsset.enabled !== "boolean") {
           add(id, path + ".enabled", "asset enabled flag must be boolean");
         }
+        if (rawAsset.collision !== undefined && typeof rawAsset.collision !== "boolean") {
+          add(id, path + ".collision", "asset collision flag must be boolean");
+        }
         const assetId = typeof rawAsset.id === "string" ? rawAsset.id : "";
         if (!assetId.trim()) add(id, path + ".id", "asset id cannot be empty");
         if (assetIds.has(assetId)) add(id, path + ".id", "duplicate asset id \"" + assetId + "\"");
@@ -494,6 +497,11 @@ export function validateRegionManifest(input: unknown): RegionManifestIssue[] {
         }
         if (isValidManifestVec3(rawAsset.scale) && rawAsset.scale.some((value) => value <= 0)) {
           add(id, path + ".scale", "asset scale components must be positive");
+        }
+        const collisionEnabled = rawAsset.collision !== false && rawAsset.enabled !== false;
+        const hasInstances = Array.isArray(rawAsset.instances) && rawAsset.instances.length > 0;
+        if (collisionEnabled && !hasInstances && rawAsset.occupiedBounds === undefined) {
+          add(id, path + ".occupiedBounds", "collision-enabled asset requires an authored occupiedBounds footprint");
         }
         if (rawAsset.occupiedBounds !== undefined) {
           if (!isValidAabb(rawAsset.occupiedBounds)) {
@@ -549,6 +557,9 @@ export function validateRegionManifest(input: unknown): RegionManifestIssue[] {
               if (!isRecord(rawInstance)) {
                 add(id, instancePath, "asset instance must be an object");
                 continue;
+              }
+              if (collisionEnabled && rawInstance.occupiedBounds === undefined) {
+                add(id, instancePath + ".occupiedBounds", "collision-enabled instance requires an authored occupiedBounds footprint");
               }
               if (!isValidManifestVec3(rawInstance.position)) {
                 add(id, instancePath + ".position", "instance position must be a finite 3D vector");
