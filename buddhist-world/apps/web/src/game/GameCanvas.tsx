@@ -22,7 +22,10 @@ import { LightningWeatherEffect } from "./rendering/LightningWeatherEffect";
 import { WorldAudioManager } from "./audio/WorldAudioManager";
 import { WorldIntroVideo } from "./cinematics/WorldIntroVideo";
 
-const WORLD_AMBIENCE_URL = import.meta.env.VITE_WORLD_AMBIENCE_URL?.trim() || "";
+// Use the supplied temple chant recording by default; an explicit empty env value disables ambience.
+const WORLD_AMBIENCE_URL = import.meta.env.VITE_WORLD_AMBIENCE_URL === undefined
+  ? "/assets/audio/Temple%20chanting%20interior.mp3"
+  : import.meta.env.VITE_WORLD_AMBIENCE_URL.trim();
 const WORLD_INTRO_VIDEO_URL = import.meta.env.VITE_WORLD_INTRO_VIDEO_URL?.trim() ?? "";
 
 export function GameCanvas() {
