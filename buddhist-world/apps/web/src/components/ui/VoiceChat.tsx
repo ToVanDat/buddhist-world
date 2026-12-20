@@ -89,21 +89,32 @@ export function VoiceChat() {
     setConnecting(false);
     enabledRef.current = false;
     talkingRef.current = false;
+
+    // Detach this connection's resources before awaiting browser/LiveKit cleanup.
+    // A reconnect can start immediately; late cleanup must never close its context
+    // or overwrite its connected UI state.
     const room = roomRef.current;
     roomRef.current = null;
     connectedRoomRef.current = null;
     partyRoomRef.current = false;
     const localTrack = localTrackRef.current;
     localTrackRef.current = null;
+    const context = audioContextRef.current;
+    if (context) {
+      void closeAudioContextIfCurrent(context, audioContextRef.current, () => {
+        audioContextRef.current = null;
+      });
+    }
+
     if (room && localTrack) {
-      try { await room.localParticipant.unpublishTrack(localTrack); } catch { /* Room may already be disconnected. */ }
+      void room.localParticipant.unpublishTrack(localTrack).catch(() => {
+        // Room may already be disconnected.
+      });
       localTrack.stop();
     }
     room?.disconnect();
     for (const identity of [...spatialNodesRef.current.keys()]) removeSpatialNode(identity);
-    const context = audioContextRef.current;
-    audioContextRef.current = null;
-    if (context) await context.close().catch(() => {});
+
     setConnected(false);
     setEnabled(false);
     setCanPublish(false);
