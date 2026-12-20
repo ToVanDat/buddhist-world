@@ -26,18 +26,21 @@ async function post(path: string, body?: unknown) {
 // React StrictMode can mount effects twice in development. Share one refresh request
 // so rotating refresh cookies are never consumed concurrently by duplicate init calls.
 let initPromise: Promise<void> | null = null;
-let refreshPromise: Promise<boolean> | null = null;
+let authGeneration = 0;
+let refreshPromise: { generation: number; promise: Promise<boolean> } | null = null;
 
 export const useAuth = create<AuthState>()((set, get) => ({
   accessToken: null, user: null, ready: false,
   async init() {
     if (get().ready) return;
     if (!initPromise) {
+      const generationAtStart = authGeneration;
       initPromise = (async () => {
         try {
           await get().refresh();
         } catch {
-          set({ accessToken: null, user: null });
+          // An initialization refresh must not erase a login that completed meanwhile.
+          if (authGeneration === generationAtStart) set({ accessToken: null, user: null });
         } finally {
           set({ ready: true });
         }
@@ -46,29 +49,46 @@ export const useAuth = create<AuthState>()((set, get) => ({
     await initPromise;
   },
   async refresh() {
-    if (refreshPromise) return refreshPromise;
-    refreshPromise = (async () => {
+    const generation = authGeneration;
+    if (refreshPromise?.generation === generation) return refreshPromise.promise;
+    const pending = (async () => {
       const { ok, data } = await post("/refresh");
-      if (ok) { set((state) => ({ accessToken: data.accessToken, user: { ...data.user, displayName: state.user?.id === data.user.id ? state.user?.displayName : undefined } })); return true; }
+      if (authGeneration !== generation) return false;
+      if (ok) {
+        set((state) => ({
+          accessToken: data.accessToken,
+          user: { ...data.user, displayName: state.user?.id === data.user.id ? state.user?.displayName : undefined },
+        }));
+        return true;
+      }
       set({ accessToken: null, user: null });
       return false;
     })();
+    const request = { generation, promise: pending };
+    refreshPromise = request;
     try {
-      return await refreshPromise;
+      return await pending;
     } finally {
-      refreshPromise = null;
+      if (refreshPromise === request) refreshPromise = null;
     }
   },
   async login(email, password) {
+    const generation = ++authGeneration;
     const { ok, data } = await post("/login", { email, password });
     if (!ok) throw new Error(data.error ?? "Đăng nhập thất bại.");
-    set({ accessToken: data.accessToken, user: data.user });
+    if (authGeneration === generation) set({ accessToken: data.accessToken, user: data.user });
   },
   async register(email, username, password) {
+    const generation = ++authGeneration;
     const { ok, data } = await post("/register", { email, username, password });
     if (!ok) throw new Error(data.fields ? (Object.values(data.fields) as string[][]).flat().join(" ") : data.error ?? "Đăng ký thất bại.");
-    set({ accessToken: data.accessToken, user: data.user });
+    if (authGeneration === generation) set({ accessToken: data.accessToken, user: data.user });
   },
   setDisplayName(displayName) { set((state) => state.user ? { user: { ...state.user, displayName } } : state); },
-  async logout() { await post("/logout"); set({ accessToken: null, user: null }); },
+  async logout() {
+    const generation = ++authGeneration;
+    await post("/logout");
+    // Do not let a slower logout response clear a newer login.
+    if (authGeneration === generation) set({ accessToken: null, user: null });
+  },
 }));
