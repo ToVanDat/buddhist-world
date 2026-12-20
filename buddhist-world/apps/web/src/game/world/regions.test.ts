@@ -49,7 +49,7 @@ describe("region chunk manifest", () => {
     const regions = structuredClone(REGIONS);
     const region = regions.temple_complex!;
     region.chunks = [{ id: "courtyard", bounds: { min: [-20, -2, -20], max: [20, 15, 20] }, loadRadius: 35, unloadRadius: 48, priority: 10 }];
-    region.assets = [{ id: "courtyard-gate", src: "/assets/courtyard-gate.glb", chunkId: "courtyard" }];
+    region.assets = [{ id: "courtyard-gate", src: "/assets/courtyard-gate.glb", chunkId: "courtyard", collision: false }];
     expect(validateRegionManifest(regions)).toEqual([]);
   });
   it("rejects out-of-region bounds, invalid hysteresis and unknown chunk references", () => {
