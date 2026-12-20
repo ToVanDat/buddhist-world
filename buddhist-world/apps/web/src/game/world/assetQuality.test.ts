@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveArchitectureSegments, resolveAssetLodLevel, resolveInstanceMatrixUpdateInterval, resolveMountainColliderSegments, resolveMountainLodDistances, resolveMountainSegments, resolveWaterfallMistCount, resolveWaterfallMistDistance } from "./assetQuality";
+import { resolveArchitectureSegments, resolveAssetLodCheckPhase, resolveAssetLodLevel, resolveInstanceMatrixUpdateInterval, resolveMountainColliderSegments, resolveMountainLodDistances, resolveMountainSegments, resolveWaterfallMistCount, resolveWaterfallMistDistance } from "./assetQuality";
 
 describe("asset quality budgets", () => {
   it("reduces architecture tessellation for lower quality profiles", () => {
@@ -43,6 +43,16 @@ describe("asset quality budgets", () => {
     expect(resolveInstanceMatrixUpdateInterval("MEDIUM")).toBe(1 / 24);
     expect(resolveInstanceMatrixUpdateInterval("LOW")).toBe(1 / 15);
     expect(resolveInstanceMatrixUpdateInterval("MOBILE")).toBe(1 / 15);
+  });
+
+  it("spreads LOD checks deterministically across the interval", () => {
+    const ids = Array.from({ length: 20 }, (_, index) => "asset-" + index);
+    const phases = ids.map((id) => resolveAssetLodCheckPhase(id));
+    expect(phases.every((phase) => phase >= 0 && phase < 0.1)).toBe(true);
+    expect(new Set(phases).size).toBeGreaterThan(1);
+    expect(resolveAssetLodCheckPhase("asset-1")).toBe(resolveAssetLodCheckPhase("asset-1"));
+    expect(resolveAssetLodCheckPhase("asset-1", Number.NaN)).toBeGreaterThanOrEqual(0);
+    expect(resolveAssetLodCheckPhase("asset-1", Number.NaN)).toBeLessThan(0.1);
   });
 
   it("keeps three-level asset LOD transitions stable with hysteresis and culling", () => {
