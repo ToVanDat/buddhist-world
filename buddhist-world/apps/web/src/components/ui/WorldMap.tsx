@@ -64,8 +64,10 @@ export function WorldMap({ onClose }: WorldMapProps) {
   useEffect(() => {
     // Waypoints belong to a region. Never carry a landmark selection into a
     // different region unless that landmark actually exists there.
-    const waypointExists = waypointId && region.spawns.some((spawn) => spawn.id === waypointId);
-    setSelectedId(waypointExists ? waypointId : region.defaultSpawn);
+    const validWaypointId = waypointId && region.spawns.some((spawn) => spawn.id === waypointId)
+      ? waypointId
+      : region.defaultSpawn;
+    setSelectedId(validWaypointId);
   }, [region.id, region.defaultSpawn, region.spawns, waypointId]);
 
   useEffect(() => {
