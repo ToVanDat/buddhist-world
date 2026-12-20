@@ -69,6 +69,18 @@ export function resolveInstanceMatrixUpdateInterval(quality: Quality): number {
   }
 }
 
+
+/** Deterministic per-asset phase spreads LOD checks across the interval instead of creating frame spikes. */
+export function resolveAssetLodCheckPhase(assetId: string, intervalSeconds = 0.1): number {
+  const interval = Number.isFinite(intervalSeconds) && intervalSeconds > 0 ? intervalSeconds : 0.1;
+  let hash = 2166136261;
+  for (let index = 0; index < assetId.length; index += 1) {
+    hash ^= assetId.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return ((hash >>> 0) % 1000) / 1000 * interval;
+}
+
 export interface AssetLodLevel { distance: number; hysteresis?: number }
 
 /** Resolve a three-level LOD with hysteresis and a separate cull boundary. */
