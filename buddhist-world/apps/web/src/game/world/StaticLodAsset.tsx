@@ -26,6 +26,7 @@ export function StaticLodAsset({ asset, onReady }: {
   const camera = useThree((state) => state.camera);
   const assetPosition = useMemo(() => new Vector3(), []);
   const cameraPosition = useMemo(() => new Vector3(), []);
+  const lodCheckElapsed = useRef(0);
   const cullDistance = asset.cullDistance ?? 180;
   const initialLevel = useMemo(() => {
     const position = new Vector3(
@@ -44,7 +45,12 @@ export function StaticLodAsset({ asset, onReady }: {
     onReady?.();
   }, [requestedLevel, onReady]);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera }, delta) => {
+    // LOD thresholds have hysteresis, so checking at 10 Hz avoids repeating
+    // world-position and distance work for every vegetation/building each frame.
+    lodCheckElapsed.current += delta;
+    if (lodCheckElapsed.current < 0.1) return;
+    lodCheckElapsed.current %= 0.1;
     if (!rootRef.current) return;
     rootRef.current.getWorldPosition(assetPosition);
     camera.getWorldPosition(cameraPosition);
