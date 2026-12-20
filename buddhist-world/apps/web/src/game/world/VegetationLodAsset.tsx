@@ -73,7 +73,7 @@ export function VegetationLodAsset({ asset, onReady }: {
       {requested && requestedLevel === displayedLevel ? (
         <VegetationLodModel src={requested.src} phase={phase} onLoaded={onLoaded} />
       ) : requested ? (
-        <Suspense fallback={<VegetationLodModel src={displayed.src} phase={phase} onLoaded={onLoaded} />}>
+        <Suspense fallback={<VegetationLodModel src={displayed.src} phase={phase} />}>
           <VegetationLodModel key={requestedLevel} src={requested.src} phase={phase} onLoaded={onLoaded} />
         </Suspense>
       ) : null}
