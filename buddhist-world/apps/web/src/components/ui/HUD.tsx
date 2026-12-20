@@ -202,7 +202,7 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
       {!npcDialogue && !profileOpen && !journalOpen && !settingsOpen && !communityOpen && partyOpen && <PartyPanel key="hud-party" onClose={() => setPartyOpen(false)} />}
       {!npcDialogue && !profileOpen && !journalOpen && !settingsOpen && !partyOpen && communityOpen && <CommunityPanel key="hud-community" onClose={() => setCommunityOpen(false)} />}
       {!npcDialogue && mapOpen && <WorldMap key="hud-map" onClose={() => setMapOpen(false)} />}
-      {npcDialogue && <NpcDialogue key={`npc-dialogue-${npcDialogue.npcId ?? "active"}`} dialogue={npcDialogue} onClose={() => useGame.getState().setNpcDialogue(null)} />}
+      {npcDialogue && <NpcDialogue key="hud-npc-dialogue" dialogue={npcDialogue} onClose={() => useGame.getState().setNpcDialogue(null)} />}
     </AnimatePresence>
     <VoiceChat /><ChatPanel />
     {cameraMode === "gameplay" && (touch ? <TouchControls /> : <p data-ui className="hint muted bw-control-hint">WASD di chuyển · Shift chạy · Space nhảy · E tương tác · kéo chuột xoay · lăn chuột zoom</p>)}
