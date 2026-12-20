@@ -26,3 +26,8 @@ blender/reports/phase1_hero_architecture.png
 blender/reports/phase1_hero_props_*.png
 blender/reports/phase1_main_monk*.png
 phase0-report.md
+
+# Playwright output (reports, traces, screenshots and per-run state)
+apps/web/playwright-report/
+apps/web/playwright-report-*/
+apps/web/test-results/
