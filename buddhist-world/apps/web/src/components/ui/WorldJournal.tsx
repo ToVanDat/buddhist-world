@@ -28,13 +28,19 @@ interface Achievement {
 }
 
 async function api(path: string, init?: RequestInit) {
+  // A closed journal must not replay a stale request after token refresh.
+  init?.signal?.throwIfAborted();
   const send = () => fetch(path, {
     ...init,
     credentials: "include",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${useAuth.getState().accessToken ?? ""}`, ...init?.headers },
   });
   let response = await send();
-  if (response.status === 401 && await useAuth.getState().refresh()) response = await send();
+  if (response.status === 401) {
+    const refreshed = await useAuth.getState().refresh();
+    init?.signal?.throwIfAborted();
+    if (refreshed) response = await send();
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error ?? "Không thể tải dữ liệu hành trình.");
   return data;
