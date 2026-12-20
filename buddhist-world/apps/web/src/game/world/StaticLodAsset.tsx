@@ -69,7 +69,7 @@ export function StaticLodAsset({ asset, onReady }: {
       {requested && requestedLevel === displayedLevel ? (
         <StaticLodModel src={requested.src} onLoaded={onLoaded} />
       ) : requested ? (
-        <Suspense fallback={<StaticLodModel src={displayed.src} onLoaded={onLoaded} />}>
+        <Suspense fallback={<StaticLodModel src={displayed.src} />}>
           <StaticLodModel key={requestedLevel} src={requested.src} onLoaded={onLoaded} />
         </Suspense>
       ) : null}
