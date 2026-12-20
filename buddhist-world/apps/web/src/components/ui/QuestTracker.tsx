@@ -3,13 +3,15 @@ import { useAuth } from "../../stores/auth";
 import { useGame } from "../../stores/game";
 import { getQuestProgress, normalizeActiveQuests, type ActiveQuestView } from "./journalModel";
 
-async function loadActiveQuests(): Promise<ActiveQuestView[]> {
+async function loadActiveQuests(signal: AbortSignal): Promise<ActiveQuestView[]> {
   const send = () => fetch("/api/world/quests", {
     credentials: "include",
+    signal,
     headers: { Authorization: "Bearer " + (useAuth.getState().accessToken ?? "") },
   });
   let response = await send();
-  if (response.status === 401 && await useAuth.getState().refresh()) response = await send();
+  if (response.status === 401 && await useAuth.getState().refresh() && !signal.aborted) response = await send();
+  if (signal.aborted) throw new DOMException("Quest refresh cancelled", "AbortError");
   const data: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = data && typeof data === "object" && "error" in data && typeof data.error === "string"
@@ -30,13 +32,14 @@ export function QuestTracker() {
   const [collapsed, setCollapsed] = useState(true);
   useEffect(() => {
     let current = true;
+    const controller = new AbortController();
     setLoading(true);
-    void loadActiveQuests().then((result) => {
+    void loadActiveQuests(controller.signal).then((result) => {
       if (current) { setQuests(result); setError(null); }
     }).catch((cause: unknown) => {
-      if (current) setError(cause instanceof Error ? cause.message : "Không thể cập nhật điểm khám phá.");
-    }).finally(() => { if (current) setLoading(false); });
-    return () => { current = false; };
+      if (current && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Không thể cập nhật điểm khám phá.");
+    }).finally(() => { if (current && !controller.signal.aborted) setLoading(false); });
+    return () => { current = false; controller.abort(); };
   }, [lastInteractionAt, questRevision, retry]);
   if (quests.length === 0 && !error) return null;
   return <aside data-ui className={`bw-quest-tracker${collapsed ? " is-collapsed" : ""}`} aria-label="Điểm khám phá đang theo dõi">
