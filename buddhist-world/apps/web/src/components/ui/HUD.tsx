@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { DEFAULT_REGION_ID, REGIONS } from "@bw/shared";
 import { useNet } from "../../stores/net";
@@ -88,6 +88,7 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
   const [prayerOpen, setPrayerOpen] = useState(false);
   const [meditationOpen, setMeditationOpen] = useState(false);
   const [utilityOpen, setUtilityOpen] = useState(false);
+  const utilityMenuRef = useRef<HTMLDivElement | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   const perfVisible = usePerformance((s) => s.visible);
@@ -127,8 +128,17 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setUtilityOpen(false);
     };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !utilityMenuRef.current?.contains(event.target)) {
+        setUtilityOpen(false);
+      }
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, [utilityOpen]);
 
   useEffect(() => {
@@ -153,7 +163,7 @@ export function HUD({ onOpenMenu }: { onOpenMenu: () => void }) {
         <button className="bw-icon-action" type="button" onClick={() => openHudPanel("party")} aria-label="Mở nhóm tham quan" title="Cùng tham quan" aria-expanded={partyOpen}><Icon name="party" /><span>Nhóm</span></button>
         <button className="bw-icon-action" type="button" onClick={() => openHudPanel("profile")} aria-label="Mở hồ sơ khách tham quan" title="Hồ sơ" aria-expanded={profileOpen}><Icon name="profile" /><span>Hồ sơ</span></button>
         {import.meta.env.DEV && <button className="bw-icon-action bw-dev-action" aria-pressed={perfVisible} onClick={togglePerf}>FPS</button>}
-        <div className="bw-hud-utility">
+        <div className="bw-hud-utility" ref={utilityMenuRef}>
           <button className="bw-icon-action bw-meditation-trigger" type="button" onClick={() => openHudPanel("meditation")} aria-label="Mở Thiền định" title="Thiền định" aria-expanded={meditationOpen}><Icon name="meditation" /><span>Thiền định</span></button>
           <button className={`bw-icon-action bw-utility-trigger${utilityOpen ? " is-open" : ""}`} type="button" onClick={() => setUtilityOpen((value) => !value)} aria-expanded={utilityOpen} aria-haspopup="true" aria-label="Mở tiện ích" title="Tiện ích" aria-controls="bw-utility-menu">
             <span aria-hidden="true">☷</span><span>Tiện ích</span><i aria-hidden="true">{utilityOpen ? "−" : "+"}</i>
