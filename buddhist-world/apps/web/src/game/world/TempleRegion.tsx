@@ -642,10 +642,13 @@ function EnvironmentRockCollider({ position, scale, index }: {
 
 function TempleEnvironment({ maps, showTreesProcedural = true }: { maps: SurfaceMaps; showTreesProcedural?: boolean }) {
   const { trees, grassPatches, rocks, mountains } = TEMPLE_LAYOUT.environment;
-  const terrainRocks = rocks.map((rock) => ({
+  // Region asset readiness can re-render this environment several times as GLBs
+  // stream in. Keep the derived rock placements stable so the instanced meshes,
+  // geometry and materials are not rebuilt and disposed on every readiness update.
+  const terrainRocks = useMemo(() => rocks.map((rock) => ({
     ...rock,
     position: [rock.position[0], rock.position[1] + resolveCinematicTerrainHeight(rock.position[0], rock.position[2]), rock.position[2]] as [number, number, number],
-  }));
+  })), [rocks]);
 
   return (
     <group name="procedural-temple-environment">
