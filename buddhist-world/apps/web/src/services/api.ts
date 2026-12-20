@@ -12,9 +12,13 @@ async function raw(path: string, init: RequestInit = {}, token?: string | null) 
 }
 
 export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+  // Do not start or replay a request after its caller has cancelled it.
+  init.signal?.throwIfAborted();
   let res = await raw(path, init, useAuth.getState().accessToken);
   if (res.status === 401 && useAuth.getState().accessToken && !path.startsWith("/auth/")) {
-    if (await useAuth.getState().refresh()) res = await raw(path, init, useAuth.getState().accessToken);
+    const refreshed = await useAuth.getState().refresh();
+    init.signal?.throwIfAborted();
+    if (refreshed) res = await raw(path, init, useAuth.getState().accessToken);
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
