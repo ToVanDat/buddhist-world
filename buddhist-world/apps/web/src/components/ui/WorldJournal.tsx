@@ -63,20 +63,20 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     const operation = loadFenceRef.current.begin();
     setLoading(true);
     setError(null);
     try {
       const [questData, inventoryData, eventData] = await Promise.all([
-        api("/api/world/quests"), api("/api/world/inventory"), api("/api/world/events?limit=30"),
+        api("/api/world/quests", { signal }), api("/api/world/inventory", { signal }), api("/api/world/events?limit=30", { signal }),
       ]);
       if (!loadFenceRef.current.isCurrent(operation)) return;
       setQuests(questData.quests ?? []);
       setItems(inventoryData.items ?? []);
       setEvents(eventData.events ?? []);
       try {
-        const achievementData = await api("/api/world/achievements");
+        const achievementData = await api("/api/world/achievements", { signal });
         if (!loadFenceRef.current.isCurrent(operation)) return;
         setAchievements(achievementData.achievements ?? []);
         setAchievementError(null);
@@ -109,7 +109,11 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
     loadFenceRef.current.invalidate();
     mutationFenceRef.current.invalidate();
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
 
   useEffect(() => {
     cancelPendingFocusRestore(focusRestoreFrame);
