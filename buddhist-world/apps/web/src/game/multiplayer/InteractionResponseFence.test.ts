@@ -16,6 +16,20 @@ describe("InteractionResponseFence", () => {
   });
 
 
+  it("rejects stale prop responses after a newer interaction request", () => {
+    const fence = new InteractionResponseFence();
+    fence.begin("prop-a", "temple_bell");
+    fence.begin("npc-b", "monk_guide");
+
+    expect(shouldApplyInteractionResult(fence, {
+      kind: "bell", requestId: "prop-a", targetId: "temple_bell",
+    })).toBe(false);
+    expect(fence.isCurrent("npc-b", "monk_guide")).toBe(true);
+    expect(shouldApplyInteractionResult(fence, {
+      kind: "npc", requestId: "npc-b", targetId: "monk_guide",
+    })).toBe(true);
+  });
+
   it("rejects a delayed response from NPC A after requesting NPC B", () => {
     const fence = new InteractionResponseFence();
     fence.begin("request-a", "npc-a");
