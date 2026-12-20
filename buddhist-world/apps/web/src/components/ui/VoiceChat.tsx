@@ -261,8 +261,11 @@ export function VoiceChat() {
       localTrackRef.current = null;
       try { await room.localParticipant.unpublishTrack(track); } catch { /* Continue cleanup. */ }
       track.stop();
-      setEnabled(false);
-      setMessage("Micro đang tắt");
+      // A room switch/disconnect may have happened while unpublish was pending.
+      if (roomRef.current === room) {
+        setEnabled(false);
+        setMessage("Micro đang tắt");
+      }
       return;
     }
     let track: LocalAudioTrack | null = null;
@@ -291,9 +294,11 @@ export function VoiceChat() {
       setMessage("Micro sẵn sàng · giữ V hoặc nút nói để trò chuyện");
     } catch (error) {
       track?.stop();
-      setMessage(error instanceof Error && error.name === "NotAllowedError"
-        ? "Bạn chưa cấp quyền sử dụng micro."
-        : "Không thể truy cập hoặc phát micro.");
+      if (roomRef.current === room) {
+        setMessage(error instanceof Error && error.name === "NotAllowedError"
+          ? "Bạn chưa cấp quyền sử dụng micro."
+          : "Không thể truy cập hoặc phát micro.");
+      }
     }
   };
 
