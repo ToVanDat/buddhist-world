@@ -37,8 +37,14 @@ async function api(path: string, init?: RequestInit) {
   });
   let response = await send();
   if (response.status === 401) {
+    const requestedUserId = useAuth.getState().user?.id ?? null;
     const refreshed = await useAuth.getState().refresh();
     init?.signal?.throwIfAborted();
+    // Refresh may finish after logout or account switching. Never replay a
+    // journal request with a different account's access token.
+    if ((useAuth.getState().user?.id ?? null) !== requestedUserId) {
+      throw new DOMException("Journal account changed", "AbortError");
+    }
     if (refreshed) response = await send();
   }
   const data = await response.json().catch(() => ({}));
@@ -55,6 +61,7 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const reduceMotion = useReducedMotion();
+  const userId = useAuth((state) => state.user?.id ?? null);
   const [inventorySearch, setInventorySearch] = useState("");
   const [tab, setTab] = useState<"quests" | "inventory" | "activity" | "achievements">("quests");
   const [questFilter, setQuestFilter] = useState<"all" | "active" | "completed">("all");
@@ -71,6 +78,15 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const operation = loadFenceRef.current.begin();
+    if (!userId) {
+      setQuests([]);
+      setItems([]);
+      setEvents([]);
+      setAchievements([]);
+      setAchievementError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -109,17 +125,34 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
     } finally {
       if (loadFenceRef.current.isCurrent(operation)) setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => () => {
     loadFenceRef.current.invalidate();
     mutationFenceRef.current.invalidate();
   }, []);
   useEffect(() => {
+    // All journal collections and pending mutations belong to one account.
+    // Invalidate old work before the new account's load starts.
+    loadFenceRef.current.invalidate();
+    mutationFenceRef.current.invalidate();
+    setQuests([]);
+    setItems([]);
+    setEvents([]);
+    setAchievements([]);
+    setAchievementError(null);
+    setBusyQuest(null);
+    setBusyItem(null);
+    setNotice(null);
+    setError(null);
+    setLoading(Boolean(userId));
+  }, [userId]);
+  useEffect(() => {
+    if (!userId) return;
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
-  }, [load]);
+  }, [load, userId]);
 
   useEffect(() => {
     cancelPendingFocusRestore(focusRestoreFrame);
