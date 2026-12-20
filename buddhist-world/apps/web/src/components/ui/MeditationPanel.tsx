@@ -63,9 +63,10 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
 
   useEffect(() => {
     let active = true;
-    void api<{ progress: MeditationSnapshot | null }>("/me/meditation-progress")
+    const controller = new AbortController();
+    void api<{ progress: MeditationSnapshot | null }>("/me/meditation-progress", { signal: controller.signal })
       .then(({ progress }) => {
-        if (!active) return;
+        if (!active || controller.signal.aborted) return;
         if (progress) {
           setMinutes(progress.minutes);
           setRemainingMs(progress.endAt === null ? progress.remainingMs : Math.max(0, progress.endAt - Date.now()));
@@ -77,12 +78,12 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
         setSyncStatus("Đã tải tiến độ từ tài khoản.");
         setSyncReady(true);
       })
-      .catch(() => {
-        if (!active) return;
+      .catch((cause: unknown) => {
+        if (!active || controller.signal.aborted || (cause instanceof Error && cause.name === "AbortError")) return;
         setSyncStatus("Máy chủ chưa sẵn sàng; tiến độ vẫn được lưu trên thiết bị này.");
         setSyncReady(true);
       });
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [userId]);
 
   useEffect(() => {
@@ -171,12 +172,22 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
       endAt, completed, completedSessions, lastCompletedAt,
     });
     if (fingerprint === lastSynced.current) return;
+    const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void api("/me/meditation-progress", { method: "PUT", body: JSON.stringify(snapshot) })
-        .then(() => { lastSynced.current = fingerprint; setSyncStatus("Đã đồng bộ tiến độ với tài khoản."); })
-        .catch(() => setSyncStatus("Chưa thể đồng bộ máy chủ. Bản lưu trên thiết bị vẫn được giữ."));
+      void api("/me/meditation-progress", {
+        method: "PUT", body: JSON.stringify(snapshot), signal: controller.signal,
+      })
+        .then(() => {
+          if (controller.signal.aborted) return;
+          lastSynced.current = fingerprint;
+          setSyncStatus("Đã đồng bộ tiến độ với tài khoản.");
+        })
+        .catch((cause: unknown) => {
+          if (controller.signal.aborted || (cause instanceof Error && cause.name === "AbortError")) return;
+          setSyncStatus("Chưa thể đồng bộ máy chủ. Bản lưu trên thiết bị vẫn được giữ.");
+        });
     }, 450);
-    return () => window.clearTimeout(timer);
+    return () => { window.clearTimeout(timer); controller.abort(); };
   }, [minutes, remainingMs, endAt, completed, completedSessions, lastCompletedAt, syncReady]);
 
   function chooseDuration(value: number) {
