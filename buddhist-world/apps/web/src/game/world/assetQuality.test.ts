@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveArchitectureSegments, resolveInstanceMatrixUpdateInterval, resolveMountainColliderSegments, resolveMountainLodDistances, resolveMountainSegments, resolveWaterfallMistCount, resolveWaterfallMistDistance } from "./assetQuality";
+import { resolveArchitectureSegments, resolveAssetLodLevel, resolveInstanceMatrixUpdateInterval, resolveMountainColliderSegments, resolveMountainLodDistances, resolveMountainSegments, resolveWaterfallMistCount, resolveWaterfallMistDistance } from "./assetQuality";
 
 describe("asset quality budgets", () => {
   it("reduces architecture tessellation for lower quality profiles", () => {
@@ -43,6 +43,20 @@ describe("asset quality budgets", () => {
     expect(resolveInstanceMatrixUpdateInterval("MEDIUM")).toBe(1 / 24);
     expect(resolveInstanceMatrixUpdateInterval("LOW")).toBe(1 / 15);
     expect(resolveInstanceMatrixUpdateInterval("MOBILE")).toBe(1 / 15);
+  });
+
+  it("keeps three-level asset LOD transitions stable with hysteresis and culling", () => {
+    const levels = [
+      { distance: 0 },
+      { distance: 100, hysteresis: 0.08 },
+      { distance: 150, hysteresis: 0.08 },
+    ] as const;
+    expect(resolveAssetLodLevel(109, 0, levels, 200)).toBe(1);
+    expect(resolveAssetLodLevel(95, 1, levels, 200)).toBe(1);
+    expect(resolveAssetLodLevel(90, 1, levels, 200)).toBe(0);
+    expect(resolveAssetLodLevel(215, 2, levels, 200)).toBe(-1);
+    expect(resolveAssetLodLevel(195, -1, levels, 200)).toBe(-1);
+    expect(resolveAssetLodLevel(180, -1, levels, 200)).toBe(2);
   });
 
   it("scales waterfall mist particles down on lower quality profiles", () => {
