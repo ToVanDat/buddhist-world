@@ -54,6 +54,8 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
   const [syncReady, setSyncReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState("Đang tải tiến độ thiền định…");
   const lastSynced = useRef("");
+  // Prevent a previous account\u2019s state from being persisted under a newly selected account.
+  const hydratedStorageKey = useRef<string | null>(null);
   const [minutes, setMinutes] = useState(initial.minutes);
   const [remainingMs, setRemainingMs] = useState(initial.remainingMs);
   const [endAt, setEndAt] = useState<number | null>(initial.endAt);
@@ -64,6 +66,16 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
+    hydratedStorageKey.current = null;
+    lastSynced.current = "";
+    setSyncReady(false);
+    const localSnapshot = readSnapshot(storageKey);
+    setMinutes(localSnapshot.minutes);
+    setRemainingMs(localSnapshot.remainingMs);
+    setEndAt(localSnapshot.endAt);
+    setCompleted(localSnapshot.completed);
+    setCompletedSessions(localSnapshot.completedSessions);
+    setLastCompletedAt(localSnapshot.lastCompletedAt);
     void api<{ progress: MeditationSnapshot | null }>("/me/meditation-progress", { signal: controller.signal })
       .then(({ progress }) => {
         if (!active || controller.signal.aborted) return;
@@ -75,11 +87,13 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
           setCompletedSessions(progress.completedSessions);
           setLastCompletedAt(progress.lastCompletedAt);
         }
+        hydratedStorageKey.current = storageKey;
         setSyncStatus("Đã tải tiến độ từ tài khoản.");
         setSyncReady(true);
       })
       .catch((cause: unknown) => {
         if (!active || controller.signal.aborted || (cause instanceof Error && cause.name === "AbortError")) return;
+        hydratedStorageKey.current = storageKey;
         setSyncStatus("Máy chủ chưa sẵn sàng; tiến độ vẫn được lưu trên thiết bị này.");
         setSyncReady(true);
       });
@@ -144,7 +158,7 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
   }, []);
 
   useEffect(() => {
-    if (!syncReady) return;
+    if (!syncReady || hydratedStorageKey.current !== storageKey) return;
     const snapshot: MeditationSnapshot = {
       version: 1, minutes, remainingMs, endAt, completed,
       completedSessions, lastCompletedAt,
@@ -157,7 +171,7 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
   }, [minutes, remainingMs, endAt, completed, completedSessions, lastCompletedAt, storageKey, syncReady]);
 
   useEffect(() => {
-    if (!syncReady) return;
+    if (!syncReady || hydratedStorageKey.current !== storageKey) return;
     const snapshot = {
       minutes,
       remainingMs: endAt === null ? remainingMs : Math.max(0, endAt - Date.now()),
