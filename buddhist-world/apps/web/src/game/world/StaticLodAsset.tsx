@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTFWithLease } from "./gltfCache";
 import { Group, Vector3 } from "three";
 import type { RegionAssetDef } from "@bw/shared";
-import { resolveAssetLodLevel } from "./assetQuality";
+import { resolveAssetLodCheckPhase, resolveAssetLodLevel } from "./assetQuality";
 
 type LodAssetDef = NonNullable<RegionAssetDef["lods"]>[number];
 
@@ -26,7 +26,7 @@ export function StaticLodAsset({ asset, onReady }: {
   const camera = useThree((state) => state.camera);
   const assetPosition = useMemo(() => new Vector3(), []);
   const cameraPosition = useMemo(() => new Vector3(), []);
-  const lodCheckElapsed = useRef(0);
+  const lodCheckElapsed = useRef(resolveAssetLodCheckPhase(asset.id));
   const cullDistance = asset.cullDistance ?? 180;
   const initialLevel = useMemo(() => {
     const position = new Vector3(
