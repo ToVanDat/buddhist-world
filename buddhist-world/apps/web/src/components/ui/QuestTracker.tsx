@@ -3,14 +3,14 @@ import { useAuth } from "../../stores/auth";
 import { useGame } from "../../stores/game";
 import { getQuestProgress, normalizeActiveQuests, type ActiveQuestView } from "./journalModel";
 
-async function loadActiveQuests(signal: AbortSignal): Promise<ActiveQuestView[]> {
+async function loadActiveQuests(signal: AbortSignal, requestedUserId: string): Promise<ActiveQuestView[]> {
   const send = () => fetch("/api/world/quests", {
     credentials: "include",
     signal,
     headers: { Authorization: "Bearer " + (useAuth.getState().accessToken ?? "") },
   });
   let response = await send();
-  if (response.status === 401 && await useAuth.getState().refresh() && !signal.aborted) response = await send();
+  if (response.status === 401) {\n    const refreshed = await useAuth.getState().refresh();\n    if (signal.aborted) throw new DOMException("Quest refresh cancelled", "AbortError");\n    // A late refresh must never replay this tracker request as another account.\n    if ((useAuth.getState().user?.id ?? null) !== requestedUserId) {\n      throw new DOMException("Quest account changed", "AbortError");\n    }\n    if (refreshed) response = await send();\n  }
   if (signal.aborted) throw new DOMException("Quest refresh cancelled", "AbortError");
   const data: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
