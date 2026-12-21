@@ -22,7 +22,11 @@ async function postDialogueChoice(npcId: string, nodeId: string, choiceId: strin
     body: JSON.stringify({ nodeId, choiceId }),
   });
   let response = await send();
-  if (response.status === 401) {\n    const refreshed = await useAuth.getState().refresh();\n    if ((useAuth.getState().user?.id ?? null) !== requestedUserId) throw new DOMException("NPC account changed", "AbortError");\n    if (refreshed) response = await send();\n  }
+  if (response.status === 401) {
+    const refreshed = await useAuth.getState().refresh();
+    if ((useAuth.getState().user?.id ?? null) !== requestedUserId) throw new DOMException("NPC account changed", "AbortError");
+    if (refreshed) response = await send();
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error ?? "Không thể lưu lựa chọn hội thoại.");
   return data as DialogueChoiceResult;
@@ -38,12 +42,17 @@ async function acceptNpcQuest(questId: string, requestedUserId: string) {
     },
   });
   let response = await send();
-  if (response.status === 401) {\n    const refreshed = await useAuth.getState().refresh();\n    if ((useAuth.getState().user?.id ?? null) !== requestedUserId) throw new DOMException("NPC account changed", "AbortError");\n    if (refreshed) response = await send();\n  }
+  if (response.status === 401) {
+    const refreshed = await useAuth.getState().refresh();
+    if ((useAuth.getState().user?.id ?? null) !== requestedUserId) throw new DOMException("NPC account changed", "AbortError");
+    if (refreshed) response = await send();
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error ?? "Không thể nhận nhiệm vụ.");
 }
 
 export function NpcDialogue({ dialogue, onClose }: { dialogue: NpcDialogueState; onClose: () => void }) {
+  const userId = useAuth((state) => state.user?.id ?? null);
   const [branch, setBranch] = useState(dialogue);
   const [busyChoice, setBusyChoice] = useState<string | null>(null);
   const [busyQuest, setBusyQuest] = useState<string | null>(null);
@@ -91,7 +100,10 @@ export function NpcDialogue({ dialogue, onClose }: { dialogue: NpcDialogueState;
       if (!focusable.length) return;
       const first = focusable[0]!;
       const last = focusable[focusable.length - 1]!;
-      if (!dialogRef.current.contains(document.activeElement)) {\n        event.preventDefault();\n        (event.shiftKey ? last : first).focus();\n      } else if (event.shiftKey && document.activeElement === first) {
+      if (!dialogRef.current.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -114,7 +126,9 @@ export function NpcDialogue({ dialogue, onClose }: { dialogue: NpcDialogueState;
     setBusyChoice(choiceId);
     setError(null);
     try {
-      const result = await postDialogueChoice(npcId, nodeId, choiceId);
+      const requestedUserId = userId;
+      if (!requestedUserId) return;
+      const result = await postDialogueChoice(npcId, nodeId, choiceId, requestedUserId);
       if (!operationFenceRef.current.isCurrent(operation)) return;
       setBranch((current) => ({ ...current, response: result.node.text, dialogue: [{ id: result.node.id, text: result.node.text }], nodeId: result.node.id, choices: result.node.choices, questOffers: result.questOffers }));
       setStep(0);
@@ -131,9 +145,11 @@ export function NpcDialogue({ dialogue, onClose }: { dialogue: NpcDialogueState;
     setBusyQuest(questId);
     setError(null);
     try {
-      await acceptNpcQuest(questId);
+      const requestedUserId = userId;
+      if (!requestedUserId) return;
+      await acceptNpcQuest(questId, requestedUserId);
+      if (!operationFenceRef.current.isCurrent(operation) || useAuth.getState().user?.id !== requestedUserId) return;
       useGame.getState().refreshQuestTracker();
-      if (!operationFenceRef.current.isCurrent(operation)) return;
       setAccepted((current) => current.includes(questId) ? current : [...current, questId]);
     } catch (cause) {
       if (operationFenceRef.current.isCurrent(operation)) setError(cause instanceof Error ? cause.message : "Không thể lưu gợi ý khám phá.");
