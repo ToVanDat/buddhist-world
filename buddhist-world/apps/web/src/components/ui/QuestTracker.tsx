@@ -10,7 +10,15 @@ async function loadActiveQuests(signal: AbortSignal, requestedUserId: string): P
     headers: { Authorization: "Bearer " + (useAuth.getState().accessToken ?? "") },
   });
   let response = await send();
-  if (response.status === 401) {\n    const refreshed = await useAuth.getState().refresh();\n    if (signal.aborted) throw new DOMException("Quest refresh cancelled", "AbortError");\n    // A late refresh must never replay this tracker request as another account.\n    if ((useAuth.getState().user?.id ?? null) !== requestedUserId) {\n      throw new DOMException("Quest account changed", "AbortError");\n    }\n    if (refreshed) response = await send();\n  }
+  if (response.status === 401) {
+    const refreshed = await useAuth.getState().refresh();
+    if (signal.aborted) throw new DOMException("Quest refresh cancelled", "AbortError");
+    // A late refresh must never replay this tracker request as another account.
+    if ((useAuth.getState().user?.id ?? null) !== requestedUserId) {
+      throw new DOMException("Quest account changed", "AbortError");
+    }
+    if (refreshed) response = await send();
+  }
   if (signal.aborted) throw new DOMException("Quest refresh cancelled", "AbortError");
   const data: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -43,7 +51,7 @@ export function QuestTracker() {
     let current = true;
     const controller = new AbortController();
     setLoading(true);
-    void loadActiveQuests(controller.signal).then((result) => {
+    void loadActiveQuests(controller.signal, userId).then((result) => {
       if (current) { setQuests(result); setError(null); }
     }).catch((cause: unknown) => {
       if (current && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Không thể cập nhật điểm khám phá.");
