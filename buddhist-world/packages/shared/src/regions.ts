@@ -106,6 +106,10 @@ export const REGIONS: Record<string, RegionDef> = {
       { id: "monk_quarters", bounds: { min: [-59, -2, 17], max: [-41, 18, 33] }, loadRadius: 26, unloadRadius: 34, priority: 2 },
       { id: "sutra_library", bounds: { min: [41, -2, 17], max: [59, 18, 33] }, loadRadius: 26, unloadRadius: 34, priority: 2 },
       { id: "stone_pagoda", bounds: { min: [-38, -2, -67], max: [-22, 30, -49] }, loadRadius: 24, unloadRadius: 32, priority: 2 },
+      // Bamboo grove sits west of the temple core; give it a spatially accurate
+      // chunk so it streams near its authored placement instead of piggybacking
+      // on the central temple chunk.
+      { id: "west_bamboo_grove", bounds: { min: [-48, -2, 1], max: [-40, 12, 11] }, loadRadius: 22, unloadRadius: 30, priority: 1 },
     ],
     assets: [
       {
@@ -156,7 +160,7 @@ export const REGIONS: Record<string, RegionDef> = {
         // Source geometry is ~502 units tall; 0.01 normalizes it to ~5 m within the 6.28 m placement envelope.
         scale: [0.01, 0.01, 0.01],
         occupiedBounds: { min: [-46, 0.72, 4], max: [-42, 7, 8] },
-        chunkId: "temple_core",
+        chunkId: "west_bamboo_grove",
         collision: false,
       },
       {
