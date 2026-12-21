@@ -11,7 +11,7 @@ interface DialogueChoiceResult {
   questOffers: NpcQuestOffer[];
 }
 
-async function postDialogueChoice(npcId: string, nodeId: string, choiceId: string): Promise<DialogueChoiceResult> {
+async function postDialogueChoice(npcId: string, nodeId: string, choiceId: string, requestedUserId: string): Promise<DialogueChoiceResult> {
   const send = () => fetch(`/api/world/npcs/${encodeURIComponent(npcId)}/dialogue/choice`, {
     method: "POST",
     credentials: "include",
@@ -22,13 +22,13 @@ async function postDialogueChoice(npcId: string, nodeId: string, choiceId: strin
     body: JSON.stringify({ nodeId, choiceId }),
   });
   let response = await send();
-  if (response.status === 401 && await useAuth.getState().refresh()) response = await send();
+  if (response.status === 401) {\n    const refreshed = await useAuth.getState().refresh();\n    if ((useAuth.getState().user?.id ?? null) !== requestedUserId) throw new DOMException("NPC account changed", "AbortError");\n    if (refreshed) response = await send();\n  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error ?? "Không thể lưu lựa chọn hội thoại.");
   return data as DialogueChoiceResult;
 }
 
-async function acceptNpcQuest(questId: string) {
+async function acceptNpcQuest(questId: string, requestedUserId: string) {
   const send = () => fetch(`/api/world/quests/${encodeURIComponent(questId)}/accept`, {
     method: "POST",
     credentials: "include",
@@ -38,7 +38,7 @@ async function acceptNpcQuest(questId: string) {
     },
   });
   let response = await send();
-  if (response.status === 401 && await useAuth.getState().refresh()) response = await send();
+  if (response.status === 401) {\n    const refreshed = await useAuth.getState().refresh();\n    if ((useAuth.getState().user?.id ?? null) !== requestedUserId) throw new DOMException("NPC account changed", "AbortError");\n    if (refreshed) response = await send();\n  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error ?? "Không thể nhận nhiệm vụ.");
 }
@@ -72,7 +72,7 @@ export function NpcDialogue({ dialogue, onClose }: { dialogue: NpcDialogueState;
     return () => {
       operationFenceRef.current.invalidate(operation);
     };
-  }, [dialogue]);
+  }, [dialogue, userId]);
 
   useEffect(() => {
     cancelPendingFocusRestore(focusRestoreFrame);
