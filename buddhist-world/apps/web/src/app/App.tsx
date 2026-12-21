@@ -65,6 +65,7 @@ export function App() {
       {screen === "menu" && menuMapOpen && <WorldMapPanel key="menu-map" onClose={() => setMenuMapOpen(false)} />}
       {screen === "menu" && menuPrayerOpen && <PrayerPanel onClose={() => setMenuPrayerOpen(false)} userId={user.id} />}
       {screen === "menu" && menuSettingsOpen && <MobileSettingsPanel onClose={() => setMenuSettingsOpen(false)} />}
+      </StrictMode>
     </>
   );
 }
