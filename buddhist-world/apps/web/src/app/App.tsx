@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { DEFAULT_REGION_ID } from "@bw/shared";
@@ -37,7 +37,7 @@ export function App() {
   }, [user, screen]);
 
   if (!ready) return <div className="boot">Đang mở cổng chùa…</div>;
-  if (!user) return <StrictMode><AuthScreen /></StrictMode>;
+  if (!user) return <AuthScreen />;
 
   async function signOut() {
     setMenuPrayerOpen(false);
@@ -51,7 +51,6 @@ export function App() {
   return (
     <>
       <GameCanvas />
-      <StrictMode>
       <WorldAudioManager enabled={screen === "world"} src="/assets/audio/Temple%20chanting%20interior.mp3" volume={audioVolume} onActivateReady={(activate) => { activateWorldAudio.current = activate; }} />
       {screen === "world" && createPortal(<HUD onOpenMenu={() => setScreen("menu")} />, document.getElementById("bw-overlay-root")!)}
       <AnimatePresence mode="wait">
@@ -65,7 +64,6 @@ export function App() {
       {screen === "menu" && menuMapOpen && <WorldMapPanel key="menu-map" onClose={() => setMenuMapOpen(false)} />}
       {screen === "menu" && menuPrayerOpen && <PrayerPanel onClose={() => setMenuPrayerOpen(false)} userId={user.id} />}
       {screen === "menu" && menuSettingsOpen && <MobileSettingsPanel onClose={() => setMenuSettingsOpen(false)} />}
-      </StrictMode>
     </>
   );
 }
