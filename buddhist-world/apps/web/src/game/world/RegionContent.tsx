@@ -239,8 +239,8 @@ export function RegionContent({ regionId }: { regionId: string }) {
   return (
     <group name={`region:${region.id}`}>
       {showBlockout && regionId === DEFAULT_REGION_ID && <TempleRegion
-        showTamQuanProcedural={!readyAssetIds.has("hero_tam_quan")}
-        showMainHallProcedural={!readyAssetIds.has("hero_main_hall")}
+        showTamQuanProcedural={false}
+        showMainHallProcedural={false}
         showBodhiProcedural={!readyAssetIds.has("hero_bodhi_tree")}
         showLotusProcedural={!readyAssetIds.has("lotus_ecosystem")}
         showTreesProcedural={!readyAssetIds.has("robinia_trees")}
