@@ -19,18 +19,12 @@ import { RemotePlayers } from "./characters/RemotePlayers";
 import { RainWeatherEffect } from "./rendering/RainWeatherEffect";
 import { FogWeatherEffect } from "./rendering/FogWeatherEffect";
 import { LightningWeatherEffect } from "./rendering/LightningWeatherEffect";
-import { WorldAudioManager } from "./audio/WorldAudioManager";
 import { WorldIntroVideo } from "./cinematics/WorldIntroVideo";
 
-// Use the supplied temple chant recording by default; an explicit empty env value disables ambience.
-const WORLD_AMBIENCE_URL = import.meta.env.VITE_WORLD_AMBIENCE_URL === undefined
-  ? "/assets/audio/Temple%20chanting%20interior.mp3"
-  : import.meta.env.VITE_WORLD_AMBIENCE_URL.trim();
 const WORLD_INTRO_VIDEO_URL = import.meta.env.VITE_WORLD_INTRO_VIDEO_URL?.trim() ?? "";
 
 export function GameCanvas() {
   const quality = useSettings((s) => s.quality);
-  const audioVolume = useSettings((s) => s.audioVolume);
   const qualityMode = useSettings((s) => s.qualityMode);
   const setAdaptiveQuality = useSettings((s) => s.setAdaptiveQuality);
   const spawn = useNet((s) => s.spawn);
@@ -64,7 +58,6 @@ export function GameCanvas() {
   return (
     <div className="stage" ref={setEl}>
       {!capabilities.webglAvailable && <div className="bw-webgl-fallback" role="alert"><strong>Thiết bị chưa hỗ trợ WebGL.</strong><span>Hãy bật tăng tốc phần cứng hoặc dùng trình duyệt có hỗ trợ WebGL để vào thế giới 3D.</span></div>}
-      <WorldAudioManager src={WORLD_AMBIENCE_URL} volume={audioVolume} />
       {WORLD_INTRO_VIDEO_URL && <WorldIntroVideo src={WORLD_INTRO_VIDEO_URL} />}
       {capabilities.webglAvailable && <Canvas shadows={profile.shadows} dpr={profile.dpr}
         gl={{ antialias: rendererAntialias, powerPreference: "high-performance" }}
