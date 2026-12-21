@@ -3,15 +3,22 @@
  * The server remains authoritative; this only serializes client-side actions.
  */
 export class AsyncMutationGate {
-  private acquired = false;
+  private nextLease = 0;
+  private acquiredLease: number | null = null;
 
   tryAcquire(): boolean {
-    if (this.acquired) return false;
-    this.acquired = true;
-    return true;
+    return this.tryAcquireLease() !== null;
   }
 
-  release(): void {
-    this.acquired = false;
+  tryAcquireLease(): number | null {
+    if (this.acquiredLease !== null) return null;
+    const lease = ++this.nextLease;
+    this.acquiredLease = lease;
+    return lease;
+  }
+
+  release(lease?: number): void {
+    // A stale operation may release only the lease it originally acquired.
+    if (lease === undefined || this.acquiredLease === lease) this.acquiredLease = null;
   }
 }
