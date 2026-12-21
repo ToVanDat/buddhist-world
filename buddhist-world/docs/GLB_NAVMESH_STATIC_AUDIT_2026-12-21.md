@@ -65,3 +65,37 @@ Passing these checks does not prove the navmesh follows the actual rendered grou
 - Frame time, draw calls, GPU memory, and target-device performance: **NOT ACCEPTED — requires profiling**.
 
 Do not use this report as a substitute for the P0 human acceptance checklist. Update it only when new evidence is collected.
+
+
+## Other committed GLB inventory
+
+A second static pass inspected the remaining GLBs in the runtime asset tree:
+
+| Asset | Size | Static structure | Findings |
+|---|---:|---|---|
+| `char_main_monk.glb` | 1.65 MiB | 9 nodes, 1 mesh, 7 primitives, 1 skin, 21 images | 8 named clips: idle, jump, pray, rest, run, talk, walk, work. |
+| `altar_main.glb` | 76.9 KiB | 11 nodes/meshes/primitives, 4 materials | Static prop. |
+| `bell_main.glb` | 115.2 KiB | 10 nodes/meshes/primitives, 6 materials | Static prop. |
+| `buddha_statue.glb` | 152.3 KiB | 10 nodes/meshes/primitives, 4 materials | Static prop. |
+| `incense_burner.glb` | 96.7 KiB | 9 nodes/meshes/primitives, 5 materials | Static prop. |
+| `bamboo.glb` | 12.66 MiB | 7 nodes, 3 meshes/primitives, 3 materials, 3 images | Largest audited runtime vegetation GLB; candidate for texture/geometry optimization and LOD review. |
+| `bilberry-bush.glb` | 508.5 KiB | 1 node/mesh/primitive, 1 material, 2 images | Uses `EXT_meshopt_compression` and `KHR_texture_basisu`; runtime loader config enables Meshopt/KTX2 and `apps/web/public/basis/` contains the Basis transcoder JS/WASM. |
+| `hero_bodhi_tree.glb` | 1017.6 KiB | 255 nodes, 76 meshes/primitives, 4 materials, 4 images | Runtime path calls static-scene material batching; verify draw calls after merge in browser profiling. |
+| `lotus_ecosystem.glb` | 1.75 MiB | 322 nodes, 322 meshes/primitives, 5 materials, 5 images | Runtime path calls static-scene material batching; verify merge output and pond appearance in browser. |
+| `fizz_sea.glb` | 405.1 KiB | 42 nodes, 2 meshes, 2 materials | Node names include `Preview` and `WalkerObject`; it is not an identified sea-animal asset and is correctly disabled in the region manifest. |
+
+The `tree_robinia.glb` path is only a 134-byte Git LFS pointer in this branch, not the 210 MB payload. It must remain disabled until a real optimized GLB is committed and verified.
+
+The character GLB contains the expected eight animation clip names and a skin in its metadata. This confirms clip presence only; it does not prove retargeting, foot contact, deformation quality, or that each clip is selected correctly by gameplay.
+
+The bilberry compression extensions have matching runtime support configured in `gltfCache.ts`: GLTF loading enables Meshopt decoding, KTX2 is registered against the active renderer, and the Basis transcoder files are present under `public/basis`. This is a configuration/payload compatibility check, not a browser decode acceptance.
+
+## Expanded acceptance status
+
+- Static GLB v2 container and JSON metadata: **PASS** for the 17 directly inspected runtime GLBs (7 buildings + character + 4 props + 4 vegetation assets + Fizz candidate).
+- Character animation/skin metadata: **PASS — presence only; animation quality and runtime state mapping remain NOT ACCEPTED**.
+- Bilberry Meshopt/KTX2 support files/configuration: **PASS — browser decode still requires runtime QA**.
+- Fizz identity: **REJECTED as a sea-animal candidate; remains disabled**.
+- Robinia payload: **BLOCKED — Git LFS pointer only**.
+- Bamboo payload size: **OPTIMIZATION CANDIDATE — 12.66 MiB, no target-device performance claim**.
+- Bodhi/lotus static batching: **IMPLEMENTED in source; resulting draw-call and visual quality remain NOT ACCEPTED**.
