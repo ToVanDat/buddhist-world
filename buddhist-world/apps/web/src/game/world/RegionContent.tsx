@@ -48,16 +48,24 @@ class RegionAssetErrorBoundary extends Component<RegionAssetBoundaryProps, Regio
   override componentDidUpdate(previous: RegionAssetBoundaryProps) {
     if (!this.state.failed) return;
     if (haveRegionAssetSourcesChanged(previous.asset, this.props.asset)) {
+      // A previously ready GLB may fail after its source/LOD changes. Restore
+      // the procedural fallback before attempting to load the replacement.
+      this.props.onReadyChange?.(false);
       this.setState({ failed: false });
     }
   }
 
   private retry = () => {
+    // Keep the matching fallback visible while the failed asset is retried.
+    this.props.onReadyChange?.(false);
     for (const source of getRegionAssetSources(this.props.asset)) useGLTF.clear(source);
     this.setState({ failed: false });
   };
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
+    // Error boundaries otherwise leave the previous ready flag latched true,
+    // hiding the only safe visual fallback for this building/vegetation asset.
+    this.props.onReadyChange?.(false);
     console.error(
       `[Buddhist World] Failed to load region asset "${this.props.asset.id}" (${this.props.asset.src}).`,
       error,
