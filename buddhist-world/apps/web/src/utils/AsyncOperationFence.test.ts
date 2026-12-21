@@ -44,4 +44,20 @@ describe("AsyncMutationGate", () => {
     gate.release();
     expect(gate.tryAcquire()).toBe(true);
   });
+
+  it("releases an account's stale lease without unlocking a newer mutation", () => {
+    const gate = new AsyncMutationGate();
+    const oldAccountLease = gate.tryAcquireLease();
+    expect(oldAccountLease).not.toBeNull();
+
+    gate.release(oldAccountLease!);
+    const newAccountLease = gate.tryAcquireLease();
+    expect(newAccountLease).not.toBeNull();
+
+    gate.release(oldAccountLease!);
+    expect(gate.tryAcquireLease()).toBeNull();
+
+    gate.release(newAccountLease!);
+    expect(gate.tryAcquireLease()).not.toBeNull();
+  });
 });
