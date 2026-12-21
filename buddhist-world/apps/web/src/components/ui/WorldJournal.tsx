@@ -58,6 +58,7 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
   const loadFenceRef = useRef(new AsyncOperationFence());
   const mutationFenceRef = useRef(new AsyncOperationFence());
   const mutationGateRef = useRef(new AsyncMutationGate());
+  const mutationLeaseRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const reduceMotion = useReducedMotion();
@@ -136,6 +137,10 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
     // Invalidate old work before the new account's load starts.
     loadFenceRef.current.invalidate();
     mutationFenceRef.current.invalidate();
+    if (mutationLeaseRef.current !== null) {
+      mutationGateRef.current.release(mutationLeaseRef.current);
+      mutationLeaseRef.current = null;
+    }
     setQuests([]);
     setItems([]);
     setEvents([]);
@@ -194,7 +199,9 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
   });
 
   async function accept(questId: string) {
-    if (!mutationGateRef.current.tryAcquire()) return;
+    const lease = mutationGateRef.current.tryAcquireLease();
+    if (lease === null) return;
+    mutationLeaseRef.current = lease;
     const operation = mutationFenceRef.current.begin();
     setBusyQuest(questId);
     setError(null);
@@ -209,13 +216,16 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
       }
     } finally {
       if (mutationFenceRef.current.isCurrent(operation)) setBusyQuest(null);
-      if (mutationFenceRef.current.isCurrent(operation)) mutationGateRef.current.release();
+      mutationGateRef.current.release(lease);
+      if (mutationLeaseRef.current === lease) mutationLeaseRef.current = null;
     }
   }
 
 
   async function abandon(questId: string) {
-    if (!mutationGateRef.current.tryAcquire()) return;
+    const lease = mutationGateRef.current.tryAcquireLease();
+    if (lease === null) return;
+    mutationLeaseRef.current = lease;
     const operation = mutationFenceRef.current.begin();
     setBusyQuest(questId);
     setError(null);
@@ -232,12 +242,15 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
       }
     } finally {
       if (mutationFenceRef.current.isCurrent(operation)) setBusyQuest(null);
-      if (mutationFenceRef.current.isCurrent(operation)) mutationGateRef.current.release();
+      mutationGateRef.current.release(lease);
+      if (mutationLeaseRef.current === lease) mutationLeaseRef.current = null;
     }
   }
 
   async function useOffering(itemId: string) {
-    if (!mutationGateRef.current.tryAcquire()) return;
+    const lease = mutationGateRef.current.tryAcquireLease();
+    if (lease === null) return;
+    mutationLeaseRef.current = lease;
     const operation = mutationFenceRef.current.begin();
     setBusyItem(itemId);
     setError(null);
@@ -253,7 +266,8 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
       }
     } finally {
       if (mutationFenceRef.current.isCurrent(operation)) setBusyItem(null);
-      if (mutationFenceRef.current.isCurrent(operation)) mutationGateRef.current.release();
+      mutationGateRef.current.release(lease);
+      if (mutationLeaseRef.current === lease) mutationLeaseRef.current = null;
     }
   }
 
