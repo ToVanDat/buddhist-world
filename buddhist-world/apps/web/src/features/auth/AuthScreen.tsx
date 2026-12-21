@@ -160,7 +160,7 @@ export function AuthScreen() {
           <p>{subtitle}</p>
         </div>
 
-        <form className="auth-form" onSubmit={submit} aria-label={mode === "login" ? "Đăng nhập" : mode === "register" ? "Đăng ký" : mode === "forgot" ? "Khôi phục mật khẩu" : mode === "otp" ? "Xác thực OTP" : "Đặt lại mật khẩu"}>
+        <form className="auth-form" onSubmit={submit} aria-label={mode === "login" ? "Đăng nhập" : mode === "register" ? "Đăng ký" : mode === "forgot" ? "Khôi phục mật khẩu" : mode === "otp" ? "Xác thực OTP" : "Đặt lại mật khẩu"} aria-describedby={[err ? "auth-error" : null, notice ? "auth-notice" : null].filter(Boolean).join(" ") || undefined} aria-busy={busy}>
           {(mode === "login" || mode === "register" || mode === "forgot") && (
             <label className="field">
               <span>ĐỊA CHỈ EMAIL</span>
@@ -198,7 +198,7 @@ export function AuthScreen() {
             </label>
           )}
           {err && <motion.p id="auth-error" className="auth-error" role="alert" initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }}>{err}</motion.p>}
-          {notice && <motion.p className="auth-success" role="status" initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }}>{notice}</motion.p>}
+          {notice && <motion.p id="auth-notice" className="auth-success" role="status" aria-live="polite" initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }}>{notice}</motion.p>}
           <button className="enter-world" type="submit" disabled={busy || (mode === "otp" && otp.length !== 6) || (mode === "reset" && !resetToken)} aria-busy={busy}>
             <span>{busy ? "ĐANG XỬ LÝ..." : mode === "login" ? "BƯỚC VÀO THẾ GIỚI" : mode === "register" ? "TẠO TÀI KHOẢN" : mode === "forgot" ? "GỬI MÃ OTP" : mode === "otp" ? "XÁC THỰC MÃ OTP" : "CẬP NHẬT MẬT KHẨU"}</span>
             <span className="enter-arrow" aria-hidden="true">↗</span>
