@@ -79,8 +79,16 @@ describe("known asset payload compatibility", () => {
     expect(fizz?.enabled).toBe(false);
   });
 
-  it("normalizes the imported bamboo geometry to the authored metre-scale footprint", () => {
-    const bamboo = REGIONS.temple_complex?.assets.find((asset) => asset.id === "bamboo_grove");
+  it("normalizes the imported bamboo geometry and streams it in its own west-grove chunk", () => {
+    const region = REGIONS.temple_complex!;
+    const bamboo = region.assets.find((asset) => asset.id === "bamboo_grove");
     expect(bamboo?.scale).toEqual([0.01, 0.01, 0.01]);
+    expect(bamboo?.chunkId).toBe("west_bamboo_grove");
+    const chunk = region.chunks?.find((entry) => entry.id === "west_bamboo_grove");
+    expect(chunk).toBeDefined();
+    expect(bamboo?.position?.[0]).toBeGreaterThanOrEqual(chunk!.bounds.min[0]);
+    expect(bamboo?.position?.[0]).toBeLessThanOrEqual(chunk!.bounds.max[0]);
+    expect(bamboo?.position?.[2]).toBeGreaterThanOrEqual(chunk!.bounds.min[2]);
+    expect(bamboo?.position?.[2]).toBeLessThanOrEqual(chunk!.bounds.max[2]);
   });
 });
