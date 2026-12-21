@@ -20,6 +20,7 @@ import { BranchBoneWind } from "../lighting/BranchBoneWind";
 import { resolveActiveChunkIds } from "./chunkStreaming";
 import { useGame } from "../../stores/game";
 import { getRegionAssetSources, haveRegionAssetSourcesChanged } from "./regionAssetSources";
+import { shouldShowProceduralFallback } from "./proceduralFallback";
 
 interface RegionAssetBoundaryProps {
   asset: RegionAssetDef;
@@ -239,11 +240,11 @@ export function RegionContent({ regionId }: { regionId: string }) {
   return (
     <group name={`region:${region.id}`}>
       {showBlockout && regionId === DEFAULT_REGION_ID && <TempleRegion
-        showTamQuanProcedural={false}
-        showMainHallProcedural={false}
-        showBodhiProcedural={!readyAssetIds.has("hero_bodhi_tree")}
-        showLotusProcedural={!readyAssetIds.has("lotus_ecosystem")}
-        showTreesProcedural={!readyAssetIds.has("robinia_trees")}
+        showTamQuanProcedural={shouldShowProceduralFallback(readyAssetIds.has("hero_tam_quan"))}
+        showMainHallProcedural={shouldShowProceduralFallback(readyAssetIds.has("hero_main_hall"))}
+        showBodhiProcedural={shouldShowProceduralFallback(readyAssetIds.has("hero_bodhi_tree"))}
+        showLotusProcedural={shouldShowProceduralFallback(readyAssetIds.has("lotus_ecosystem"))}
+        showTreesProcedural={shouldShowProceduralFallback(readyAssetIds.has("robinia_trees"))}
         robiniaTreeCenters={robiniaTreeCenters}
       />}
       <WaypointMarker regionId={regionId} />
