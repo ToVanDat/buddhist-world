@@ -17,4 +17,9 @@ describe("temple world coordinate manifest", () => {
     expect(TEMPLE_LAYOUT.pond.waterSurfaceY).toBeGreaterThan(0);
     expect(TEMPLE_LAYOUT.anchors.lotusPond).toEqual(TEMPLE_LAYOUT.pond.center);
   });
+
+  it("places the fallback monk guide at the ground plane after the NPC model offset", () => {
+    const npcGroundOffset = 1.2;
+    expect(TEMPLE_LAYOUT.npcGuideFallback.position[1] - npcGroundOffset).toBeCloseTo(0);
+  });
 });
