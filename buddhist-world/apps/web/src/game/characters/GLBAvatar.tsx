@@ -172,7 +172,7 @@ export function GLBAvatar({
   );
 }
 
-type AvatarBoundaryProps = { fallback: ReactNode; children: ReactNode };
+type AvatarBoundaryProps = { fallback: ReactNode; children: ReactNode; resetKey: string };
 
 /** A broken or not-yet-downloaded optional GLB must not take down the whole game canvas. */
 class AvatarAssetErrorBoundary extends Component<AvatarBoundaryProps, { failed: boolean }> {
@@ -180,6 +180,14 @@ class AvatarAssetErrorBoundary extends Component<AvatarBoundaryProps, { failed: 
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  override componentDidUpdate(previousProps: AvatarBoundaryProps) {
+    // A failed URL must not permanently disable a replacement model. Reset only
+    // when the asset identity changes, not on ordinary parent renders.
+    if (this.state.failed && previousProps.resetKey !== this.props.resetKey) {
+      this.setState({ failed: false });
+    }
   }
 
   override render() {
@@ -200,7 +208,7 @@ export function GLBAvatarWithFallback({
   targetFeetY?: number;
 }) {
   return (
-    <AvatarAssetErrorBoundary fallback={fallback}>
+    <AvatarAssetErrorBoundary fallback={fallback} resetKey={src}>
       <Suspense fallback={fallback}>
         <GLBAvatar src={src} getMotion={getMotion} targetFeetY={targetFeetY} />
       </Suspense>
