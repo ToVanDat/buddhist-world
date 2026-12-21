@@ -181,7 +181,7 @@ jobs:
       - name: Production builds
         run: pnpm build
       - name: Install Chromium for browser visual QA
-        run: pnpm --filter @bw/web exec playwright install --with-deps chromium
+        run: pnpm --filter @bw/web exec playwright install chromium
       - name: Responsive HUD and UI visual QA (desktop, tablet, mobile)
         run: pnpm --filter @bw/web test:responsive-visual
       - name: Browser lighting visual QA
@@ -281,7 +281,7 @@ jobs:
       - name: Apply migrations to ephemeral PostgreSQL
         run: pnpm db:migrate
       - name: Install Chromium
-        run: pnpm --filter @bw/web exec playwright install --with-deps chromium
+        run: pnpm --filter @bw/web exec playwright install chromium
       - name: Full-stack browser E2E
         run: pnpm --filter @bw/web exec playwright test -c playwright.e2e.config.ts
       - name: Upload full-stack E2E report
