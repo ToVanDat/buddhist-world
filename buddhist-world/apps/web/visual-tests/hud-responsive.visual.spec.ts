@@ -365,6 +365,7 @@ test("meditation dialog traps keyboard focus and restores it on close", async ({
 
 
 test("cinematic login and registration layout adapts across game viewports", async ({ page }, testInfo: TestInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "This test audits eight explicit viewport sizes itself; run it once instead of repeating the same matrix in all three device projects.");
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockApi(page);
