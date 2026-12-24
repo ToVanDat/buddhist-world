@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
+import { Billboard, Text } from "@react-three/drei";
 import { Group } from "three";
 import { useNet } from "../../stores/net";
 import { remoteTargets } from "../multiplayer/socket";
@@ -36,9 +36,20 @@ function Remote({ id }: { id: string }) {
           targetFeetY={-PLAYER_CAPSULE_HALF_EXTENT}
           fallback={<PlaceholderAvatar color="#8fa68a" getMotion={() => remoteTargets.get(id)?.anim ?? "idle"} />} />
       ) : <PlaceholderAvatar color="#8fa68a" getMotion={() => remoteTargets.get(id)?.anim ?? "idle"} />}
-      <Html position={[0, 1.5, 0]} center distanceFactor={10} zIndexRange={[10, 0]} occlude>
-        <div className="nametag">{name}</div>
-      </Html>
+      <Billboard position={[0, 1.5, 0]} follow>
+        <Text
+          fontSize={0.18}
+          color="#f4ead6"
+          anchorX="center"
+          anchorY="middle"
+          outlineWidth={0.012}
+          outlineColor="#17201a"
+          maxWidth={2.4}
+          textAlign="center"
+        >
+          {name || "Khách tham quan"}
+        </Text>
+      </Billboard>
     </group>
   );
 }
