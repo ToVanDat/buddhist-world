@@ -145,7 +145,7 @@ function World({ lowQuality }: { lowQuality: boolean }) {
   </>;
 }
 
-function AmbienceControl() {
+function AmbienceControl({ active }: { active: boolean }) {
   const [enabled, setEnabled] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -163,7 +163,14 @@ function AmbienceControl() {
     };
   }, []);
 
+  useEffect(() => {
+    if (active) return;
+    audio.current?.pause();
+    setEnabled(false);
+  }, [active]);
+
   async function toggle() {
+    if (!active) return;
     const player = audio.current;
     if (!player) return;
     if (enabled) {
@@ -191,7 +198,7 @@ function AmbienceControl() {
   );
 }
 
-export function LoginScene() {
+export function LoginScene({ active = true }: { active?: boolean }) {
   const [lowQuality,setLowQuality]=useState(false);
   const [reduced,setReduced]=useState(false);
   useEffect(()=>{
@@ -212,10 +219,10 @@ export function LoginScene() {
     };
   },[]);
   return <div className="login-world">
-    <Canvas shadows={!lowQuality} dpr={lowQuality?[0.7,1]:[1,1.5]} frameloop={reduced?"demand":"always"} camera={{position:[0,7.2,48],fov:48,near:.1,far:180}}>
+    <Canvas shadows={!lowQuality} dpr={lowQuality?[0.7,1]:[1,1.5]} frameloop={!active || reduced ? "demand" : "always"} camera={{position:[0,7.2,48],fov:48,near:.1,far:180}}>
       <World lowQuality={lowQuality} />
     </Canvas>
     <div className="login-world-vignette" />
-    <AmbienceControl />
+    <AmbienceControl active={active} />
   </div>;
 }
