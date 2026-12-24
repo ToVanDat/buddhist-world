@@ -23,7 +23,7 @@ import { WorldIntroVideo } from "./cinematics/WorldIntroVideo";
 
 const WORLD_INTRO_VIDEO_URL = import.meta.env.VITE_WORLD_INTRO_VIDEO_URL?.trim() ?? "";
 
-export function GameCanvas() {
+export function GameCanvas({ active = true }: { active?: boolean }) {
   const quality = useSettings((s) => s.quality);
   const qualityMode = useSettings((s) => s.qualityMode);
   const setAdaptiveQuality = useSettings((s) => s.setAdaptiveQuality);
@@ -41,7 +41,7 @@ export function GameCanvas() {
   const [rendererCanvas, setRendererCanvas] = useState<HTMLCanvasElement | null>(null);
   const [contextLost, setContextLost] = useState(false);
 
-  useEffect(() => bindKeyboard(), []);
+  useEffect(() => (active ? bindKeyboard() : undefined), [active]);
   useEffect(() => {
     if (!rendererCanvas) return;
     const onLost = (event: Event) => { event.preventDefault(); setContextLost(true); };
@@ -53,13 +53,13 @@ export function GameCanvas() {
       rendererCanvas.removeEventListener("webglcontextrestored", onRestored);
     };
   }, [rendererCanvas]);
-  useEffect(() => (el ? bindOrbit(el, () => useSettings.getState().lookSensitivity) : undefined), [el]);
+  useEffect(() => (active && el ? bindOrbit(el, () => useSettings.getState().lookSensitivity) : undefined), [active, el]);
 
   return (
     <div className="stage" ref={setEl}>
       {!capabilities.webglAvailable && <div className="bw-webgl-fallback" role="alert"><strong>Thiết bị chưa hỗ trợ WebGL.</strong><span>Hãy bật tăng tốc phần cứng hoặc dùng trình duyệt có hỗ trợ WebGL để vào thế giới 3D.</span></div>}
       {WORLD_INTRO_VIDEO_URL && <WorldIntroVideo src={WORLD_INTRO_VIDEO_URL} />}
-      {capabilities.webglAvailable && <Canvas shadows={profile.shadows} dpr={profile.dpr}
+      {capabilities.webglAvailable && <Canvas frameloop={active ? "always" : "never"} shadows={profile.shadows} dpr={profile.dpr}
         gl={{ antialias: rendererAntialias, powerPreference: "high-performance" }}
         camera={{ fov: 55, near: 0.1, far: 600, position: [0, 6, 50] }}
         onCreated={({ gl }) => { setRendererCanvas(gl.domElement); setContextLost(false); }}>
