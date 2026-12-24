@@ -6,7 +6,7 @@ import { LoginScene } from "./LoginScene";
 
 type AuthMode = "login" | "register" | "forgot" | "otp" | "reset";
 
-export function AuthScreen() {
+export function AuthScreen({ active = true }: { active?: boolean }) {
   const { login, register } = useAuth();
   const [mode, setMode] = useState<AuthMode>("login");
   const [resetToken, setResetToken] = useState("");
@@ -127,7 +127,7 @@ export function AuthScreen() {
 
   return (
     <main className="auth-shell">
-      <LoginScene />
+      <LoginScene active={active} />
       <div className="auth-atmosphere" aria-hidden="true" />
       <header className="menu-brand">
         <img className="brand-mark" src="/brand/buddhist-world-mark.svg" alt="" aria-hidden="true" />
