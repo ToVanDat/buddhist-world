@@ -164,7 +164,7 @@ export function WorldJournal({ onClose }: { onClose: () => void }) {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && dialogRef.current?.contains(document.activeElement)) {
+      if (event.key === "Escape" && dialogRef.current) {
         event.preventDefault();
         event.stopPropagation();
         onCloseRef.current();
