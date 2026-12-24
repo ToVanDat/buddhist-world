@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { mergeStaticSceneByMaterial } from "./mergeStaticScene";
 import { RigidBody } from "@react-three/rapier";
-import { Html, useGLTF } from "@react-three/drei";
+import { Billboard, Text, useGLTF } from "@react-three/drei";
 import { gltfCacheLeases, useGLTFWithLease } from "./gltfCache";
 import { DEFAULT_REGION_ID, getRegion, REGIONS, validateRegionManifest, type RegionAssetDef } from "@bw/shared";
 import { TempleRegion } from "./TempleRegion";
@@ -87,12 +87,26 @@ class RegionAssetErrorBoundary extends Component<RegionAssetBoundaryProps, Regio
           <boxGeometry args={[1, 1, 1]} />
           <meshBasicMaterial color="#ff00ff" wireframe />
         </mesh>}
-        <Html position={asset.position ?? [0, 0, 0]} center>
-          <div className="bw-asset-load-error" role="alert">
-            <span>Không tải được tài nguyên: {asset.id}</span>
-            <button type="button" onClick={this.retry}>Thử tải lại</button>
-          </div>
-        </Html>
+        <Billboard position={asset.position ?? [0, 0, 0]} follow>
+          <mesh position={[0, -0.2, -0.02]} onClick={(event) => { event.stopPropagation(); this.retry(); }}>
+            <planeGeometry args={[2.8, 0.62]} />
+            <meshBasicMaterial color="#30251d" transparent opacity={0.92} depthWrite={false} />
+          </mesh>
+          <Text
+            position={[0, 0, 0]}
+            fontSize={0.17}
+            color="#fff1d6"
+            anchorX="center"
+            anchorY="middle"
+            textAlign="center"
+            maxWidth={2.65}
+            outlineWidth={0.006}
+            outlineColor="#30251d"
+            onClick={(event) => { event.stopPropagation(); this.retry(); }}
+          >
+            {"Không tải được: " + asset.id + "\nNhấn để thử tải lại"}
+          </Text>
+        </Billboard>
       </>
     );
   }
