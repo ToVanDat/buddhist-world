@@ -905,3 +905,9 @@ button.ghost { background: transparent; border-color: transparent; color: var(--
 #root>.bw-hud-top>.bw-hud-primary-actions{position:relative;z-index:1;pointer-events:auto}
 #root>.bw-hud-top>.bw-hud-primary-actions>*{pointer-events:auto}
 #root>.bw-hud-top .bw-hud-primary-actions button{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation}
+
+/* Keep both WebGL roots mounted across authentication transitions. */
+.bw-game-layer, .bw-auth-layer { position: fixed; inset: 0; }
+.bw-game-layer { z-index: 0; }
+.bw-auth-layer { z-index: 10; }
+.bw-game-layer .stage { position: absolute; inset: 0; }
