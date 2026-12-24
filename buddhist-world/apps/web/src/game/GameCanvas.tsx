@@ -63,6 +63,7 @@ export function GameCanvas({ active = true }: { active?: boolean }) {
         gl={{ antialias: rendererAntialias, powerPreference: "high-performance" }}
         camera={{ fov: 55, near: 0.1, far: 600, position: [0, 6, 50] }}
         onCreated={({ gl }) => { setRendererCanvas(gl.domElement); setContextLost(false); }}>
+        {active && <>
         <AdaptiveQualityMonitor quality={quality} automatic={qualityMode === "auto"} maximumQuality={maximumQuality} onQualityChange={setAdaptiveQuality} />
         {import.meta.env.DEV && <PerformanceProbe />}
         <LightingManager preset="day" quality={quality} />
@@ -83,6 +84,7 @@ export function GameCanvas({ active = true }: { active?: boolean }) {
             <RemotePlayers />
           </Physics>
         </Suspense>
+        </>}
       </Canvas>}
       {contextLost && <div className="bw-webgl-fallback" role="alert"><strong>Đồ họa đang khôi phục.</strong><span>WebGL context đã bị gián đoạn. Giữ trang mở để trình duyệt thử khôi phục renderer.</span></div>}
     </div>
