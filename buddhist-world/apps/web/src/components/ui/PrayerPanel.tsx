@@ -117,8 +117,9 @@ export function PrayerPanel({ onClose, userId }: PrayerPanelProps) {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLElement>(".bw-feature-close")?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && dialogRef.current?.contains(document.activeElement)) {
         event.preventDefault();
+        event.stopPropagation();
         onCloseRef.current();
         return;
       }
@@ -136,9 +137,9 @@ export function PrayerPanel({ onClose, userId }: PrayerPanelProps) {
         event.preventDefault(); first.focus();
       }
     };
-    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown, true);
       restoreFocusAfterCommit(previousFocus, focusRestoreFrame);
     };
   }, []);
