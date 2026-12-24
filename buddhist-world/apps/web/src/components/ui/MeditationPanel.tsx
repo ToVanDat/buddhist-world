@@ -126,7 +126,7 @@ export function MeditationPanel({ onClose, userId }: MeditationPanelProps) {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLElement>(".bw-feature-close")?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && dialogRef.current?.contains(document.activeElement)) {
+      if (event.key === "Escape" && dialogRef.current) {
         event.preventDefault();
         event.stopPropagation();
         onCloseRef.current();
