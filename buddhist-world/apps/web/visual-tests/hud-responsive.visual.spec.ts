@@ -92,6 +92,18 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
     if (message.location().url.includes("/socket.io/") && message.text().includes("ERR_FAILED")) return;
     consoleErrors.push(message.text());
   });
+  await page.addInitScript(() => {
+    const originalError = console.error.bind(console);
+    const diagnosticWindow = window as Window & { __bwReactUnmountStacks?: string[] };
+    diagnosticWindow.__bwReactUnmountStacks = [];
+    Error.stackTraceLimit = 50;
+    console.error = (...args: unknown[]) => {
+      if (args.some((value) => typeof value === "string" && value.includes("Attempted to synchronously unmount a root while React was already rendering"))) {
+        diagnosticWindow.__bwReactUnmountStacks?.push(new Error("React root unmount warning callsite").stack ?? "No stack available");
+      }
+      originalError(...args);
+    };
+  });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     localStorage.removeItem("bw.player.onboarding-dismissed.v1");
@@ -324,6 +336,7 @@ test("HUD, gameplay, onboarding, settings and journal responsive visual audit", 
   audit.pageErrors = pageErrors;
   audit.consoleErrors = consoleErrors;
   audit.failedRequests = failedRequests;
+  audit.reactUnmountStacks = await page.evaluate(() => (window as Window & { __bwReactUnmountStacks?: string[] }).__bwReactUnmountStacks ?? []);
   await testInfo.attach("responsive-layout-audit.json", {
     body: Buffer.from(JSON.stringify(audit, null, 2)),
     contentType: "application/json",
