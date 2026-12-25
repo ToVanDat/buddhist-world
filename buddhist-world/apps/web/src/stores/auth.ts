@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-interface AuthUser { id: string; username: string }
+interface AuthUser { id: string; username: string; role: "player" | "moderator" | "admin"; displayName?: string }
 interface AuthState {
   accessToken: string | null;
   user: AuthUser | null;
@@ -10,6 +10,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  setDisplayName: (displayName: string) => void;
 }
 
 async function post(path: string, body?: unknown) {
@@ -22,24 +23,72 @@ async function post(path: string, body?: unknown) {
   return { ok: res.ok, data: data as any };
 }
 
+// React StrictMode can mount effects twice in development. Share one refresh request
+// so rotating refresh cookies are never consumed concurrently by duplicate init calls.
+let initPromise: Promise<void> | null = null;
+let authGeneration = 0;
+let refreshPromise: { generation: number; promise: Promise<boolean> } | null = null;
+
 export const useAuth = create<AuthState>()((set, get) => ({
   accessToken: null, user: null, ready: false,
-  async init() { await get().refresh(); set({ ready: true }); },
+  async init() {
+    if (get().ready) return;
+    if (!initPromise) {
+      const generationAtStart = authGeneration;
+      initPromise = (async () => {
+        try {
+          await get().refresh();
+        } catch {
+          // An initialization refresh must not erase a login that completed meanwhile.
+          if (authGeneration === generationAtStart) set({ accessToken: null, user: null });
+        } finally {
+          set({ ready: true });
+        }
+      })();
+    }
+    await initPromise;
+  },
   async refresh() {
-    const { ok, data } = await post("/refresh");
-    if (ok) { set({ accessToken: data.accessToken, user: data.user }); return true; }
-    set({ accessToken: null, user: null });
-    return false;
+    const generation = authGeneration;
+    if (refreshPromise?.generation === generation) return refreshPromise.promise;
+    const pending = (async () => {
+      const { ok, data } = await post("/refresh");
+      if (authGeneration !== generation) return false;
+      if (ok) {
+        set((state) => ({
+          accessToken: data.accessToken,
+          user: { ...data.user, displayName: state.user?.id === data.user.id ? state.user?.displayName : undefined },
+        }));
+        return true;
+      }
+      set({ accessToken: null, user: null });
+      return false;
+    })();
+    const request = { generation, promise: pending };
+    refreshPromise = request;
+    try {
+      return await pending;
+    } finally {
+      if (refreshPromise === request) refreshPromise = null;
+    }
   },
   async login(email, password) {
+    const generation = ++authGeneration;
     const { ok, data } = await post("/login", { email, password });
     if (!ok) throw new Error(data.error ?? "Đăng nhập thất bại.");
-    set({ accessToken: data.accessToken, user: data.user });
+    if (authGeneration === generation) set({ accessToken: data.accessToken, user: data.user });
   },
   async register(email, username, password) {
+    const generation = ++authGeneration;
     const { ok, data } = await post("/register", { email, username, password });
     if (!ok) throw new Error(data.fields ? (Object.values(data.fields) as string[][]).flat().join(" ") : data.error ?? "Đăng ký thất bại.");
-    set({ accessToken: data.accessToken, user: data.user });
+    if (authGeneration === generation) set({ accessToken: data.accessToken, user: data.user });
   },
-  async logout() { await post("/logout"); set({ accessToken: null, user: null }); },
+  setDisplayName(displayName) { set((state) => state.user ? { user: { ...state.user, displayName } } : state); },
+  async logout() {
+    const generation = ++authGeneration;
+    await post("/logout");
+    // Do not let a slower logout response clear a newer login.
+    if (authGeneration === generation) set({ accessToken: null, user: null });
+  },
 }));

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "status": "source-audit-inventory",
+  "lastAudited": "2026-11-29",
+  "policy": "Entries are based on inspected feature-branch source. This inventory is not proof of runtime behavior or a complete binary-asset scan.",
+  "items": [
+    {
+      "id": "temple-complex-blockout",
+      "category": "world-geometry",
+      "status": "procedural-upgrade / art-pending",
+      "regionId": "temple_complex",
+      "source": "apps/web/src/game/world/TempleRegion.tsx",
+      "description": "The original primitive blockout has been upgraded in source with procedural curved multi-tier roofs, articulated columns and beams, a layered Main Hall, stone path slabs, deterministic PBR-like noise/bump textures, procedural trees, wind sway, grass patches, moss-topped rocks and distant mountain meshes. The procedural blockout remains as gameplay and physics fallback alongside streamed review GLBs; it is not production-accepted art.",
+      "replacement": "Approved Blender-authored hero architecture, Buddha statue, high-quality trees and environment assets with optimized collision proxies; retain procedural fallback until each replacement passes QA.",
+      "acceptance": "Run typecheck, unit tests, build and browser QA; verify silhouettes, UV/material response, shadows, vegetation motion, mobile performance and all preserved world anchors/collisions before calling this art-ready."
+    },
+    {
+      "id": "player-placeholder-avatar",
+      "category": "character",
+      "status": "fallback",
+      "regionId": "temple_complex",
+      "source": "apps/web/src/game/characters/PlayerController.tsx",
+      "description": "A bundled novice-monk GLB is the default player avatar; PlaceholderAvatar remains as the asset-load fallback. VITE_PLAYER_MODEL_URL can override the bundled model.",
+      "replacement": "Production player GLB with validated skeleton, animation clips, scale and retargeting contract.",
+      "acceptance": "Load and test on desktop and touch devices; verify animation aliases, bounds, collider alignment and missing-model fallback."
+    },
+    {
+      "id": "temple-complex-navmesh",
+      "category": "navigation-data",
+      "status": "missing",
+      "regionId": "temple_complex",
+      "source": "packages/shared/src/regions.ts",
+      "description": "Manifest references /assets/navmesh/temple_complex.json, but the file is absent. No route mesh is generated because it must match the final walkable collision geometry.",
+      "replacement": "Blender-authored and validated navmesh JSON matching walkable geometry and region coordinates.",
+      "acceptance": "Pass tools/validate-navmesh.mjs and topology tests; verify bounds, connectivity and collision correspondence before enabling pathfinding."
+    },
+    {
+      "id": "temple-hero-assets",
+      "category": "environment-art",
+      "status": "art-pending",
+      "regionId": "temple_complex",
+      "source": "packages/shared/src/regions.ts",
+      "description": "The default region registers the monk plus Tam Quan, Main Hall, Bell Pavilion, Drum Pavilion, Monk Quarters, Sutra Library and Stone Pagoda GLBs. They remain technically validated review assets.",
+      "replacement": "Production-accepted assets with cultural review, runtime visual review, optimized LODs and separately accepted collision geometry.",
+      "acceptance": "Complete browser visual review, cultural review and target-hardware performance review before changing registry status to production accepted."
+    },
+    {
+      "id": "temple-interaction-props",
+      "category": "interactive-props",
+      "status": "procedural-base / cultural-art-review-pending",
+      "regionId": "temple_complex",
+      "source": "packages/shared/src/interactions.ts; packages/shared/src/regions.ts; packages/shared/src/assetRegistry.ts",
+      "description": "Four Blender-authored review GLBs (temple bell, seated Buddha statue, incense burner and main altar) are registered at the existing interaction anchors. The runtime swaps each procedural visual after its GLB loads, keeps the interaction prompt/collision behavior and retains procedural fallback. The statue is rotated toward the visitor approach.",
+      "replacement": "Culturally reviewed hero props with authored PBR maps, approved iconography and runtime-verified scale/orientation; preserve interaction anchors and fallback visuals.",
+      "acceptance": "Run browser visual QA from the visitor approach, verify GLB load/fallback and prompt alignment, obtain cultural/art review, then profile target devices before advancing registry status."
+    }
+  ]
+}

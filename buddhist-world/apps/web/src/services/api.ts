@@ -12,9 +12,23 @@ async function raw(path: string, init: RequestInit = {}, token?: string | null) 
 }
 
 export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+  // Do not start or replay a request after its caller has cancelled it.
+  init.signal?.throwIfAborted();
+  const requestedUserId = useAuth.getState().user?.id ?? null;
   let res = await raw(path, init, useAuth.getState().accessToken);
-  if (res.status === 401 && useAuth.getState().accessToken && !path.startsWith("/auth/")) {
-    if (await useAuth.getState().refresh()) res = await raw(path, init, useAuth.getState().accessToken);
+  if (
+    res.status === 401 &&
+    requestedUserId !== null &&
+    useAuth.getState().user?.id === requestedUserId &&
+    useAuth.getState().accessToken &&
+    !path.startsWith("/auth/")
+  ) {
+    const refreshed = await useAuth.getState().refresh();
+    init.signal?.throwIfAborted();
+    // A request issued for one account must never be replayed with another account's token.
+    if (refreshed && useAuth.getState().user?.id === requestedUserId) {
+      res = await raw(path, init, useAuth.getState().accessToken);
+    }
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
